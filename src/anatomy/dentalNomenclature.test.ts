@@ -74,7 +74,8 @@ describe('dentalNomenclature', () => {
     expect(getBracketRepresentativeFdi('23')).toBe('13');
     expect(getBracketRepresentativeFdi('14')).toBe('14');
     expect(getBracketRepresentativeFdi('24')).toBe('14');
-    expect(getBracketRepresentativeFdi('46')).toBe('11');
+    expect(getBracketRepresentativeFdi('46')).toBe('16');
+    expect(getBracketRepresentativeFdi('18')).toBe('16');
     expect(getBracketRepresentativeFdi('99')).toBe('11');
     expect(getBracketRepresentativeFdi('')).toBe('11');
   });
@@ -119,9 +120,8 @@ describe('dentalNomenclature', () => {
       expect(tooth.rootLengthMm).toBeGreaterThan(0);
       expect(tooth.rootCount).toBeGreaterThanOrEqual(1);
 
-      // Only maxillary 1..4 are bracket-compatible
-      const expectedCompat = tooth.arch === 'maxillary' && tooth.position <= 4;
-      expect(tooth.bracketCompatible).toBe(expectedCompat);
+      // All 32 permanent teeth can be simulated in Bracket Live
+      expect(tooth.bracketCompatible).toBe(true);
     }
 
     // Invalid / boundary code checks

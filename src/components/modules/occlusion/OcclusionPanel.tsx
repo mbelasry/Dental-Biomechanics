@@ -14,6 +14,7 @@ interface OcclusionPanelProps {
 
 export function OcclusionPanel({ input, output }: OcclusionPanelProps) {
   const updateOcclusion = useSimStore((s) => s.updateOcclusion);
+  const resetOcclusion = useSimStore((s) => s.resetOcclusion);
   const { t, term } = useT();
 
   const clearanceStatus: ReadoutStatus =
@@ -65,7 +66,7 @@ export function OcclusionPanel({ input, output }: OcclusionPanelProps) {
     output.hasInterference || output.anteriorLiftFulcrumMm > 0 ? 'danger' : 'optimal';
 
   return (
-    <Dock>
+    <Dock onReset={resetOcclusion}>
       {/* 2x2 Live Telemetry Grid */}
       <div className="grid grid-cols-2 gap-2.5">
         <ReadoutTile

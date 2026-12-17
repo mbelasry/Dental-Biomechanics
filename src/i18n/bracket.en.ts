@@ -34,6 +34,10 @@ export const bracketEn = {
       academic: '1st Premolar',
       patient: '1st Small Back',
     } satisfies DualTerm,
+    '16': {
+      academic: '1st Molar',
+      patient: 'Grinding Molar',
+    } satisfies DualTerm,
   },
   controls: {
     force: {

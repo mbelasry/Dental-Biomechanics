@@ -89,6 +89,15 @@ const GEOMETRY_SPEC_EXTRA: Record<
     dentinLandmarkMm: { xMm: 1.75, yMm: -3.6 },
     pulpLandmarkMm: { xMm: 0.0, yMm: -1.8 },
   },
+  '16': {
+    bracketXMm: -5.1,
+    cervicalHalfWidthMm: 4.55,
+    labialOuterBoneXMm: -9.4,
+    lingualOuterBoneXMm: 10.4,
+    enamelLandmarkMm: { xMm: -3.7, yMm: -5.6 },
+    dentinLandmarkMm: { xMm: 2.15, yMm: -3.1 },
+    pulpLandmarkMm: { xMm: 0.0, yMm: -1.6 },
+  },
 };
 
 export function getBracketToothGeometrySpec(toothFdi: string = '11'): BracketToothGeometrySpec {
@@ -154,11 +163,25 @@ export function svgPointToMm(
 }
 
 const PREMOLAR_FURCATION_Y_MM = 5.2;
+const MOLAR_FURCATION_Y_MM = 4.2;
+
+function getBifurcatedInnerRootHalfWidthMm(
+  yMm: number,
+  furcationYMm: number,
+  rootLengthMm: number,
+  maxInnerHalfWidthMm: number,
+): number {
+  if (yMm <= furcationYMm) return 0;
+  const t = Math.min(1, Math.max(0, (yMm - furcationYMm) / (rootLengthMm - furcationYMm)));
+  return maxInnerHalfWidthMm * Math.pow(t, 0.42);
+}
 
 function getPremolarInnerRootHalfWidthMm(yMm: number): number {
-  if (yMm <= PREMOLAR_FURCATION_Y_MM) return 0;
-  const t = Math.min(1, Math.max(0, (yMm - PREMOLAR_FURCATION_Y_MM) / (14.0 - PREMOLAR_FURCATION_Y_MM)));
-  return 1.48 * Math.pow(t, 0.42);
+  return getBifurcatedInnerRootHalfWidthMm(yMm, PREMOLAR_FURCATION_Y_MM, 14.0, 1.48);
+}
+
+function getMolarInnerRootHalfWidthMm(yMm: number): number {
+  return getBifurcatedInnerRootHalfWidthMm(yMm, MOLAR_FURCATION_Y_MM, 12.5, 1.95);
 }
 
 /**
@@ -175,6 +198,15 @@ export function getRootLabialXMm(yMm: number, toothFdi: string = '11'): number {
     }
     const tRoot = (clampedY - PREMOLAR_FURCATION_Y_MM) / (spec.rootLengthMm - PREMOLAR_FURCATION_Y_MM);
     return -(3.4 - 1.35 * Math.pow(tRoot, 1.35));
+  }
+
+  if (spec.fdi === '16') {
+    if (clampedY <= MOLAR_FURCATION_Y_MM) {
+      const tTrunk = clampedY / MOLAR_FURCATION_Y_MM;
+      return -(4.55 - 0.35 * tTrunk);
+    }
+    const tRoot = (clampedY - MOLAR_FURCATION_Y_MM) / (spec.rootLengthMm - MOLAR_FURCATION_Y_MM);
+    return -(4.2 - 1.55 * Math.pow(tRoot, 1.35));
   }
 
   const t = clampedY / spec.rootLengthMm;
@@ -337,66 +369,75 @@ export function buildToothPaths(toothFdi: string = '11'): ToothGeometryPaths {
     return { enamelPath, dentinPath, pulpPath, fullOutlinePath };
   }
 
-  if (spec.fdi === '14') {
+  if (spec.fdi === '14' || spec.fdi === '16') {
+    const isMolar = spec.fdi === '16';
+    const sx = isMolar ? 1.21 : 1.0;
+    const sy = isMolar ? 0.88 : 1.0;
+    const furcY = isMolar ? MOLAR_FURCATION_Y_MM : PREMOLAR_FURCATION_Y_MM;
+    const innerHalfFn = isMolar ? getMolarInnerRootHalfWidthMm : getPremolarInnerRootHalfWidthMm;
+    const canalApexY = spec.rootLengthMm - 0.55;
+    const canalApexOuter = isMolar ? 2.35 : 1.82;
+    const canalApexInner = isMolar ? 2.2 : 1.68;
+
     const enamelPath = [
-      `M ${p(-3.75, 0)}`,
-      `C ${p(-4.35, -2.1)}, ${p(-4.4, -4.5)}, ${p(-3.45, -7.2)}`,
-      `Q ${p(-2.85, -8.5)}, ${p(-2.15, -8.5)}`,
-      `Q ${p(-1.05, -7.9)}, ${p(0, -6.3)}`,
-      `Q ${p(1.15, -7.6)}, ${p(2.15, -7.8)}`,
-      `Q ${p(2.95, -7.7)}, ${p(3.55, -6.2)}`,
-      `C ${p(4.35, -4.1)}, ${p(4.35, -1.8)}, ${p(3.75, 0)}`,
-      `C ${p(3.1, -1.7)}, ${p(3.1, -4.0)}, ${p(2.15, -5.8)}`,
-      `Q ${p(1.3, -6.5)}, ${p(0, -5.0)}`,
-      `Q ${p(-1.3, -6.8)}, ${p(-2.15, -6.9)}`,
-      `C ${p(-3.05, -5.2)}, ${p(-3.35, -2.4)}, ${p(-3.15, 0)}`,
+      `M ${p(-3.75 * sx, 0)}`,
+      `C ${p(-4.35 * sx, -2.1 * sy)}, ${p(-4.4 * sx, -4.5 * sy)}, ${p(-3.45 * sx, -7.2 * sy)}`,
+      `Q ${p(-2.85 * sx, -8.5 * sy)}, ${p(-2.15 * sx, -8.5 * sy)}`,
+      `Q ${p(-1.05 * sx, -7.9 * sy)}, ${p(0, -6.3 * sy)}`,
+      `Q ${p(1.15 * sx, -7.6 * sy)}, ${p(2.15 * sx, -7.8 * sy)}`,
+      `Q ${p(2.95 * sx, -7.7 * sy)}, ${p(3.55 * sx, -6.2 * sy)}`,
+      `C ${p(4.35 * sx, -4.1 * sy)}, ${p(4.35 * sx, -1.8 * sy)}, ${p(3.75 * sx, 0)}`,
+      `C ${p(3.1 * sx, -1.7 * sy)}, ${p(3.1 * sx, -4.0 * sy)}, ${p(2.15 * sx, -5.8 * sy)}`,
+      `Q ${p(1.3 * sx, -6.5 * sy)}, ${p(0, -5.0 * sy)}`,
+      `Q ${p(-1.3 * sx, -6.8 * sy)}, ${p(-2.15 * sx, -6.9 * sy)}`,
+      `C ${p(-3.05 * sx, -5.2 * sy)}, ${p(-3.35 * sx, -2.4 * sy)}, ${p(-3.15 * sx, 0)}`,
       `Z`,
     ].join(' ');
 
     const furcSteps = 10;
-    const palatalApexOuter = getRootLingualXMm(spec.rootLengthMm, '14');
-    const palatalApexInner = getPremolarInnerRootHalfWidthMm(spec.rootLengthMm);
-    const buccalApexOuter = getRootLabialXMm(spec.rootLengthMm, '14');
+    const palatalApexOuter = getRootLingualXMm(spec.rootLengthMm, spec.fdi);
+    const palatalApexInner = innerHalfFn(spec.rootLengthMm);
+    const buccalApexOuter = getRootLabialXMm(spec.rootLengthMm, spec.fdi);
     const buccalApexInner = -palatalApexInner;
 
     // Two-horn coronal pulp bifurcating into buccal & palatal root canals
     const pulpPath = [
-      `M ${p(-1.62, -4.6)}`,
-      `Q ${p(-0.95, -5.0)}, ${p(0, -3.25)}`,
-      `Q ${p(0.95, -4.75)}, ${p(1.52, -4.3)}`,
-      `C ${p(1.82, -2.6)}, ${p(1.45, -0.4)}, ${p(1.22, 1.8)}`,
-      `L ${p(1.85, 6.6)}`,
-      `L ${p(1.82, 13.45)}`,
-      `L ${p(1.68, 13.45)}`,
-      `L ${p(1.55, 6.8)}`,
-      `Q ${p(0.85, 3.9)}, ${p(0, 3.6)}`,
-      `Q ${p(-0.85, 3.9)}, ${p(-1.55, 6.8)}`,
-      `L ${p(-1.68, 13.45)}`,
-      `L ${p(-1.82, 13.45)}`,
-      `L ${p(-1.85, 6.6)}`,
-      `L ${p(-1.24, 1.8)}`,
-      `C ${p(-1.5, -0.4)}, ${p(-1.88, -2.6)}, ${p(-1.62, -4.6)}`,
+      `M ${p(-1.62 * sx, -4.6 * sy)}`,
+      `Q ${p(-0.95 * sx, -5.0 * sy)}, ${p(0, -3.25 * sy)}`,
+      `Q ${p(0.95 * sx, -4.75 * sy)}, ${p(1.52 * sx, -4.3 * sy)}`,
+      `C ${p(1.82 * sx, -2.6 * sy)}, ${p(1.45 * sx, -0.4 * sy)}, ${p(1.22 * sx, 1.8)}`,
+      `L ${p(1.85 * sx, furcY + 1.2)}`,
+      `L ${p(canalApexOuter, canalApexY)}`,
+      `L ${p(canalApexInner, canalApexY)}`,
+      `L ${p(1.55 * sx, furcY + 1.4)}`,
+      `Q ${p(0.85 * sx, furcY - 1.1)}, ${p(0, furcY - 1.4)}`,
+      `Q ${p(-0.85 * sx, furcY - 1.1)}, ${p(-1.55 * sx, furcY + 1.4)}`,
+      `L ${p(-canalApexInner, canalApexY)}`,
+      `L ${p(-canalApexOuter, canalApexY)}`,
+      `L ${p(-1.85 * sx, furcY + 1.2)}`,
+      `L ${p(-1.24 * sx, 1.8)}`,
+      `C ${p(-1.5 * sx, -0.4 * sy)}, ${p(-1.88 * sx, -2.6 * sy)}, ${p(-1.62 * sx, -4.6 * sy)}`,
       `Z`,
     ].join(' ');
 
     const furcUpFromPalatal: string[] = [];
     const furcDownToBuccal: string[] = [];
     for (let i = furcSteps; i >= 1; i--) {
-      const y = PREMOLAR_FURCATION_Y_MM + (i / furcSteps) * (spec.rootLengthMm - PREMOLAR_FURCATION_Y_MM);
-      furcUpFromPalatal.push(`L ${p(getPremolarInnerRootHalfWidthMm(y), y)}`);
+      const y = furcY + (i / furcSteps) * (spec.rootLengthMm - furcY);
+      furcUpFromPalatal.push(`L ${p(innerHalfFn(y), y)}`);
     }
-    furcUpFromPalatal.push(`Q ${p(0.32, PREMOLAR_FURCATION_Y_MM + 0.05)}, ${p(0, PREMOLAR_FURCATION_Y_MM)}`);
+    furcUpFromPalatal.push(`Q ${p(0.32 * sx, furcY + 0.05)}, ${p(0, furcY)}`);
     for (let i = 1; i <= furcSteps; i++) {
-      const y = PREMOLAR_FURCATION_Y_MM + (i / furcSteps) * (spec.rootLengthMm - PREMOLAR_FURCATION_Y_MM);
-      furcDownToBuccal.push(`L ${p(-getPremolarInnerRootHalfWidthMm(y), y)}`);
+      const y = furcY + (i / furcSteps) * (spec.rootLengthMm - furcY);
+      furcDownToBuccal.push(`L ${p(-innerHalfFn(y), y)}`);
     }
 
     const dentinPath = [
-      `M ${p(-3.18, 0)}`,
-      `C ${p(-3.38, -2.4)}, ${p(-3.08, -5.2)}, ${p(-2.15, -6.95)}`,
-      `Q ${p(-1.3, -6.85)}, ${p(0, -5.05)}`,
-      `Q ${p(1.3, -6.55)}, ${p(2.15, -5.85)}`,
-      `C ${p(3.12, -4.0)}, ${p(3.15, -1.7)}, ${p(3.75, 0)}`,
+      `M ${p(-3.18 * sx, 0)}`,
+      `C ${p(-3.38 * sx, -2.4 * sy)}, ${p(-3.08 * sx, -5.2 * sy)}, ${p(-2.15 * sx, -6.95 * sy)}`,
+      `Q ${p(-1.3 * sx, -6.85 * sy)}, ${p(0, -5.05 * sy)}`,
+      `Q ${p(1.3 * sx, -6.55 * sy)}, ${p(2.15 * sx, -5.85 * sy)}`,
+      `C ${p(3.12 * sx, -4.0 * sy)}, ${p(3.15 * sx, -1.7 * sy)}, ${p(3.75 * sx, 0)}`,
       ...lingualPts.slice(1),
       `Q ${p((palatalApexOuter + palatalApexInner) * 0.5, spec.rootLengthMm + 0.45)}, ${p(palatalApexInner, spec.rootLengthMm)}`,
       ...furcUpFromPalatal,
@@ -407,13 +448,13 @@ export function buildToothPaths(toothFdi: string = '11'): ToothGeometryPaths {
     ].join(' ');
 
     const fullOutlinePath = [
-      `M ${p(-3.75, 0)}`,
-      `C ${p(-4.35, -2.1)}, ${p(-4.4, -4.5)}, ${p(-3.45, -7.2)}`,
-      `Q ${p(-2.85, -8.5)}, ${p(-2.15, -8.5)}`,
-      `Q ${p(-1.05, -7.9)}, ${p(0, -6.3)}`,
-      `Q ${p(1.15, -7.6)}, ${p(2.15, -7.8)}`,
-      `Q ${p(2.95, -7.7)}, ${p(3.55, -6.2)}`,
-      `C ${p(4.35, -4.1)}, ${p(4.35, -1.8)}, ${p(3.75, 0)}`,
+      `M ${p(-3.75 * sx, 0)}`,
+      `C ${p(-4.35 * sx, -2.1 * sy)}, ${p(-4.4 * sx, -4.5 * sy)}, ${p(-3.45 * sx, -7.2 * sy)}`,
+      `Q ${p(-2.85 * sx, -8.5 * sy)}, ${p(-2.15 * sx, -8.5 * sy)}`,
+      `Q ${p(-1.05 * sx, -7.9 * sy)}, ${p(0, -6.3 * sy)}`,
+      `Q ${p(1.15 * sx, -7.6 * sy)}, ${p(2.15 * sx, -7.8 * sy)}`,
+      `Q ${p(2.95 * sx, -7.7 * sy)}, ${p(3.55 * sx, -6.2 * sy)}`,
+      `C ${p(4.35 * sx, -4.1 * sy)}, ${p(4.35 * sx, -1.8 * sy)}, ${p(3.75 * sx, 0)}`,
       ...lingualPts.slice(1),
       `Q ${p((palatalApexOuter + palatalApexInner) * 0.5, spec.rootLengthMm + 0.45)}, ${p(palatalApexInner, spec.rootLengthMm)}`,
       ...furcUpFromPalatal,

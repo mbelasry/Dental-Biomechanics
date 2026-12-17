@@ -134,6 +134,8 @@ export const en = {
       zoomReset: '100%',
       resetView: 'Fit view',
       panHint: 'Drag background to pan · Scroll to zoom',
+      gestureHint: 'Drag amber handles to simulate · Scroll to zoom · Drag background to pan',
+      dismissHint: 'Dismiss hint',
       styleLabel: 'View Style',
       layersLabel: 'Layers',
       styles: {
@@ -189,6 +191,8 @@ export const en = {
       exitFullscreen: 'Exit fullscreen',
       reset: 'Reset',
       resetSlider: 'Reset to default',
+      shortcuts: 'Keyboard shortcuts',
+      close: 'Close',
     },
     stage: {
       scaleLabel: '10 mm',
@@ -211,6 +215,20 @@ export const en = {
         academic: 'Clinical Insight',
         patient: 'What This Means',
       } satisfies DualTerm,
+    },
+    shortcutsModal: {
+      title: 'Keyboard Shortcuts',
+      subtitle: 'Quick navigation & precision control',
+      items: [
+        { keys: '1 – 4', desc: 'Switch module (Bracket, Jaw, Occlusion, Atlas)' },
+        { keys: 'H', desc: 'Return to Home gallery' },
+        { keys: '+ / −', desc: 'Zoom in / out on specimen' },
+        { keys: '0', desc: 'Fit / Reset camera view' },
+        { keys: 'F', desc: 'Toggle fullscreen stage' },
+        { keys: 'R', desc: 'Reset active module parameters' },
+        { keys: 'Shift + Arrow', desc: 'Fine-tune focused slider (0.1 step)' },
+        { keys: '?', desc: 'Toggle this shortcuts guide' },
+      ],
     },
     disclaimer:
       'Dental Biomechanics Live — Interactive teaching model for biomechanical intuition — not a clinical diagnostic or measuring device. Runs 100% locally in your browser.',

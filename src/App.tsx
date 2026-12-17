@@ -13,6 +13,7 @@ import { useSimStore } from './store/useSimStore';
 import { serializeSimUrl } from './utils/urlSync';
 import { exportActiveStagePng, type ExportStagePngOptions } from './utils/exportSvgPng';
 import { Header } from './components/shell/Header';
+import { ShortcutsModal } from './components/shell/ShortcutsModal';
 import { DisclaimerFooter } from './components/shell/DisclaimerFooter';
 import { ChallengeBanner } from './components/pedagogy/ChallengeBanner';
 import { HomeView } from './components/home/HomeView';
@@ -54,6 +55,7 @@ export function App() {
   const stageRef = useRef<HTMLDivElement>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const toastTimerRef = useRef<number | undefined>(undefined);
   const { t, term } = useT();
 
@@ -251,11 +253,90 @@ export function App() {
     }
   }, [showToast, t, term]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const store = useSimStore.getState();
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '1') {
+        store.setActiveModule('bracket');
+        return;
+      }
+      if (e.key === '2') {
+        store.setActiveModule('jaw');
+        return;
+      }
+      if (e.key === '3') {
+        store.setActiveModule('occlusion');
+        return;
+      }
+      if (e.key === '4') {
+        store.setActiveModule('atlas');
+        return;
+      }
+      if (e.key.toLowerCase() === 'h') {
+        store.setActiveView('home');
+        return;
+      }
+
+      if (store.activeView === 'home') return;
+
+      if (e.key === '0') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('dental:viewport-command', { detail: { type: 'reset' } }));
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('dental:viewport-command', { detail: { type: 'zoomIn' } }));
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('dental:viewport-command', { detail: { type: 'zoomOut' } }));
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
+        } else if (stageRef.current) {
+          void stageRef.current.requestFullscreen().catch(() => {});
+        }
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        if (store.activeModule === 'bracket') store.resetBracket();
+        else if (store.activeModule === 'jaw') store.resetJaw();
+        else if (store.activeModule === 'occlusion') store.resetOcclusion();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   const bannerNode = isChallengeOpen ? <ChallengeBanner /> : undefined;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
-      <Header stageRef={stageRef} onCopyLink={handleCopyLink} onExportPng={handleExportPng} />
+      <Header
+        stageRef={stageRef}
+        onCopyLink={handleCopyLink}
+        onExportPng={handleExportPng}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
 
       <div className="flex-1 min-h-0">
         {activeView === 'home' ? (
@@ -275,6 +356,8 @@ export function App() {
       </div>
 
       <DisclaimerFooter />
+
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       {toastMessage && (
         <div

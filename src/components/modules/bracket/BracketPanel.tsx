@@ -34,13 +34,15 @@ const MOVEMENT_STATUS: Record<BracketOutput['movementType'], ReadoutStatus> = {
 };
 
 export function BracketPanel({ input, output, onUpdate }: BracketPanelProps) {
-  const { t, term } = useT();
+  const { t, term, locale, terminology } = useT();
   const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
   const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
   const nomenclature = useSimStore((s) => s.nomenclature);
+  const resetBracket = useSimStore((s) => s.resetBracket);
 
+  const selectedTooth = getToothByFdi(selectedToothFdi);
   const repFdi = getBracketRepresentativeFdi(selectedToothFdi);
-  const selectedToothLabel = term(t.bracket.toothOptions[repFdi]);
+  const selectedToothLabel = selectedTooth.name[locale][terminology];
 
   const toothOptions = BRACKET_REPRESENTATIVE_FDIS.map((fdi) => ({
     value: fdi,
@@ -64,7 +66,7 @@ export function BracketPanel({ input, output, onUpdate }: BracketPanelProps) {
       : term(t.bracket.pearls.boneLoss.healthy);
 
   return (
-    <Dock>
+    <Dock onReset={resetBracket}>
       {/* 2x2 Live Biomechanical Telemetry Grid */}
       <div className="grid grid-cols-2 gap-2.5">
         <ReadoutTile

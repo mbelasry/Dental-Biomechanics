@@ -10,7 +10,7 @@ import type {
 const EPS = 1e-4;
 const PDL_SAMPLE_COUNT = 16;
 
-export type BracketRepresentativeFdi = '11' | '12' | '13' | '14';
+export type BracketRepresentativeFdi = '11' | '12' | '13' | '14' | '16';
 
 export interface BracketToothSpec {
   fdi: BracketRepresentativeFdi;
@@ -53,22 +53,25 @@ export const BRACKET_TOOTH_SPECS: Record<BracketRepresentativeFdi, BracketToothS
   '12': makeBracketToothSpec('12', 9.0, 13.0, -3.9, 1.5, 0.95, 1),
   '13': makeBracketToothSpec('13', 10.0, 17.0, -4.3, 1.5, 1.55, 1),
   '14': makeBracketToothSpec('14', 8.5, 14.0, -3.7, 1.5, 1.45, 2),
+  '16': makeBracketToothSpec('16', 7.5, 12.5, -3.3, 1.5, 2.35, 2),
 };
 
 export function getBracketToothSpec(fdi?: string): BracketToothSpec {
-  switch (fdi) {
-    case '11':
-    case '21':
+  const pos = fdi && fdi.length >= 2 ? fdi[1] : '1';
+  switch (pos) {
+    case '1':
       return BRACKET_TOOTH_SPECS['11'];
-    case '12':
-    case '22':
+    case '2':
       return BRACKET_TOOTH_SPECS['12'];
-    case '13':
-    case '23':
+    case '3':
       return BRACKET_TOOTH_SPECS['13'];
-    case '14':
-    case '24':
+    case '4':
+    case '5':
       return BRACKET_TOOTH_SPECS['14'];
+    case '6':
+    case '7':
+    case '8':
+      return BRACKET_TOOTH_SPECS['16'];
     default:
       return BRACKET_TOOTH_SPECS['11'];
   }

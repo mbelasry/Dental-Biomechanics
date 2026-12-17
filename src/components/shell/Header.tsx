@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Award, Check, Download, Link2 } from 'lucide-react';
+import { Award, Check, Download, HelpCircle, Link2 } from 'lucide-react';
 import { useSimStore } from '../../store/useSimStore';
 import { useT } from '../../i18n';
 import { ModuleTabs } from './ModuleTabs';
@@ -11,10 +11,17 @@ interface HeaderProps {
   stageRef: RefObject<HTMLDivElement | null>;
   onCopyLink?: () => void;
   onExportPng?: () => void;
+  onOpenShortcuts?: () => void;
   copySuccess?: boolean;
 }
 
-export function Header({ stageRef, onCopyLink, onExportPng, copySuccess = false }: HeaderProps) {
+export function Header({
+  stageRef,
+  onCopyLink,
+  onExportPng,
+  onOpenShortcuts,
+  copySuccess = false,
+}: HeaderProps) {
   const activeView = useSimStore((s) => s.activeView);
   const activeModule = useSimStore((s) => s.activeModule);
   const setActiveView = useSimStore((s) => s.setActiveView);
@@ -122,6 +129,18 @@ export function Header({ stageRef, onCopyLink, onExportPng, copySuccess = false 
           )}
 
           {!isHome && <FullscreenToggle stageRef={stageRef} />}
+
+          {onOpenShortcuts && (
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              title={t.shell.actions.shortcuts}
+              aria-label={t.shell.actions.shortcuts}
+              className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+            >
+              <HelpCircle size={14} strokeWidth={1.5} />
+            </button>
+          )}
         </div>
       </div>
 

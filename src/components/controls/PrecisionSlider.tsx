@@ -50,7 +50,10 @@ export function PrecisionSlider({
 }: PrecisionSliderProps) {
   const { t } = useT();
   const trackRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftValue, setDraftValue] = useState('');
 
   const effectiveFineStep = fineStep ?? (step >= 1 ? 0.1 : Number((step / 10).toFixed(4)));
   const span = Math.max(max - min, 1e-6);
@@ -122,8 +125,28 @@ export function PrecisionSlider({
 
   const handleReset = () => {
     if (!disabled) {
+      setIsEditing(false);
       onChange(defaultValue);
     }
+  };
+
+  const startEditing = () => {
+    if (disabled) return;
+    setDraftValue(formattedValue);
+    setIsEditing(true);
+    window.setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 0);
+  };
+
+  const commitEdit = () => {
+    setIsEditing(false);
+    const normalized = draftValue.trim().replace(',', '.');
+    if (!normalized) return;
+    const parsed = Number(normalized);
+    if (!Number.isFinite(parsed)) return;
+    onChange(snapValue(parsed, min, max, effectiveFineStep));
   };
 
   return (
@@ -159,14 +182,51 @@ export function PrecisionSlider({
               <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
             </button>
           )}
-          <span className="font-mono tabular text-[13px] font-medium text-[var(--ink-primary)] whitespace-nowrap">
-            {formattedValue}
-            {unit && (
-              <span className="text-[11px] font-normal text-[var(--ink-muted)] ml-0.5">
-                {unit}
-              </span>
-            )}
-          </span>
+          {isEditing ? (
+            <div className="inline-flex items-center gap-0.5">
+              <input
+                ref={inputRef}
+                type="text"
+                inputMode="decimal"
+                aria-label={label}
+                value={draftValue}
+                onChange={(e) => setDraftValue(e.target.value)}
+                onBlur={commitEdit}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitEdit();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setIsEditing(false);
+                  }
+                }}
+                className="w-16 px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[var(--accent-primary)] bg-[var(--bg-surface)] font-mono tabular text-[12.5px] font-medium text-[var(--ink-primary)] text-right focus:outline-none"
+              />
+              {unit && (
+                <span className="text-[11px] font-normal text-[var(--ink-muted)] ml-0.5">
+                  {unit}
+                </span>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                startEditing();
+              }}
+              title="Click to type exact value"
+              className="font-mono tabular text-[13px] font-medium text-[var(--ink-primary)] whitespace-nowrap px-1 -mr-1 rounded-[var(--radius-sm)] hover:bg-[var(--bg-subtle)] transition-colors cursor-text"
+            >
+              {formattedValue}
+              {unit && (
+                <span className="text-[11px] font-normal text-[var(--ink-muted)] ml-0.5">
+                  {unit}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

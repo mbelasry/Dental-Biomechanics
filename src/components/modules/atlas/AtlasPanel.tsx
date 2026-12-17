@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
 import { buildToothMorphologySvg } from '../../../anatomy/atlasGeometry';
 import {
-  getBracketRepresentativeFdi,
+  PERMANENT_TEETH,
+  formatToothBadge,
   getToothByFdi,
   type NomenclatureSystem,
 } from '../../../anatomy/dentalNomenclature';
@@ -21,8 +22,28 @@ export function AtlasPanel() {
   const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
   const setActiveModule = useSimStore((s) => s.setActiveModule);
 
+  const [searchQuery, setSearchQuery] = useState('');
+
   const tooth = getToothByFdi(selectedToothFdi);
   const morph = useMemo(() => buildToothMorphologySvg(tooth), [tooth]);
+
+  const searchMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const normalizedNoHash = q.startsWith('#') ? q.slice(1) : q;
+    return PERMANENT_TEETH.filter((item) => {
+      return (
+        item.fdi.includes(normalizedNoHash) ||
+        String(item.universal) === normalizedNoHash ||
+        `#${item.universal}`.includes(q) ||
+        item.palmer.toLowerCase().includes(q) ||
+        item.name[locale][terminology].toLowerCase().includes(q) ||
+        item.name.en.academic.toLowerCase().includes(q) ||
+        item.name.fr.academic.toLowerCase().includes(q) ||
+        item.latinName.toLowerCase().includes(q)
+      );
+    }).slice(0, 6);
+  }, [locale, searchQuery, terminology]);
 
   const nomenclatureOptions: Array<{ value: NomenclatureSystem; label: string }> = [
     { value: 'fdi', label: t.atlas.systems.fdi },
@@ -41,14 +62,78 @@ export function AtlasPanel() {
   ];
 
   const handleSimulateInBracket = () => {
-    if (!tooth.bracketCompatible) return;
-    const repFdi = getBracketRepresentativeFdi(tooth.fdi);
-    setSelectedToothFdi(repFdi);
+    setSelectedToothFdi(tooth.fdi);
     setActiveModule('bracket');
   };
 
   return (
     <Dock>
+      {/* Quick Tooth Search */}
+      <div className="relative">
+        <div className="relative flex items-center">
+          <Search
+            size={13}
+            strokeWidth={1.5}
+            className="absolute left-2.5 text-[var(--ink-muted)] pointer-events-none"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && searchMatches.length > 0) {
+                setSelectedToothFdi(searchMatches[0]!.fdi);
+                setSearchQuery('');
+              } else if (e.key === 'Escape') {
+                setSearchQuery('');
+              }
+            }}
+            placeholder={term(t.atlas.searchPlaceholder)}
+            aria-label={term(t.atlas.searchPlaceholder)}
+            className="w-full h-8 pl-8 pr-7 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t.shell.actions.close}
+              className="absolute right-2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+            >
+              <X size={13} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
+
+        {searchQuery.trim().length > 0 && (
+          <div className="mt-1 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-md overflow-hidden">
+            {searchMatches.length === 0 ? (
+              <div className="px-3 py-2 text-[11.5px] text-[var(--ink-muted)]">
+                {t.atlas.noSearchResults}
+              </div>
+            ) : (
+              searchMatches.map((match) => (
+                <button
+                  key={match.fdi}
+                  type="button"
+                  onClick={() => {
+                    setSelectedToothFdi(match.fdi);
+                    setSearchQuery('');
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 text-[12px] hover:bg-[var(--bg-page)] transition-colors cursor-pointer border-b last:border-b-0 border-[var(--border-hairline)]"
+                >
+                  <span className="text-[var(--ink-primary)] truncate">
+                    {match.name[locale][terminology]}
+                  </span>
+                  <span className="font-mono tabular text-[11px] font-medium text-[var(--accent-primary)] shrink-0">
+                    {formatToothBadge(match, nomenclature)}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Numbering System Switch */}
       <StateSwitch
         label={term(t.atlas.nomenclatureLabel)}
@@ -233,28 +318,15 @@ export function AtlasPanel() {
         <p className="m-0">{tooth.functionNote[locale][terminology]}</p>
       </ClinicalPearlDrawer>
 
-      {/* Simulate in Bracket Live Action */}
-      <div className="flex flex-col gap-1.5">
-        <button
-          type="button"
-          disabled={!tooth.bracketCompatible}
-          onClick={handleSimulateInBracket}
-          className={`w-full flex items-center justify-center gap-2 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-[12.5px] font-medium transition-colors ${
-            tooth.bracketCompatible
-              ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:bg-[#23262E] cursor-pointer'
-              : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] cursor-not-allowed'
-          }`}
-        >
-          <span>{term(t.atlas.inspector.simulateInBracket)}</span>
-          <ArrowUpRight size={15} strokeWidth={1.5} />
-        </button>
-
-        {!tooth.bracketCompatible && (
-          <p className="m-0 text-[11px] leading-[1.45] text-[var(--ink-muted)]">
-            {term(t.atlas.inspector.notBracketCompatible)}
-          </p>
-        )}
-      </div>
+      {/* Simulate in Bracket Live Action (all 32 teeth) */}
+      <button
+        type="button"
+        onClick={handleSimulateInBracket}
+        className="w-full flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:bg-[#23262E] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors cursor-pointer"
+      >
+        <span>{term(t.atlas.inspector.simulateInBracket)}</span>
+        <ArrowUpRight size={15} strokeWidth={1.5} />
+      </button>
     </Dock>
   );
 }

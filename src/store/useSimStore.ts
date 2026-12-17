@@ -192,16 +192,37 @@ interface SimStoreState {
 const initialFromUrl =
   typeof window !== 'undefined' ? parseSimUrl(window.location.search) : {};
 
+const PREFS_STORAGE_KEY = 'dental.biomech.prefs.v1';
+
+interface StoredPrefs {
+  locale?: Locale;
+  terminology?: TerminologyMode;
+  renderStyle?: RenderStyle;
+  nomenclature?: NomenclatureSystem;
+}
+
+function loadStoredPrefs(): StoredPrefs {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as StoredPrefs;
+  } catch {
+    return {};
+  }
+}
+
+const storedPrefs = loadStoredPrefs();
 const hasInitialModuleInUrl = Boolean(initialFromUrl.activeModule);
 
 export const useSimStore = create<SimStoreState>((set) => ({
   activeView: hasInitialModuleInUrl ? initialFromUrl.activeModule! : 'home',
   activeModule: initialFromUrl.activeModule ?? 'bracket',
-  terminology: initialFromUrl.terminology ?? 'academic',
-  locale: initialFromUrl.locale ?? 'fr',
-  renderStyle: 'specimen',
+  terminology: initialFromUrl.terminology ?? storedPrefs.terminology ?? 'academic',
+  locale: initialFromUrl.locale ?? storedPrefs.locale ?? 'fr',
+  renderStyle: storedPrefs.renderStyle ?? 'specimen',
   layers: { ...DEFAULT_STAGE_LAYERS },
-  nomenclature: initialFromUrl.nomenclature ?? 'fdi',
+  nomenclature: initialFromUrl.nomenclature ?? storedPrefs.nomenclature ?? 'fdi',
   selectedToothFdi: initialFromUrl.selectedToothFdi ?? '11',
   isFullscreen: false,
   isChallengeOpen: false,
@@ -334,6 +355,19 @@ if (typeof window !== 'undefined') {
   useSimStore.subscribe((state) => {
     if (document.documentElement.lang !== state.locale) {
       document.documentElement.lang = state.locale;
+    }
+    try {
+      window.localStorage.setItem(
+        PREFS_STORAGE_KEY,
+        JSON.stringify({
+          locale: state.locale,
+          terminology: state.terminology,
+          renderStyle: state.renderStyle,
+          nomenclature: state.nomenclature,
+        }),
+      );
+    } catch {
+      // Ignore storage failures
     }
     const nextSerialized = state.activeView === 'home' ? '' : serializeSimUrl(toSimUrlState(state));
     if (nextSerialized === lastSerialized) return;

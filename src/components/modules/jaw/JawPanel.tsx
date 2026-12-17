@@ -1,4 +1,4 @@
-import { DEFAULT_JAW_INPUT } from '../../../store/useSimStore';
+import { DEFAULT_JAW_INPUT, useSimStore } from '../../../store/useSimStore';
 import { useT } from '../../../i18n';
 import type { JawInput, JawOutput } from '../../../engine/types';
 import { Dock } from '../../shell/Dock';
@@ -16,6 +16,7 @@ interface JawPanelProps {
 
 export function JawPanel({ input, output, onUpdate }: JawPanelProps) {
   const { t, term } = useT();
+  const resetJaw = useSimStore((s) => s.resetJaw);
 
   const openingStatus: ReadoutStatus = output.isLocked
     ? 'danger'
@@ -92,7 +93,7 @@ export function JawPanel({ input, output, onUpdate }: JawPanelProps) {
   };
 
   return (
-    <Dock>
+    <Dock onReset={resetJaw}>
       {/* 2x2 Telemetry Readout Grid */}
       <div className="grid grid-cols-2 gap-2.5">
         <ReadoutTile

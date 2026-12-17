@@ -34,6 +34,10 @@ export const bracketFr = {
       academic: '1re prémolaire',
       patient: '1re petite molaire',
     },
+    '16': {
+      academic: '1re molaire',
+      patient: 'Grosse molaire',
+    },
   },
   controls: {
     force: {

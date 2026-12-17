@@ -349,7 +349,7 @@ function buildTooth(quadrant: ToothQuadrant, tmpl: ToothMorphologyTemplate): Too
     rootCount: isMax ? tmpl.maxRoots : tmpl.mandRoots,
     typicalCanals: isMax ? tmpl.maxCanals : tmpl.mandCanals,
     eruptionYears: isMax ? tmpl.maxEruption : tmpl.mandEruption,
-    bracketCompatible: isMax && tmpl.bracketCompatible,
+    bracketCompatible: true,
   };
 }
 
@@ -402,24 +402,26 @@ export function formatToothBadge(tooth: ToothRecord, system: NomenclatureSystem)
   }
 }
 
-export const BRACKET_REPRESENTATIVE_FDIS = ['11', '12', '13', '14'] as const;
+export const BRACKET_REPRESENTATIVE_FDIS = ['11', '12', '13', '14', '16'] as const;
 
 export type BracketRepresentativeFdi = (typeof BRACKET_REPRESENTATIVE_FDIS)[number];
 
 export function getBracketRepresentativeFdi(fdi: string): BracketRepresentativeFdi {
-  switch (fdi) {
-    case '11':
-    case '21':
+  const pos = fdi.length >= 2 ? fdi[1] : '1';
+  switch (pos) {
+    case '1':
       return '11';
-    case '12':
-    case '22':
+    case '2':
       return '12';
-    case '13':
-    case '23':
+    case '3':
       return '13';
-    case '14':
-    case '24':
+    case '4':
+    case '5':
       return '14';
+    case '6':
+    case '7':
+    case '8':
+      return '16';
     default:
       return '11';
   }

@@ -8,7 +8,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Maximize2, Minus, Plus, X } from 'lucide-react';
 import {
   DBLCLICK_ZOOM_TARGET,
   DEFAULT_ZOOM,
@@ -390,6 +390,36 @@ export function StageViewport({
     setTransform(DEFAULT_TRANSFORM);
   }, [triggerAnimation]);
 
+  const [hintDismissed, setHintDismissed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('dental.biomech.hintDismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const dismissHint = useCallback(() => {
+    setHintDismissed(true);
+    try {
+      window.localStorage.setItem('dental.biomech.hintDismissed', '1');
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
+
+  useEffect(() => {
+    const onCommand = (e: Event) => {
+      const detail = (e as CustomEvent<{ type?: string }>).detail;
+      if (!detail?.type) return;
+      if (detail.type === 'reset') handleResetView();
+      else if (detail.type === 'zoomIn') handleStepZoom(ZOOM_STEP);
+      else if (detail.type === 'zoomOut') handleStepZoom(1 / ZOOM_STEP);
+    };
+    window.addEventListener('dental:viewport-command', onCommand);
+    return () => window.removeEventListener('dental:viewport-command', onCommand);
+  }, [handleResetView, handleStepZoom]);
+
   const handleFlyTo = useCallback(
     (bm: StageBookmark) => {
       const bounds = getContainerBounds();
@@ -465,6 +495,26 @@ export function StageViewport({
       >
         {children}
       </div>
+
+      {/* Subtle first-use interaction hint (desktop only, dismissible) */}
+      {!hintDismissed && (
+        <div
+          data-no-pan="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="hidden sm:inline-flex items-center gap-2 absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-2.5 py-1 rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] text-[10.5px] text-[var(--stage-ink-muted)] backdrop-blur-[2px] whitespace-nowrap"
+        >
+          <span>{t.shell.viewport.gestureHint}</span>
+          <button
+            type="button"
+            onClick={dismissHint}
+            aria-label={t.shell.viewport.dismissHint}
+            title={t.shell.viewport.dismissHint}
+            className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-[rgba(255,255,255,0.08)] text-[var(--stage-ink-muted)] hover:text-[var(--stage-ink)] cursor-pointer"
+          >
+            <X size={10} strokeWidth={1.75} />
+          </button>
+        </div>
+      )}
 
       {/* Bottom Overlay: ScaleBar + Legends + Bookmarks (left) & Map Controls + Module Inset (right) */}
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 p-2.5 sm:p-3.5 lg:p-4 flex items-end justify-between gap-2 sm:gap-3">

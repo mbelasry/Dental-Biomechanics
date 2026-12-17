@@ -239,8 +239,11 @@ describe('bracketSolver', () => {
     expect(premolarOut.pdlProfile[0]!.yMm).toBeCloseTo(premolarOut.alveolarCrestYMm, 6);
     expect(premolarOut.pdlProfile[15]!.yMm).toBeCloseTo(14.0, 6);
 
-    expect(getBracketToothSpec('46').fdi).toBe('11');
-    expect(solveBracket(BRACKET_DEFAULTS, '46')).toEqual(baseline1Arg);
+    expect(getBracketToothSpec('46').fdi).toBe('16');
+    expect(getBracketToothSpec('99').fdi).toBe('11');
+    const molarOut = solveBracket(BRACKET_DEFAULTS, '46');
+    expect(molarOut.peakCompressiveStress).toBeLessThan(baseline1Arg.peakCompressiveStress);
+    expect(solveBracket(BRACKET_DEFAULTS, '99')).toEqual(baseline1Arg);
   });
 
   it('produces finite outputs across extreme inputs for all representative and contralateral teeth', () => {

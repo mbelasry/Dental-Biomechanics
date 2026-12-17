@@ -134,6 +134,8 @@ export const fr = {
       zoomReset: '100%',
       resetView: 'Réinitialiser la vue',
       panHint: 'Glisser le fond pour déplacer · Molette pour zoomer',
+      gestureHint: 'Glissez les repères ambre · Molette pour zoomer · Glissez le fond pour déplacer',
+      dismissHint: 'Masquer l’astuce',
       styleLabel: 'Style visuel',
       layersLabel: 'Calques',
       styles: {
@@ -189,6 +191,8 @@ export const fr = {
       exitFullscreen: 'Quitter le plein écran',
       reset: 'Réinitialiser',
       resetSlider: 'Rétablir la valeur par défaut',
+      shortcuts: 'Raccourcis clavier',
+      close: 'Fermer',
     },
     stage: {
       scaleLabel: '10 mm',
@@ -211,6 +215,20 @@ export const fr = {
         academic: 'Éclairage clinique',
         patient: 'Ce que cela signifie',
       },
+    },
+    shortcutsModal: {
+      title: 'Raccourcis clavier',
+      subtitle: 'Navigation rapide et contrôle de précision',
+      items: [
+        { keys: '1 – 4', desc: 'Changer de module (Bracket, Jaw, Occlusion, Atlas)' },
+        { keys: 'H', desc: 'Retour à l’accueil' },
+        { keys: '+ / −', desc: 'Zoom avant / arrière sur le spécimen' },
+        { keys: '0', desc: 'Recentrer / réinitialiser la caméra' },
+        { keys: 'F', desc: 'Plein écran du visualisateur' },
+        { keys: 'R', desc: 'Réinitialiser le module actif' },
+        { keys: 'Maj + Flèche', desc: 'Réglage fin sur un curseur (pas de 0,1)' },
+        { keys: '?', desc: 'Afficher / masquer ce mémo' },
+      ],
     },
     disclaimer:
       'Dental Biomechanics Live — Modèle pédagogique interactif pour l’intuition biomécanique — ne constitue pas un dispositif médical de diagnostic ou de mesure. Fonctionne 100 % localement dans votre navigateur.',

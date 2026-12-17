@@ -13,6 +13,11 @@ export const atlasEn = {
     academic: 'Numbering System',
     patient: 'Tooth Numbering',
   } satisfies DualTerm,
+  searchPlaceholder: {
+    academic: 'Jump to tooth (e.g. 16, #19, canine, molar)…',
+    patient: 'Find a tooth (e.g. 16, #19, canine, wisdom)…',
+  } satisfies DualTerm,
+  noSearchResults: 'No matching tooth',
   systems: {
     fdi: 'FDI',
     universal: 'Universal',

@@ -13,6 +13,11 @@ export const atlasFr: AtlasDictionary = {
     academic: 'Système de numérotation',
     patient: 'Numérotation des dents',
   },
+  searchPlaceholder: {
+    academic: 'Aller à une dent (ex. 16, #19, canine, molaire)…',
+    patient: 'Chercher une dent (ex. 16, #19, canine, sagesse)…',
+  },
+  noSearchResults: 'Aucune dent trouvée',
   systems: {
     fdi: 'FDI',
     universal: 'Universel',
