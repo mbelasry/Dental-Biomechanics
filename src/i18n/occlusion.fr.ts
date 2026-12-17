@@ -9,6 +9,32 @@ export const occlusionFr = {
     academic: 'Articulateur sagittal',
     patient: 'Guidage occlusal',
   },
+  badgeFrontal: {
+    academic: 'Excursion latérale frontale',
+    patient: 'Vue latérale de la morsure',
+  },
+  planeSwitch: {
+    label: {
+      academic: 'Plan anatomique',
+      patient: 'Vue du mouvement',
+    },
+    sagittal: {
+      academic: 'Sagittal (Propulsion)',
+      patient: 'Glissement avant',
+    },
+    frontal: {
+      academic: 'Frontal (Latéralité)',
+      patient: 'Mouvement latéral',
+    },
+    sagittalShort: {
+      academic: 'Sagittal',
+      patient: 'Avant',
+    },
+    frontalShort: {
+      academic: 'Frontal',
+      patient: 'Latéral',
+    },
+  },
   controls: {
     protrusionPct: {
       academic: 'Excursion propulsive',
@@ -33,6 +59,18 @@ export const occlusionFr = {
     curveOfSpee: {
       academic: 'Courbe de Spee',
       patient: 'Profondeur de la courbe',
+    },
+    lateralExcursion: {
+      academic: 'Excursion latérale',
+      patient: 'Glissement sur le côté',
+    },
+    canineGuidanceSlope: {
+      academic: 'Pente canine',
+      patient: 'Pente de la canine',
+    },
+    bennettAngle: {
+      academic: 'Angle de Bennett',
+      patient: 'Angle de décalage articulaire',
     },
     scheme: {
       academic: 'Concept occlusal',
@@ -67,6 +105,22 @@ export const occlusionFr = {
     interferenceLift: {
       academic: 'Bascule de pivot',
       patient: 'Élévation de collision',
+    },
+    workingClearance: {
+      academic: 'Désocclusion travaillante',
+      patient: 'Espace côté mastication',
+    },
+    balancingClearance: {
+      academic: 'Désocclusion non-travaillante',
+      patient: 'Espace côté opposé',
+    },
+    workingPattern: {
+      academic: 'Mode de contact',
+      patient: 'Type de guidage',
+    },
+    balancingDepth: {
+      academic: 'Collision équilibrante',
+      patient: 'Choc côté opposé',
     },
   },
   statusLabels: {
@@ -109,6 +163,24 @@ export const occlusionFr = {
     clearNoLift: {
       academic: 'Libre',
       patient: 'Libre',
+    },
+  },
+  lateralPatterns: {
+    rest: {
+      academic: 'Repos OIM',
+      patient: 'Repos centré',
+    },
+    canine_guidance: {
+      academic: 'Protection canine',
+      patient: 'Guidage canine',
+    },
+    group_function: {
+      academic: 'Fonction de groupe',
+      patient: 'Guidage partagé',
+    },
+    balancing_interference: {
+      academic: 'Interférence bal.',
+      patient: 'Choc opposé',
     },
   },
   stageLabels: {
@@ -164,6 +236,100 @@ export const occlusionFr = {
       academic: 'Mettre en pause le balayage',
       patient: 'Mettre en pause',
     },
+    playLateralSweep: {
+      academic: 'Lire l’excursion latérale',
+      patient: 'Animer le glissement latéral',
+    },
+    pauseLateralSweep: {
+      academic: 'Mettre en pause l’excursion',
+      patient: 'Mettre en pause',
+    },
+    workingSideTag: {
+      academic: 'Travaillant (D)',
+      patient: 'Côté mastication',
+    },
+    balancingSideTag: {
+      academic: 'Non-travaillant (G)',
+      patient: 'Côté opposé',
+    },
+    workingCondyle: {
+      academic: 'Condyle travaillant',
+      patient: 'Articulation travaillante',
+    },
+    canineGuidanceLeader: {
+      academic: 'Guidage canin (13/43)',
+      patient: 'Rampe de la canine',
+    },
+    workingClearanceLeader: {
+      academic: 'Molaire travaillante (16/46)',
+      patient: 'Molaire côté mastication',
+    },
+    mandibularShiftLeader: {
+      academic: 'Diduction (Glisser ↔)',
+      patient: 'Mâchoire (Glisser ↔)',
+    },
+    balancingCondyle: {
+      academic: 'Condyle médiotrusif',
+      patient: 'Articulation opposée',
+    },
+    bennettAngleLeader: {
+      academic: 'Angle de Bennett (β)',
+      patient: 'Angle articulaire latéral',
+    },
+    balancingClearanceLeader: {
+      academic: 'Molaire équilibrante (26/36)',
+      patient: 'Molaire côté opposé',
+    },
+    balancingInterferenceBadge: {
+      academic: 'Interférence non-travaillante',
+      patient: 'Choc côté opposé',
+    },
+    workingInterferenceBadge: {
+      academic: 'Interférence travaillante',
+      patient: 'Choc côté mastication',
+    },
+    pinDeltaGap: {
+      academic: 'Δ Cale',
+      patient: 'Δ Espace',
+    },
+    pinDeltaQuint: {
+      academic: 'Δ Quint',
+      patient: 'Δ Équilibre',
+    },
+    pinDeltaBal: {
+      academic: 'Δ Bal.',
+      patient: 'Δ Opposé',
+    },
+    pinDeltaExc: {
+      academic: 'Δ Exc.',
+      patient: 'Δ Gliss.',
+    },
+    bookmarksFrontal: {
+      full: 'Vue frontale',
+      working: 'Canine trav.',
+      balancing: 'Molaire bal.',
+    },
+  },
+  patientSummary: {
+    sagittalOptimal:
+      'Lorsque votre mâchoire glisse vers l’avant, vos dents de devant et l’articulation séparent doucement les molaires pour éviter tout frottement. Glissez le repère ambre pour observer cet espace protecteur.',
+    sagittalInterference:
+      'Les molaires du fond se touchent trop tôt avant que les dents de devant ne puissent les séparer, créant un effet de levier. Augmenter la pente antérieure ou adoucir les cuspides rétablit l’espace.',
+    sagittalBalanced:
+      'Vos dents avant et arrière glissent ensemble de manière uniforme lors de l’avancée. Ce contact réparti stabilise efficacement les prothèses complètes pendant la mastication.',
+    frontalOptimal:
+      'Lorsque vous mâchez vers la droite, votre canine soulève doucement les molaires du côté opposé pour les protéger. Glissez le menton sur le côté pour voir les deux articulations et les molaires travailler ensemble.',
+    frontalInterference:
+      'Les molaires du côté opposé s’entrechoquent pendant le mouvement latéral, soulevant la canine hors contact et sollicitant l’articulation. Une pente canine plus marquée supprime cette collision.',
+    frontalBalanced:
+      'Les deux côtés glissent de façon harmonieuse sans choc parasite. Les forces latérales restent douces et réparties sur l’ensemble de l’arcade.',
+  },
+  formulas: {
+    hanauDelta: 'Équilibre du Quint de Hanau (Δ)',
+    posteriorClearance: 'Désocclusion postérieure',
+    effectiveBalSlope: 'Pente équilibrante effective (θ_bal)',
+    balancingClearance: 'Désocclusion non-travaillante',
+    workingClearance: 'Désocclusion travaillante',
   },
   pearls: {
     quintSummary: {
@@ -201,6 +367,30 @@ export const occlusionFr = {
         'Objectif Équilibrée bilatérale : maintenir un écart quasi nul (|écart| <= 0,35 mm) pour stabiliser la prothèse complète.',
       patient:
         'Objectif Équilibre global : garder un glissement simultané avant/arrière (<= 0,35 mm) pour éviter le basculement d’un appareil.',
+    },
+    lateralSummary: {
+      academic:
+        'En diduction droite, le condyle médiotrusif (gauche) glisse en bas, en avant et en dedans selon l’angle de Bennett (β), majorant la pente cuspidienne effective (θ_bal = CH + 0,45·β).',
+      patient:
+        'Lorsque la mâchoire part sur le côté, l’articulation opposée glisse vers le bas et l’intérieur. Plus cet angle est large, plus les cuspides opposées se rapprochent.',
+    },
+    lateralHealthy: {
+      academic:
+        'La pente canine travaillante et l’abaissement condylien médiotrusif surpassent θ_bal, assurant une désocclusion propre des molaires non-travaillantes.',
+      patient:
+        'La canine du côté masticateur et la pente articulaire écartent proprement les molaires, évitant tout frottement latéral destructeur.',
+    },
+    lateralBalancingInterference: {
+      academic:
+        'Interférence non-travaillante (26/36) : un angle de Bennett élevé et des cuspides abruptes créent un pivot équilibrant qui désengrène la canine travaillante — facteur classique de douleur myofasciale et de fêlure.',
+      patient:
+        'Choc côté opposé : les molaires du côté non masticateur butent en premier et soulèvent la canine par effet de levier, surchargeant l’articulation.',
+    },
+    lateralWorkingInterference: {
+      academic:
+        'La pente cuspidienne travaillante dépasse la rampe canine, transférant la charge latérale sur les molaires du côté travaillant.',
+      patient:
+        'Les dents du fond du côté masticateur accrochent avant que la canine ne puisse les séparer.',
     },
   },
 } satisfies OcclusionI18n;

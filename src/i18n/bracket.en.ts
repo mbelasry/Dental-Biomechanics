@@ -72,6 +72,60 @@ export const bracketEn = {
       academic: 'Perio Compromised',
       patient: 'Bone Loss',
     } satisfies DualTerm,
+    applianceMode: {
+      academic: 'Appliance System',
+      patient: 'Appliance Type',
+    } satisfies DualTerm,
+    appliances: {
+      bracket: {
+        academic: 'Bracket',
+        patient: 'Braces',
+      } satisfies DualTerm,
+      tad: {
+        academic: 'TAD Miniscrew',
+        patient: 'Mini-Screw',
+      } satisfies DualTerm,
+      aligner: {
+        academic: 'Clear Aligner',
+        patient: 'Clear Aligner',
+      } satisfies DualTerm,
+    },
+    tadX: {
+      academic: 'TAD Anchor X (Palatal)',
+      patient: 'Mini-Screw Depth',
+    } satisfies DualTerm,
+    tadY: {
+      academic: 'TAD Anchor Y (Apical)',
+      patient: 'Mini-Screw Height',
+    } satisfies DualTerm,
+    attachmentLabel: {
+      academic: 'Composite Attachment',
+      patient: 'Tooth Grip Bump',
+    } satisfies DualTerm,
+    attachmentOn: {
+      academic: 'With Attachment (η = 0.85)',
+      patient: 'With Grip (85%)',
+    } satisfies DualTerm,
+    attachmentOff: {
+      academic: 'No Attachment (η = 0.55)',
+      patient: 'Smooth Tray (55%)',
+    } satisfies DualTerm,
+    coupleEfficiencyLabel: {
+      academic: 'Couple efficiency',
+      patient: 'Grip transfer',
+    } satisfies DualTerm,
+    tadDistance: {
+      academic: 'TAD Span',
+      patient: 'Elastic Span',
+    } satisfies DualTerm,
+    effectiveAngle: {
+      academic: 'Effective θ',
+      patient: 'Pull Angle',
+    } satisfies DualTerm,
+    angleDerivedByTad: {
+      academic: 'Derived from cortical TAD anchor coordinates',
+      patient: 'Guided directly by the mini-screw position',
+    } satisfies DualTerm,
   },
   readouts: {
     mfRatio: {
@@ -182,6 +236,26 @@ export const bracketEn = {
       academic: 'Dashed: initial rest • Solid: predicted displacement',
       patient: 'Dashed: start position • Solid: expected movement',
     } satisfies DualTerm,
+    dragTadAria: {
+      academic: 'Drag cortical TAD miniscrew anchor to adjust line of action',
+      patient: 'Drag mini-screw anchor to adjust pull direction',
+    } satisfies DualTerm,
+    tadBadge: {
+      academic: 'TAD',
+      patient: 'Screw',
+    } satisfies DualTerm,
+    deltaCRes: {
+      academic: 'Δ C_res',
+      patient: 'Δ Balance',
+    } satisfies DualTerm,
+    deltaMF: {
+      academic: 'Δ M/F',
+      patient: 'Δ Lever',
+    } satisfies DualTerm,
+    deltaPdl: {
+      academic: 'Δ PDL',
+      patient: 'Δ Pressure',
+    } satisfies DualTerm,
   },
   leaders: {
     enamel: {
@@ -223,6 +297,14 @@ export const bracketEn = {
     cRot: {
       academic: 'Centrum rotationis',
       patient: 'Pivot Point',
+    } satisfies DualTerm,
+    alignerShell: {
+      academic: 'Thermoformed Aligner',
+      patient: 'Clear Aligner Tray',
+    } satisfies DualTerm,
+    alignerAttachment: {
+      academic: 'Bevelled Attachment',
+      patient: 'Grip Attachment',
     } satisfies DualTerm,
   },
   pearls: {
@@ -292,6 +374,26 @@ export const bracketEn = {
           'With reduced jawbone support, the balance point drops lower on the root, so the same braces push acts like a longer lever and creates higher pressure.',
       } satisfies DualTerm,
     },
+  },
+  equations: {
+    cRes: 'Center of Resistance (y_Cres)',
+    mfRatio: 'Effective M/F Ratio',
+    netMoment: 'Net Moment at C_res',
+    peakPdl: 'Peak PDL Compressive Stress',
+  },
+  patientSummary: {
+    appliances: {
+      bracket: 'Your tooth is guided gently by a classic bracket on the front surface.',
+      tad: 'A tiny temporary mini-screw anchors the pull directly toward the bone so the tooth shifts evenly.',
+      aligner: 'A snug clear tray hugs your tooth to guide it steadily into alignment.',
+    },
+    stress: {
+      light: 'Ligament pressure is very gentle and comfortable, keeping surrounding tissues calm.',
+      optimal: 'Ligament pressure is right in the safe, steady zone for healthy bone remodeling.',
+      caution: 'Pressure near the bone edge is moderately strong—lightening the force keeps your root comfortable.',
+      hyalinization: 'Pressure is currently too intense on a small spot; lowering the push protects your tooth and bone.',
+    },
+    boneLossNote: 'Because jawbone support is lower here, lighter forces help keep the root well protected.',
   },
 };
 

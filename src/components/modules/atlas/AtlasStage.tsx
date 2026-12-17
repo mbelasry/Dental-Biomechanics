@@ -1,12 +1,14 @@
 import { useMemo, type RefObject } from 'react';
 import {
   ATLAS_ARCH_LAYOUT,
+  ATLAS_PRIMARY_ARCH_LAYOUT,
   ATLAS_PX_PER_MM,
   ATLAS_STAGE_VIEWBOX,
 } from '../../../anatomy/atlasGeometry';
 import {
   formatToothBadge,
   getToothByFdi,
+  type DentitionMode,
   type NomenclatureSystem,
 } from '../../../anatomy/dentalNomenclature';
 import { useT } from '../../../i18n';
@@ -20,14 +22,18 @@ interface AtlasStageProps {
 }
 
 export function AtlasStage({ stageRef }: AtlasStageProps) {
-  const { t } = useT();
+  const { t, term } = useT();
   const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
   const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
+  const dentitionMode = useSimStore((s) => s.dentitionMode);
+  const setDentitionMode = useSimStore((s) => s.setDentitionMode);
   const nomenclature = useSimStore((s) => s.nomenclature);
   const setNomenclature = useSimStore((s) => s.setNomenclature);
 
   const selectedTooth = getToothByFdi(selectedToothFdi);
-  const selectedLayout = ATLAS_ARCH_LAYOUT[selectedTooth.fdi] ?? ATLAS_ARCH_LAYOUT['11'];
+  const layoutMap = dentitionMode === 'primary' ? ATLAS_PRIMARY_ARCH_LAYOUT : ATLAS_ARCH_LAYOUT;
+  const fallbackFdi = dentitionMode === 'primary' ? '51' : '11';
+  const selectedLayout = layoutMap[selectedTooth.fdi] ?? layoutMap[fallbackFdi];
   const selectedX = selectedLayout?.x ?? 400;
   const selectedY = selectedLayout?.y ?? 152;
 
@@ -71,6 +77,11 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
     { value: 'palmer', label: t.atlas.systems.palmer },
   ];
 
+  const dentitionOptions: Array<{ value: DentitionMode; label: string }> = [
+    { value: 'permanent', label: term(t.atlas.dentitionOptions.permanent) },
+    { value: 'primary', label: term(t.atlas.dentitionOptions.primary) },
+  ];
+
   return (
     <Stage
       stageRef={stageRef}
@@ -79,6 +90,23 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
       pxPerMm={ATLAS_PX_PER_MM}
       title={t.shell.modules.atlas.label}
       badge={formatToothBadge(selectedTooth, nomenclature)}
+      secondaryBadge={
+        dentitionMode === 'primary'
+          ? term(t.atlas.dentitionOptions.primary)
+          : term(t.atlas.dentitionOptions.permanent)
+      }
+      presets={
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-[188px] sm:w-[232px]"
+        >
+          <StateSwitch
+            value={dentitionMode}
+            onChange={setDentitionMode}
+            options={dentitionOptions}
+          />
+        </div>
+      }
       bookmarks={bookmarks}
       bottomRight={
         <div
@@ -95,6 +123,7 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
     >
       <AtlasSVG
         selectedFdi={selectedTooth.fdi}
+        dentitionMode={dentitionMode}
         nomenclature={nomenclature}
         onSelectTooth={setSelectedToothFdi}
       />

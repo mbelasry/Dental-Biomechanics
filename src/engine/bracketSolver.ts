@@ -1,4 +1,5 @@
 import type {
+  ApplianceMode,
   BracketInput,
   BracketOutput,
   PdlStressSample,
@@ -16,6 +17,7 @@ export interface BracketToothSpec {
   fdi: BracketRepresentativeFdi;
   crownHeightMm: number;
   rootLengthMm: number;
+  bracketXMm: number;
   bracketYMm: number;
   healthyCrestYMm: number;
   healthyPdlAreaCm2: number;
@@ -28,6 +30,7 @@ function makeBracketToothSpec(
   fdi: BracketRepresentativeFdi,
   crownHeightMm: number,
   rootLengthMm: number,
+  bracketXMm: number,
   bracketYMm: number,
   healthyCrestYMm: number,
   healthyPdlAreaCm2: number,
@@ -39,6 +42,7 @@ function makeBracketToothSpec(
     fdi,
     crownHeightMm,
     rootLengthMm,
+    bracketXMm,
     bracketYMm,
     healthyCrestYMm,
     healthyPdlAreaCm2,
@@ -49,11 +53,11 @@ function makeBracketToothSpec(
 }
 
 export const BRACKET_TOOTH_SPECS: Record<BracketRepresentativeFdi, BracketToothSpec> = {
-  '11': makeBracketToothSpec('11', 10.5, 13.0, -4.5, 1.5, 1.2, 1),
-  '12': makeBracketToothSpec('12', 9.0, 13.0, -3.9, 1.5, 0.95, 1),
-  '13': makeBracketToothSpec('13', 10.0, 17.0, -4.3, 1.5, 1.55, 1),
-  '14': makeBracketToothSpec('14', 8.5, 14.0, -3.7, 1.5, 1.45, 2),
-  '16': makeBracketToothSpec('16', 7.5, 12.5, -3.3, 1.5, 2.35, 2),
+  '11': makeBracketToothSpec('11', 10.5, 13.0, -3.8, -4.5, 1.5, 1.2, 1),
+  '12': makeBracketToothSpec('12', 9.0, 13.0, -3.25, -3.9, 1.5, 0.95, 1),
+  '13': makeBracketToothSpec('13', 10.0, 17.0, -4.15, -4.3, 1.5, 1.55, 1),
+  '14': makeBracketToothSpec('14', 8.5, 14.0, -4.25, -3.7, 1.5, 1.45, 2),
+  '16': makeBracketToothSpec('16', 7.5, 12.5, -5.1, -3.3, 1.5, 2.35, 2),
 };
 
 export function getBracketToothSpec(fdi?: string): BracketToothSpec {
@@ -86,6 +90,13 @@ export const BRACKET_DEFAULTS: BracketInput = {
   perioState: 'healthy',
 };
 
+export const BRACKET_APPLIANCE_DEFAULTS = {
+  applianceMode: 'bracket' as ApplianceMode,
+  tadXMm: 6.4,
+  tadYMm: 6.5,
+  attachmentEnabled: true,
+};
+
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
@@ -98,9 +109,16 @@ function sanitizePerioState(value: unknown, fallback: PeriodontalState): Periodo
   return value === 'healthy' || value === 'perio' ? value : fallback;
 }
 
+function sanitizeApplianceMode(
+  value: unknown,
+  fallback: ApplianceMode = BRACKET_APPLIANCE_DEFAULTS.applianceMode,
+): ApplianceMode {
+  return value === 'bracket' || value === 'tad' || value === 'aligner' ? value : fallback;
+}
+
 export function clampBracketInput(input: Partial<BracketInput>): BracketInput {
   const safeInput = input ?? {};
-  return {
+  const clamped: BracketInput = {
     forceCN: clamp(finiteOr(safeInput.forceCN, BRACKET_DEFAULTS.forceCN), 25, 200),
     angleDeg: clamp(finiteOr(safeInput.angleDeg, BRACKET_DEFAULTS.angleDeg), -45, 45),
     powerArmMm: clamp(finiteOr(safeInput.powerArmMm, BRACKET_DEFAULTS.powerArmMm), 0, 10),
@@ -116,6 +134,35 @@ export function clampBracketInput(input: Partial<BracketInput>): BracketInput {
     ),
     perioState: sanitizePerioState(safeInput.perioState, BRACKET_DEFAULTS.perioState),
   };
+
+  if (safeInput.applianceMode !== undefined) {
+    clamped.applianceMode = sanitizeApplianceMode(
+      safeInput.applianceMode,
+      BRACKET_APPLIANCE_DEFAULTS.applianceMode,
+    );
+  }
+  if (safeInput.tadXMm !== undefined) {
+    clamped.tadXMm = clamp(
+      finiteOr(safeInput.tadXMm, BRACKET_APPLIANCE_DEFAULTS.tadXMm),
+      3.5,
+      9.5,
+    );
+  }
+  if (safeInput.tadYMm !== undefined) {
+    clamped.tadYMm = clamp(
+      finiteOr(safeInput.tadYMm, BRACKET_APPLIANCE_DEFAULTS.tadYMm),
+      1.5,
+      13.0,
+    );
+  }
+  if (safeInput.attachmentEnabled !== undefined) {
+    clamped.attachmentEnabled =
+      typeof safeInput.attachmentEnabled === 'boolean'
+        ? safeInput.attachmentEnabled
+        : BRACKET_APPLIANCE_DEFAULTS.attachmentEnabled;
+  }
+
+  return clamped;
 }
 
 function classifyMovementType(rho: number): ToothMovementType {
@@ -136,21 +183,83 @@ export function solveBracket(rawInput: BracketInput, toothFdi: string = '11'): B
   const input = clampBracketInput(rawInput);
   const spec = getBracketToothSpec(toothFdi);
 
+  const applianceMode = sanitizeApplianceMode(rawInput?.applianceMode);
+  const tadXMm = clamp(
+    finiteOr(rawInput?.tadXMm, BRACKET_APPLIANCE_DEFAULTS.tadXMm),
+    3.5,
+    9.5,
+  );
+  const tadYMm = clamp(
+    finiteOr(rawInput?.tadYMm, BRACKET_APPLIANCE_DEFAULTS.tadYMm),
+    1.5,
+    13.0,
+  );
+  const attachmentEnabled =
+    typeof rawInput?.attachmentEnabled === 'boolean'
+      ? rawInput.attachmentEnabled
+      : BRACKET_APPLIANCE_DEFAULTS.attachmentEnabled;
+
   const boneRatio = input.boneHeightPct / 100;
   const embeddedRootMm = spec.healthyEmbeddedRootMm * boneRatio;
   const alveolarCrestYMm = spec.rootLengthMm - embeddedRootMm;
   const cResYMm = alveolarCrestYMm + 0.38 * embeddedRootMm;
   const cResShiftFromHealthyMm = cResYMm - spec.healthyCResYMm;
-
-  const thetaRad = (input.angleDeg * Math.PI) / 180;
-  const fxCN = input.forceCN * Math.cos(thetaRad);
-  const fyApicalCN = -input.forceCN * Math.sin(thetaRad);
-
   const translationThresholdMm = cResYMm - spec.bracketYMm;
-  const appliedMomentCNmm = input.counterMomentCNmm + fxCN * input.powerArmMm;
+
+  let fxCN: number;
+  let fyApicalCN: number;
+  let appliedMomentCNmm: number;
+  let netMomentCNmm: number;
+  let coupleEfficiency: number;
+  let tadDistanceMm: number | null;
+  let effectiveAngleDeg: number;
+  let effectiveForceCN: number;
+
+  if (applianceMode === 'tad') {
+    const hookXMm = spec.bracketXMm;
+    const hookYMm = spec.bracketYMm + input.powerArmMm;
+    const dx = tadXMm - hookXMm;
+    const dy = tadYMm - hookYMm;
+    tadDistanceMm = Math.hypot(dx, dy);
+    const ux = dx / tadDistanceMm;
+    const uy = dy / tadDistanceMm;
+
+    effectiveForceCN = input.forceCN;
+    fxCN = input.forceCN * ux;
+    fyApicalCN = input.forceCN * uy;
+    effectiveAngleDeg = (-Math.atan2(dy, dx) * 180) / Math.PI;
+    coupleEfficiency = 1.0;
+
+    const mTadCNmm = fxCN * (cResYMm - hookYMm) + fyApicalCN * hookXMm;
+    netMomentCNmm = mTadCNmm - input.counterMomentCNmm;
+    appliedMomentCNmm = fxCN * translationThresholdMm - netMomentCNmm;
+  } else if (applianceMode === 'aligner') {
+    coupleEfficiency = attachmentEnabled ? 0.85 : 0.55;
+    tadDistanceMm = null;
+    effectiveAngleDeg = input.angleDeg;
+    effectiveForceCN = input.forceCN;
+
+    const thetaRad = (input.angleDeg * Math.PI) / 180;
+    fxCN = input.forceCN * Math.cos(thetaRad);
+    fyApicalCN = -input.forceCN * Math.sin(thetaRad);
+    appliedMomentCNmm =
+      input.counterMomentCNmm * coupleEfficiency + fxCN * input.powerArmMm;
+    netMomentCNmm = fxCN * translationThresholdMm - appliedMomentCNmm;
+  } else {
+    coupleEfficiency = 1.0;
+    tadDistanceMm = null;
+    effectiveAngleDeg = input.angleDeg;
+    effectiveForceCN = input.forceCN;
+
+    const thetaRad = (input.angleDeg * Math.PI) / 180;
+    fxCN = input.forceCN * Math.cos(thetaRad);
+    fyApicalCN = -input.forceCN * Math.sin(thetaRad);
+    appliedMomentCNmm = input.counterMomentCNmm + fxCN * input.powerArmMm;
+    netMomentCNmm = fxCN * translationThresholdMm - appliedMomentCNmm;
+  }
+
   const safeFxCN = Math.max(fxCN, EPS);
   const effectiveMFRatioMm = appliedMomentCNmm / safeFxCN;
-  const netMomentCNmm = fxCN * translationThresholdMm - appliedMomentCNmm;
 
   const rho = appliedMomentCNmm / Math.max(fxCN * translationThresholdMm, EPS);
   const movementType = classifyMovementType(rho);
@@ -210,5 +319,10 @@ export function solveBracket(rawInput: BracketInput, toothFdi: string = '11'): B
     pdlProfile,
     previewDisplacementDeg,
     previewTranslationMm,
+    applianceMode,
+    effectiveAngleDeg,
+    effectiveForceCN,
+    coupleEfficiency,
+    tadDistanceMm,
   };
 }

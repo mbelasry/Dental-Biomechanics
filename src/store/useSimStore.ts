@@ -7,14 +7,26 @@ import type {
   Locale,
   ModuleId,
   OcclusionInput,
+  OcclusionLateralInput,
+  OcclusionPlaneView,
   OcclusionScheme,
-  PeriodontalState,
   RenderStyle,
   StageLayers,
   TerminologyMode,
 } from '../engine/types';
-import type { NomenclatureSystem } from '../anatomy/dentalNomenclature';
-import { parseSimUrl, serializeSimUrl } from '../utils/urlSync';
+import { clampBracketInput } from '../engine/bracketSolver';
+import {
+  OCCLUSION_LATERAL_DEFAULTS,
+  clampOcclusionLateralInput,
+} from '../engine/occlusionLateralSolver';
+import { EXAM_STORAGE_KEY, type ExamProgressState } from '../engine/examCases';
+import {
+  VALID_PERMANENT_FDI_SET,
+  VALID_PRIMARY_FDI_SET,
+  type DentitionMode,
+  type NomenclatureSystem,
+} from '../anatomy/dentalNomenclature';
+import { parseSimUrl, serializeSimUrl, type SimUrlState } from '../utils/urlSync';
 
 function finiteOr(val: number | undefined, fallback: number): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -54,9 +66,9 @@ export const DEFAULT_OCCLUSION_INPUT: OcclusionInput = {
   scheme: 'canine_guided',
 };
 
-function sanitizePerioState(val: unknown, fallback: PeriodontalState): PeriodontalState {
-  return val === 'healthy' || val === 'perio' ? val : fallback;
-}
+export const DEFAULT_OCCLUSION_LATERAL_INPUT: OcclusionLateralInput = {
+  ...OCCLUSION_LATERAL_DEFAULTS,
+};
 
 function sanitizeDiscState(val: unknown, fallback: DiscState): DiscState {
   return val === 'healthy' || val === 'ddwr' || val === 'closed_lock' ? val : fallback;
@@ -69,18 +81,7 @@ function sanitizeOcclusionScheme(val: unknown, fallback: OcclusionScheme): Occlu
 }
 
 function clampBracket(input: BracketInput): BracketInput {
-  return {
-    forceCN: clamp(finiteOr(input.forceCN, DEFAULT_BRACKET_INPUT.forceCN), 25, 200),
-    angleDeg: clamp(finiteOr(input.angleDeg, DEFAULT_BRACKET_INPUT.angleDeg), -45, 45),
-    powerArmMm: clamp(finiteOr(input.powerArmMm, DEFAULT_BRACKET_INPUT.powerArmMm), 0, 10),
-    counterMomentCNmm: clamp(
-      finiteOr(input.counterMomentCNmm, DEFAULT_BRACKET_INPUT.counterMomentCNmm),
-      0,
-      1500,
-    ),
-    boneHeightPct: clamp(finiteOr(input.boneHeightPct, DEFAULT_BRACKET_INPUT.boneHeightPct), 40, 100),
-    perioState: sanitizePerioState(input.perioState, DEFAULT_BRACKET_INPUT.perioState),
-  };
+  return clampBracketInput(input);
 }
 
 function clampJaw(input: JawInput): JawInput {
@@ -148,19 +149,34 @@ interface SimStoreState {
   layers: StageLayers;
   nomenclature: NomenclatureSystem;
   selectedToothFdi: string;
+  dentitionMode: DentitionMode;
   isFullscreen: boolean;
   isChallengeOpen: boolean;
   activeChallengeId: string | null;
   completedChallengeIds: string[];
 
+  // F8 Exam Mode
+  challengeTab: 'quick' | 'exam';
+  activeExamCaseId: string | null;
+  completedExamCaseIds: string[];
+  examStreak: number;
+  examBestStreak: number;
+  examScore: number;
+
   bracket: BracketInput;
   activeBracketPresetId: string | null;
+  pinnedBracket: BracketInput | null;
 
   jaw: JawInput;
   activeJawPresetId: string | null;
+  pinnedJaw: JawInput | null;
 
   occlusion: OcclusionInput;
   activeOcclusionPresetId: string | null;
+  occlusionPlane: OcclusionPlaneView;
+  occlusionLateral: OcclusionLateralInput;
+  pinnedOcclusion: OcclusionInput | null;
+  pinnedOcclusionLateral: OcclusionLateralInput | null;
 
   setActiveView: (v: AppView) => void;
   setActiveModule: (m: ModuleId) => void;
@@ -171,10 +187,16 @@ interface SimStoreState {
   resetLayers: () => void;
   setNomenclature: (n: NomenclatureSystem) => void;
   setSelectedToothFdi: (fdi: string) => void;
+  setDentitionMode: (mode: DentitionMode) => void;
   setIsFullscreen: (v: boolean) => void;
   setChallengeOpen: (v: boolean) => void;
   setActiveChallengeId: (id: string | null) => void;
   markChallengeCompleted: (id: string) => void;
+
+  setChallengeTab: (tab: 'quick' | 'exam') => void;
+  setActiveExamCaseId: (id: string | null) => void;
+  recordExamCasePass: (id: string, points?: number) => void;
+  resetExamProgress: () => void;
 
   updateBracket: (patch: Partial<BracketInput>) => void;
   applyBracketPreset: (id: string, input: BracketInput) => void;
@@ -187,6 +209,12 @@ interface SimStoreState {
   updateOcclusion: (patch: Partial<OcclusionInput>) => void;
   applyOcclusionPreset: (id: string, input: OcclusionInput) => void;
   resetOcclusion: () => void;
+  setOcclusionPlane: (plane: OcclusionPlaneView) => void;
+  updateOcclusionLateral: (patch: Partial<OcclusionLateralInput>) => void;
+  resetOcclusionLateral: () => void;
+
+  pinModuleRef: (module: 'bracket' | 'jaw' | 'occlusion') => void;
+  clearModuleRef: (module: 'bracket' | 'jaw' | 'occlusion') => void;
 }
 
 const initialFromUrl =
@@ -212,8 +240,80 @@ function loadStoredPrefs(): StoredPrefs {
   }
 }
 
+function loadExamProgress(): ExamProgressState {
+  const empty: ExamProgressState = {
+    completedCaseIds: [],
+    streak: 0,
+    bestStreak: 0,
+    score: 0,
+  };
+  if (typeof window === 'undefined') return empty;
+  try {
+    const raw = window.localStorage.getItem(EXAM_STORAGE_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw) as Partial<ExamProgressState>;
+    const completedCaseIds = Array.isArray(parsed.completedCaseIds)
+      ? Array.from(new Set(parsed.completedCaseIds.filter((x): x is string => typeof x === 'string')))
+      : [];
+    const streak =
+      typeof parsed.streak === 'number' && Number.isFinite(parsed.streak) && parsed.streak >= 0
+        ? Math.floor(parsed.streak)
+        : 0;
+    const bestStreak =
+      typeof parsed.bestStreak === 'number' &&
+      Number.isFinite(parsed.bestStreak) &&
+      parsed.bestStreak >= 0
+        ? Math.floor(parsed.bestStreak)
+        : streak;
+    const score =
+      typeof parsed.score === 'number' && Number.isFinite(parsed.score) && parsed.score >= 0
+        ? Math.floor(parsed.score)
+        : 0;
+    return {
+      completedCaseIds,
+      streak,
+      bestStreak: Math.max(bestStreak, streak),
+      score,
+    };
+  } catch {
+    return empty;
+  }
+}
+
 const storedPrefs = loadStoredPrefs();
+const storedExamProgress = loadExamProgress();
 const hasInitialModuleInUrl = Boolean(initialFromUrl.activeModule);
+
+const initialDentitionMode: DentitionMode =
+  initialFromUrl.dentitionMode ??
+  (initialFromUrl.selectedToothFdi && VALID_PRIMARY_FDI_SET.has(initialFromUrl.selectedToothFdi)
+    ? 'primary'
+    : 'permanent');
+
+const initialSelectedToothFdi =
+  initialFromUrl.selectedToothFdi ?? (initialDentitionMode === 'primary' ? '51' : '11');
+
+const initialOcclusion: OcclusionInput = initialFromUrl.occlusion
+  ? clampOcclusion(initialFromUrl.occlusion)
+  : { ...DEFAULT_OCCLUSION_INPUT };
+
+const initialOcclusionLateral: OcclusionLateralInput = initialFromUrl.occlusionLateral
+  ? clampOcclusionLateralInput({
+      ...initialFromUrl.occlusionLateral,
+      ...(initialFromUrl.occlusion
+        ? {
+            scheme: initialOcclusion.scheme,
+            cuspInclinationDeg: initialOcclusion.cuspInclinationDeg,
+            condylarGuidanceDeg: initialOcclusion.condylarGuidanceDeg,
+          }
+        : {}),
+    })
+  : clampOcclusionLateralInput({
+      ...DEFAULT_OCCLUSION_LATERAL_INPUT,
+      scheme: initialOcclusion.scheme,
+      cuspInclinationDeg: initialOcclusion.cuspInclinationDeg,
+      condylarGuidanceDeg: initialOcclusion.condylarGuidanceDeg,
+    });
 
 export const useSimStore = create<SimStoreState>((set) => ({
   activeView: hasInitialModuleInUrl ? initialFromUrl.activeModule! : 'home',
@@ -223,22 +323,34 @@ export const useSimStore = create<SimStoreState>((set) => ({
   renderStyle: storedPrefs.renderStyle ?? 'specimen',
   layers: { ...DEFAULT_STAGE_LAYERS },
   nomenclature: initialFromUrl.nomenclature ?? storedPrefs.nomenclature ?? 'fdi',
-  selectedToothFdi: initialFromUrl.selectedToothFdi ?? '11',
+  selectedToothFdi: initialSelectedToothFdi,
+  dentitionMode: initialDentitionMode,
   isFullscreen: false,
   isChallengeOpen: false,
   activeChallengeId: null,
   completedChallengeIds: [],
 
+  challengeTab: 'quick',
+  activeExamCaseId: null,
+  completedExamCaseIds: storedExamProgress.completedCaseIds,
+  examStreak: storedExamProgress.streak,
+  examBestStreak: storedExamProgress.bestStreak,
+  examScore: storedExamProgress.score,
+
   bracket: initialFromUrl.bracket ? clampBracket(initialFromUrl.bracket) : { ...DEFAULT_BRACKET_INPUT },
   activeBracketPresetId: null,
+  pinnedBracket: null,
 
   jaw: initialFromUrl.jaw ? clampJaw(initialFromUrl.jaw) : { ...DEFAULT_JAW_INPUT },
   activeJawPresetId: null,
+  pinnedJaw: null,
 
-  occlusion: initialFromUrl.occlusion
-    ? clampOcclusion(initialFromUrl.occlusion)
-    : { ...DEFAULT_OCCLUSION_INPUT },
+  occlusion: initialOcclusion,
   activeOcclusionPresetId: null,
+  occlusionPlane: initialFromUrl.occlusionPlane ?? 'sagittal',
+  occlusionLateral: initialOcclusionLateral,
+  pinnedOcclusion: null,
+  pinnedOcclusionLateral: null,
 
   setActiveView: (v) =>
     set((state) => ({
@@ -256,6 +368,19 @@ export const useSimStore = create<SimStoreState>((set) => ({
   resetLayers: () => set({ layers: { ...DEFAULT_STAGE_LAYERS } }),
   setNomenclature: (n) => set({ nomenclature: n }),
   setSelectedToothFdi: (fdi) => set({ selectedToothFdi: fdi }),
+  setDentitionMode: (mode) =>
+    set((state) => {
+      let nextFdi = state.selectedToothFdi;
+      if (mode === 'primary' && !VALID_PRIMARY_FDI_SET.has(nextFdi)) {
+        nextFdi = '51';
+      } else if (mode === 'permanent' && !VALID_PERMANENT_FDI_SET.has(nextFdi)) {
+        nextFdi = '11';
+      }
+      return {
+        dentitionMode: mode,
+        selectedToothFdi: nextFdi,
+      };
+    }),
   setIsFullscreen: (v) => set({ isFullscreen: v }),
   setChallengeOpen: (v) => set({ isChallengeOpen: v }),
   setActiveChallengeId: (id) => set({ activeChallengeId: id }),
@@ -265,6 +390,29 @@ export const useSimStore = create<SimStoreState>((set) => ({
         ? state
         : { completedChallengeIds: [...state.completedChallengeIds, id] },
     ),
+
+  setChallengeTab: (tab) => set({ challengeTab: tab }),
+  setActiveExamCaseId: (id) => set({ activeExamCaseId: id }),
+  recordExamCasePass: (id, points = 100) =>
+    set((state) => {
+      if (state.completedExamCaseIds.includes(id)) {
+        return state;
+      }
+      const nextStreak = state.examStreak + 1;
+      return {
+        completedExamCaseIds: [...state.completedExamCaseIds, id],
+        examStreak: nextStreak,
+        examBestStreak: Math.max(state.examBestStreak, nextStreak),
+        examScore: state.examScore + points,
+      };
+    }),
+  resetExamProgress: () =>
+    set({
+      completedExamCaseIds: [],
+      examStreak: 0,
+      examBestStreak: 0,
+      examScore: 0,
+    }),
 
   updateBracket: (patch) =>
     set((state) => {
@@ -313,34 +461,132 @@ export const useSimStore = create<SimStoreState>((set) => ({
     }),
 
   updateOcclusion: (patch) =>
-    set((state) => ({
-      occlusion: clampOcclusion({ ...state.occlusion, ...patch }),
-      activeOcclusionPresetId: null,
-    })),
+    set((state) => {
+      const nextOcclusion = clampOcclusion({ ...state.occlusion, ...patch });
+      const nextLateral = clampOcclusionLateralInput({
+        ...state.occlusionLateral,
+        scheme: nextOcclusion.scheme,
+        cuspInclinationDeg: nextOcclusion.cuspInclinationDeg,
+        condylarGuidanceDeg: nextOcclusion.condylarGuidanceDeg,
+      });
+      return {
+        occlusion: nextOcclusion,
+        occlusionLateral: nextLateral,
+        activeOcclusionPresetId: null,
+      };
+    }),
 
   applyOcclusionPreset: (id, input) =>
-    set({
-      occlusion: clampOcclusion(input),
-      activeOcclusionPresetId: id,
+    set((state) => {
+      const nextOcclusion = clampOcclusion(input);
+      const nextLateral = clampOcclusionLateralInput({
+        ...state.occlusionLateral,
+        scheme: nextOcclusion.scheme,
+        cuspInclinationDeg: nextOcclusion.cuspInclinationDeg,
+        condylarGuidanceDeg: nextOcclusion.condylarGuidanceDeg,
+      });
+      return {
+        occlusion: nextOcclusion,
+        occlusionLateral: nextLateral,
+        activeOcclusionPresetId: id,
+      };
     }),
 
   resetOcclusion: () =>
-    set({
-      occlusion: { ...DEFAULT_OCCLUSION_INPUT },
-      activeOcclusionPresetId: null,
+    set((state) => {
+      const nextOcclusion = { ...DEFAULT_OCCLUSION_INPUT };
+      const nextLateral = clampOcclusionLateralInput({
+        ...state.occlusionLateral,
+        scheme: nextOcclusion.scheme,
+        cuspInclinationDeg: nextOcclusion.cuspInclinationDeg,
+        condylarGuidanceDeg: nextOcclusion.condylarGuidanceDeg,
+      });
+      return {
+        occlusion: nextOcclusion,
+        occlusionLateral: nextLateral,
+        activeOcclusionPresetId: null,
+      };
+    }),
+
+  setOcclusionPlane: (plane) => set({ occlusionPlane: plane }),
+
+  updateOcclusionLateral: (patch) =>
+    set((state) => {
+      const nextLateral = clampOcclusionLateralInput({
+        ...state.occlusionLateral,
+        ...patch,
+      });
+      const nextOcclusion = clampOcclusion({
+        ...state.occlusion,
+        scheme: nextLateral.scheme,
+        cuspInclinationDeg: nextLateral.cuspInclinationDeg,
+        condylarGuidanceDeg: nextLateral.condylarGuidanceDeg,
+      });
+      return {
+        occlusionLateral: nextLateral,
+        occlusion: nextOcclusion,
+        activeOcclusionPresetId: null,
+      };
+    }),
+
+  resetOcclusionLateral: () =>
+    set((state) => {
+      const nextLateral = { ...DEFAULT_OCCLUSION_LATERAL_INPUT };
+      const nextOcclusion = clampOcclusion({
+        ...state.occlusion,
+        scheme: nextLateral.scheme,
+        cuspInclinationDeg: nextLateral.cuspInclinationDeg,
+        condylarGuidanceDeg: nextLateral.condylarGuidanceDeg,
+      });
+      return {
+        occlusionLateral: nextLateral,
+        occlusion: nextOcclusion,
+        activeOcclusionPresetId: null,
+      };
+    }),
+
+  pinModuleRef: (module) =>
+    set((state) => {
+      if (module === 'bracket') {
+        return { pinnedBracket: { ...state.bracket } };
+      }
+      if (module === 'jaw') {
+        return { pinnedJaw: { ...state.jaw } };
+      }
+      return {
+        pinnedOcclusion: { ...state.occlusion },
+        pinnedOcclusionLateral: { ...state.occlusionLateral },
+      };
+    }),
+
+  clearModuleRef: (module) =>
+    set(() => {
+      if (module === 'bracket') {
+        return { pinnedBracket: null };
+      }
+      if (module === 'jaw') {
+        return { pinnedJaw: null };
+      }
+      return {
+        pinnedOcclusion: null,
+        pinnedOcclusionLateral: null,
+      };
     }),
 }));
 
-function toSimUrlState(state: SimStoreState) {
+function toSimUrlState(state: SimStoreState): SimUrlState {
   return {
     activeModule: state.activeModule,
     terminology: state.terminology,
     locale: state.locale,
     nomenclature: state.nomenclature,
     selectedToothFdi: state.selectedToothFdi,
+    dentitionMode: state.dentitionMode,
     bracket: state.bracket,
     jaw: state.jaw,
     occlusion: state.occlusion,
+    occlusionPlane: state.occlusionPlane,
+    occlusionLateral: state.occlusionLateral,
   };
 }
 
@@ -365,6 +611,15 @@ if (typeof window !== 'undefined') {
           renderStyle: state.renderStyle,
           nomenclature: state.nomenclature,
         }),
+      );
+      window.localStorage.setItem(
+        EXAM_STORAGE_KEY,
+        JSON.stringify({
+          completedCaseIds: state.completedExamCaseIds,
+          streak: state.examStreak,
+          bestStreak: state.examBestStreak,
+          score: state.examScore,
+        } satisfies ExamProgressState),
       );
     } catch {
       // Ignore storage failures

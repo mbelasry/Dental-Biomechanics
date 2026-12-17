@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
-import { getBracketToothSpec } from '../../../engine/bracketSolver';
+import { BRACKET_APPLIANCE_DEFAULTS, getBracketToothSpec } from '../../../engine/bracketSolver';
 import type { BracketInput, BracketOutput } from '../../../engine/types';
 import {
+  buildAlignerAppliancePaths,
   buildAlveolarBonePaths,
   buildPdlRibbonSegments,
+  buildTadMiniscrewGeometry,
   buildToothPaths,
   getBracketToothGeometrySpec,
   mmPointToSvg,
@@ -14,6 +16,7 @@ import { useSimStore } from '../../../store/useSimStore';
 interface ToothSVGProps {
   input: BracketInput;
   output: BracketOutput;
+  pinnedOutput?: BracketOutput | null;
   toothFdi?: string;
 }
 
@@ -34,13 +37,26 @@ export function transformToothPointMm(
   };
 }
 
-export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
+export function ToothSVG({ input, output, pinnedOutput, toothFdi }: ToothSVGProps) {
   const storeToothFdi = useSimStore((s) => s.selectedToothFdi);
   const solverSpec = getBracketToothSpec(toothFdi ?? storeToothFdi);
   const repFdi = solverSpec.fdi;
   const geomSpec = getBracketToothGeometrySpec(repFdi);
 
+  const applianceMode = output.applianceMode;
+  const attachmentEnabled =
+    typeof input.attachmentEnabled === 'boolean'
+      ? input.attachmentEnabled
+      : BRACKET_APPLIANCE_DEFAULTS.attachmentEnabled;
+  const tadXMm = input.tadXMm ?? BRACKET_APPLIANCE_DEFAULTS.tadXMm;
+  const tadYMm = input.tadYMm ?? BRACKET_APPLIANCE_DEFAULTS.tadYMm;
+
   const toothPaths = useMemo(() => buildToothPaths(repFdi), [repFdi]);
+  const alignerPaths = useMemo(() => buildAlignerAppliancePaths(repFdi), [repFdi]);
+  const tadGeom = useMemo(
+    () => (applianceMode === 'tad' ? buildTadMiniscrewGeometry(tadXMm, tadYMm, repFdi) : null),
+    [applianceMode, tadXMm, tadYMm, repFdi],
+  );
   const bonePaths = useMemo(
     () => buildAlveolarBonePaths(output.alveolarCrestYMm, repFdi),
     [output.alveolarCrestYMm, repFdi],
@@ -69,6 +85,13 @@ export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
 
   const bracketSvg = mmPointToSvg(geomSpec.bracketXMm, geomSpec.bracketYMm, repFdi);
   const displacementTransform = `translate(${txPx.toFixed(2)}, 0) rotate(${output.previewDisplacementDeg.toFixed(2)}, ${cResSvg.x.toFixed(2)}, ${cResSvg.y.toFixed(2)})`;
+
+  const pinnedCResSvg = pinnedOutput ? mmPointToSvg(0, pinnedOutput.cResYMm, repFdi) : null;
+  const pinnedTxPx = pinnedOutput ? mmToPx(pinnedOutput.previewTranslationMm, repFdi) : 0;
+  const pinnedDisplacementTransform =
+    pinnedOutput && pinnedCResSvg
+      ? `translate(${pinnedTxPx.toFixed(2)}, 0) rotate(${pinnedOutput.previewDisplacementDeg.toFixed(2)}, ${pinnedCResSvg.x.toFixed(2)}, ${pinnedCResSvg.y.toFixed(2)})`
+      : null;
 
   const crestLineX1 = mmPointToSvg(geomSpec.labialOuterBoneXMm, 0, repFdi).x;
   const crestLineX2 = mmPointToSvg(geomSpec.lingualOuterBoneXMm, 0, repFdi).x;
@@ -175,7 +198,7 @@ export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
         })}
       </g>
 
-      {/* Layer 3: Hard-Tissue Tooth Anatomy (Ghost Rest + Dentin + Enamel + Bracket) */}
+      {/* Layer 3: Hard-Tissue Tooth Anatomy (Ghost Rest + Reference A Ghost + Dentin + Enamel + Appliance) */}
       <g data-layer="anatomy">
         <path
           d={toothPaths.fullOutlinePath}
@@ -184,6 +207,20 @@ export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
           strokeWidth="0.9"
           strokeDasharray="3.5 3.5"
         />
+
+        {/* F2 Reference A Displaced Ghost Outline */}
+        {pinnedOutput && pinnedDisplacementTransform && (
+          <g data-testid="bracket-reference-ghost" transform={pinnedDisplacementTransform}>
+            <path
+              d={toothPaths.fullOutlinePath}
+              fill="rgba(245, 158, 11, 0.06)"
+              stroke="var(--accent-amber-bright)"
+              strokeOpacity="0.72"
+              strokeWidth="1.35"
+              strokeDasharray="5 3"
+            />
+          </g>
+        )}
 
         <g transform={displacementTransform}>
           <path
@@ -202,30 +239,94 @@ export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
             strokeWidth="0.95"
           />
 
-          {/* Labial Orthodontic Bracket */}
-          <g transform={`translate(${bracketSvg.x.toFixed(2)}, ${bracketSvg.y.toFixed(2)})`}>
-            <rect
-              x="-7"
-              y="-7.5"
-              width="10"
-              height="15"
-              rx="1.5"
-              fill="#8D94A2"
+          {/* Appliance Visuals: Bracket / TAD Hook / Clear Aligner + Attachment */}
+          {applianceMode === 'aligner' ? (
+            <g data-testid="aligner-appliance">
+              {attachmentEnabled && (
+                <path
+                  data-testid="aligner-attachment"
+                  d={alignerPaths.attachmentPath}
+                  fill="#E8DFCD"
+                  fillOpacity="0.96"
+                  stroke="#F5F5F7"
+                  strokeWidth="0.85"
+                />
+              )}
+              <path
+                data-testid="aligner-shell"
+                d={alignerPaths.shellPath}
+                fill="rgba(125, 211, 252, 0.22)"
+                stroke="rgba(125, 211, 252, 0.88)"
+                strokeWidth="1.15"
+              />
+            </g>
+          ) : (
+            <g
+              data-testid="bracket-appliance"
+              transform={`translate(${bracketSvg.x.toFixed(2)}, ${bracketSvg.y.toFixed(2)})`}
+            >
+              <rect
+                x="-7"
+                y="-7.5"
+                width="10"
+                height="15"
+                rx="1.5"
+                fill="#8D94A2"
+                stroke="#E5E7EB"
+                strokeWidth="0.9"
+              />
+              <rect x="-7" y="-2" width="6.5" height="4" fill="#1F242D" />
+              <line
+                x1="-4"
+                y1="-7.5"
+                x2="-4"
+                y2="7.5"
+                stroke="#D1D5DB"
+                strokeWidth="0.75"
+                strokeOpacity="0.7"
+              />
+            </g>
+          )}
+        </g>
+
+        {/* Stationary Cortical TAD Miniscrew (in bone, outside tooth displacement group) */}
+        {tadGeom && (
+          <g data-testid="tad-miniscrew-svg">
+            <path
+              d={tadGeom.bodyPath}
+              fill="#9CA3AF"
               stroke="#E5E7EB"
-              strokeWidth="0.9"
+              strokeWidth="0.95"
+              strokeLinejoin="round"
             />
-            <rect x="-7" y="-2" width="6.5" height="4" fill="#1F242D" />
-            <line
-              x1="-4"
-              y1="-7.5"
-              x2="-4"
-              y2="7.5"
+            {tadGeom.threadPaths.map((tp, idx) => (
+              <path
+                key={idx}
+                d={tp}
+                fill="none"
+                stroke="#E5E7EB"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+            ))}
+            <circle
+              cx={tadGeom.headCenterSvg.x}
+              cy={tadGeom.headCenterSvg.y}
+              r="5.2"
+              fill="#6B7280"
+              stroke="#F3F4F6"
+              strokeWidth="1.1"
+            />
+            <circle
+              cx={tadGeom.headCenterSvg.x}
+              cy={tadGeom.headCenterSvg.y}
+              r="2.1"
+              fill="var(--stage-bg)"
               stroke="#D1D5DB"
-              strokeWidth="0.75"
-              strokeOpacity="0.7"
+              strokeWidth="0.8"
             />
           </g>
-        </g>
+        )}
       </g>
 
       {/* Layer 4: Soft Tissue (Pulp Chamber & Root Canal(s), Sibling Group) */}
@@ -280,6 +381,35 @@ export function ToothSVG({ input, output, toothFdi }: ToothSVGProps) {
               strokeWidth="1.1"
               strokeDasharray="2.5 2"
             />
+          </g>
+        )}
+
+        {/* F2 Reference A C_res Marker */}
+        {pinnedCResSvg && (
+          <g
+            data-testid="bracket-reference-cres"
+            transform={`translate(${pinnedCResSvg.x.toFixed(2)}, ${pinnedCResSvg.y.toFixed(2)})`}
+            opacity={0.85}
+          >
+            <circle
+              cx="0"
+              cy="0"
+              r="5"
+              fill="rgba(7, 8, 10, 0.5)"
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="1.2"
+              strokeDasharray="2.5 1.5"
+            />
+            <text
+              x="9"
+              y="-6"
+              fill="var(--accent-amber-bright)"
+              fontSize="9.5"
+              fontFamily="var(--font-mono)"
+              fontWeight="700"
+            >
+              A
+            </text>
           </g>
         )}
 

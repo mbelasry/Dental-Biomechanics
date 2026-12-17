@@ -1,20 +1,34 @@
-import { PERMANENT_TEETH, type NomenclatureSystem } from '../anatomy/dentalNomenclature';
-import { BRACKET_DEFAULTS, clampBracketInput } from '../engine/bracketSolver';
+import {
+  VALID_ALL_FDI_SET,
+  VALID_PRIMARY_FDI_SET,
+  type DentitionMode,
+  type NomenclatureSystem,
+} from '../anatomy/dentalNomenclature';
+import {
+  BRACKET_APPLIANCE_DEFAULTS,
+  BRACKET_DEFAULTS,
+  clampBracketInput,
+} from '../engine/bracketSolver';
 import { JAW_DEFAULTS, clampJawInput } from '../engine/jawKinematics';
 import { OCCLUSION_DEFAULTS, clampOcclusionInput } from '../engine/occlusionSolver';
+import {
+  OCCLUSION_LATERAL_DEFAULTS,
+  clampOcclusionLateralInput,
+} from '../engine/occlusionLateralSolver';
 import type {
+  ApplianceMode,
   BracketInput,
   DiscState,
   JawInput,
   Locale,
   ModuleId,
   OcclusionInput,
+  OcclusionLateralInput,
+  OcclusionPlaneView,
   OcclusionScheme,
   PeriodontalState,
   TerminologyMode,
 } from '../engine/types';
-
-const VALID_FDI_SET = new Set(PERMANENT_TEETH.map((t) => t.fdi));
 
 export interface SimUrlState {
   activeModule: ModuleId;
@@ -22,9 +36,12 @@ export interface SimUrlState {
   locale: Locale;
   nomenclature?: NomenclatureSystem;
   selectedToothFdi?: string;
+  dentitionMode?: DentitionMode;
   bracket: BracketInput;
   jaw: JawInput;
   occlusion: OcclusionInput;
+  occlusionPlane?: OcclusionPlaneView;
+  occlusionLateral?: OcclusionLateralInput;
 }
 
 export interface ParsedSimUrl {
@@ -33,9 +50,12 @@ export interface ParsedSimUrl {
   locale?: Locale;
   nomenclature?: NomenclatureSystem;
   selectedToothFdi?: string;
+  dentitionMode?: DentitionMode;
   bracket?: BracketInput;
   jaw?: JawInput;
   occlusion?: OcclusionInput;
+  occlusionPlane?: OcclusionPlaneView;
+  occlusionLateral?: OcclusionLateralInput;
 }
 
 function parseFiniteParam(params: URLSearchParams, key: string): number | undefined {
@@ -85,10 +105,20 @@ export function serializeSimUrl(state: SimUrlState): string {
     params.set('mc', formatNum(b.counterMomentCNmm, 1));
     params.set('bone', formatNum(b.boneHeightPct, 1));
     params.set('perio', b.perioState);
+    if (b.applianceMode && b.applianceMode !== 'bracket') {
+      params.set('app', b.applianceMode);
+    }
+    if (b.applianceMode === 'tad') {
+      params.set('tx', formatNum(b.tadXMm ?? BRACKET_APPLIANCE_DEFAULTS.tadXMm, 2));
+      params.set('ty', formatNum(b.tadYMm ?? BRACKET_APPLIANCE_DEFAULTS.tadYMm, 2));
+    } else if (b.applianceMode === 'aligner') {
+      const att = b.attachmentEnabled ?? BRACKET_APPLIANCE_DEFAULTS.attachmentEnabled;
+      params.set('att', att ? '1' : '0');
+    }
     if (state.nomenclature) {
       params.set('nm', state.nomenclature);
     }
-    if (state.selectedToothFdi && VALID_FDI_SET.has(state.selectedToothFdi)) {
+    if (state.selectedToothFdi && VALID_ALL_FDI_SET.has(state.selectedToothFdi)) {
       params.set('tooth', state.selectedToothFdi);
     }
   } else if (state.activeModule === 'jaw') {
@@ -105,7 +135,10 @@ export function serializeSimUrl(state: SimUrlState): string {
     if (state.nomenclature) {
       params.set('nm', state.nomenclature);
     }
-    if (state.selectedToothFdi && VALID_FDI_SET.has(state.selectedToothFdi)) {
+    if (state.dentitionMode === 'primary') {
+      params.set('dent', 'primary');
+    }
+    if (state.selectedToothFdi && VALID_ALL_FDI_SET.has(state.selectedToothFdi)) {
       params.set('tooth', state.selectedToothFdi);
     }
   } else {
@@ -117,6 +150,23 @@ export function serializeSimUrl(state: SimUrlState): string {
     params.set('ch', formatNum(o.cuspInclinationDeg, 1));
     params.set('op', formatNum(o.occlusalPlaneDeg, 1));
     params.set('sch', o.scheme);
+
+    if (state.occlusionPlane === 'frontal') {
+      params.set('plane', 'frontal');
+    }
+    if (state.occlusionLateral) {
+      const lat = clampOcclusionLateralInput(state.occlusionLateral);
+      const hasNonDefaultLateral =
+        state.occlusionPlane === 'frontal' ||
+        lat.lateralExcursionMm !== OCCLUSION_LATERAL_DEFAULTS.lateralExcursionMm ||
+        lat.canineGuidanceSlopeDeg !== OCCLUSION_LATERAL_DEFAULTS.canineGuidanceSlopeDeg ||
+        lat.bennettAngleDeg !== OCCLUSION_LATERAL_DEFAULTS.bennettAngleDeg;
+      if (hasNonDefaultLateral) {
+        params.set('lex', formatNum(lat.lateralExcursionMm, 2));
+        params.set('cgs', formatNum(lat.canineGuidanceSlopeDeg, 1));
+        params.set('ben', formatNum(lat.bennettAngleDeg, 1));
+      }
+    }
   }
 
   return `?${params.toString()}`;
@@ -151,11 +201,20 @@ export function parseSimUrl(search: string): ParsedSimUrl {
   if (nomenclature) result.nomenclature = nomenclature;
 
   const rawTooth = params.get('tooth')?.trim();
-  if (rawTooth && VALID_FDI_SET.has(rawTooth)) {
+  if (rawTooth && VALID_ALL_FDI_SET.has(rawTooth)) {
     result.selectedToothFdi = rawTooth;
   }
 
-  const hasBracketParam = ['f', 'ang', 'arm', 'mc', 'bone', 'perio'].some((k) => params.has(k));
+  const dentitionMode = parseEnumParam<DentitionMode>(params, 'dent', ['permanent', 'primary']);
+  if (dentitionMode) {
+    result.dentitionMode = dentitionMode;
+  } else if (result.selectedToothFdi && VALID_PRIMARY_FDI_SET.has(result.selectedToothFdi)) {
+    result.dentitionMode = 'primary';
+  }
+
+  const hasBracketParam = ['f', 'ang', 'arm', 'mc', 'bone', 'perio', 'app', 'tx', 'ty', 'att'].some(
+    (k) => params.has(k),
+  );
   if (activeModule === 'bracket' || hasBracketParam) {
     const forceCN = parseFiniteParam(params, 'f');
     const angleDeg = parseFiniteParam(params, 'ang');
@@ -163,15 +222,30 @@ export function parseSimUrl(search: string): ParsedSimUrl {
     const counterMomentCNmm = parseFiniteParam(params, 'mc');
     const boneHeightPct = parseFiniteParam(params, 'bone');
     const perioState = parseEnumParam<PeriodontalState>(params, 'perio', ['healthy', 'perio']);
+    const applianceMode = parseEnumParam<ApplianceMode>(params, 'app', [
+      'bracket',
+      'tad',
+      'aligner',
+    ]);
+    const tadXMm = parseFiniteParam(params, 'tx');
+    const tadYMm = parseFiniteParam(params, 'ty');
+    const attachmentEnabled = parseBoolParam(params, 'att');
 
-    result.bracket = clampBracketInput({
+    const rawBracket: Partial<BracketInput> = {
       forceCN: forceCN ?? BRACKET_DEFAULTS.forceCN,
       angleDeg: angleDeg ?? BRACKET_DEFAULTS.angleDeg,
       powerArmMm: powerArmMm ?? BRACKET_DEFAULTS.powerArmMm,
       counterMomentCNmm: counterMomentCNmm ?? BRACKET_DEFAULTS.counterMomentCNmm,
       boneHeightPct: boneHeightPct ?? BRACKET_DEFAULTS.boneHeightPct,
       perioState: perioState ?? BRACKET_DEFAULTS.perioState,
-    });
+    };
+
+    if (applianceMode !== undefined) rawBracket.applianceMode = applianceMode;
+    if (tadXMm !== undefined) rawBracket.tadXMm = tadXMm;
+    if (tadYMm !== undefined) rawBracket.tadYMm = tadYMm;
+    if (attachmentEnabled !== undefined) rawBracket.attachmentEnabled = attachmentEnabled;
+
+    result.bracket = clampBracketInput(rawBracket);
   }
 
   const hasJawParam = ['rot', 'tr', 'cpl', 'prot', 'em', 'et', 'elp', 'disc'].some((k) =>
@@ -203,8 +277,22 @@ export function parseSimUrl(search: string): ParsedSimUrl {
     });
   }
 
+  const occlusionPlane = parseEnumParam<OcclusionPlaneView>(params, 'plane', [
+    'sagittal',
+    'frontal',
+  ]);
+  if (occlusionPlane) {
+    result.occlusionPlane = occlusionPlane;
+  }
+
   const hasOcclusionParam = ['p', 'cg', 'ig', 'cs', 'ch', 'op', 'sch'].some((k) => params.has(k));
-  if (activeModule === 'occlusion' || hasOcclusionParam) {
+  const hasLateralParam = ['lex', 'cgs', 'ben'].some((k) => params.has(k));
+  if (
+    activeModule === 'occlusion' ||
+    hasOcclusionParam ||
+    hasLateralParam ||
+    occlusionPlane === 'frontal'
+  ) {
     const protrusionPct = parseFiniteParam(params, 'p');
     const condylarGuidanceDeg = parseFiniteParam(params, 'cg');
     const incisalGuidanceDeg = parseFiniteParam(params, 'ig');
@@ -217,7 +305,7 @@ export function parseSimUrl(search: string): ParsedSimUrl {
       'bilateral_balanced',
     ]);
 
-    result.occlusion = clampOcclusionInput({
+    const clampedOcc = clampOcclusionInput({
       protrusionPct: protrusionPct ?? OCCLUSION_DEFAULTS.protrusionPct,
       condylarGuidanceDeg: condylarGuidanceDeg ?? OCCLUSION_DEFAULTS.condylarGuidanceDeg,
       incisalGuidanceDeg: incisalGuidanceDeg ?? OCCLUSION_DEFAULTS.incisalGuidanceDeg,
@@ -226,6 +314,23 @@ export function parseSimUrl(search: string): ParsedSimUrl {
       occlusalPlaneDeg: occlusalPlaneDeg ?? OCCLUSION_DEFAULTS.occlusalPlaneDeg,
       scheme: scheme ?? OCCLUSION_DEFAULTS.scheme,
     });
+    result.occlusion = clampedOcc;
+
+    if (hasLateralParam || occlusionPlane === 'frontal') {
+      const lateralExcursionMm = parseFiniteParam(params, 'lex');
+      const canineGuidanceSlopeDeg = parseFiniteParam(params, 'cgs');
+      const bennettAngleDeg = parseFiniteParam(params, 'ben');
+
+      result.occlusionLateral = clampOcclusionLateralInput({
+        lateralExcursionMm: lateralExcursionMm ?? OCCLUSION_LATERAL_DEFAULTS.lateralExcursionMm,
+        canineGuidanceSlopeDeg:
+          canineGuidanceSlopeDeg ?? OCCLUSION_LATERAL_DEFAULTS.canineGuidanceSlopeDeg,
+        bennettAngleDeg: bennettAngleDeg ?? OCCLUSION_LATERAL_DEFAULTS.bennettAngleDeg,
+        cuspInclinationDeg: clampedOcc.cuspInclinationDeg,
+        condylarGuidanceDeg: clampedOcc.condylarGuidanceDeg,
+        scheme: clampedOcc.scheme,
+      });
+    }
   }
 
   return result;

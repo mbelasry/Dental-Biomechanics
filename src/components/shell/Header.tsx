@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Award, Check, Download, HelpCircle, Link2 } from 'lucide-react';
+import { Award, Check, Download, HelpCircle, Link2, QrCode } from 'lucide-react';
 import { useSimStore } from '../../store/useSimStore';
 import { useT } from '../../i18n';
 import { ModuleTabs } from './ModuleTabs';
@@ -10,6 +10,7 @@ import { FullscreenToggle } from './FullscreenToggle';
 interface HeaderProps {
   stageRef: RefObject<HTMLDivElement | null>;
   onCopyLink?: () => void;
+  onOpenQr?: () => void;
   onExportPng?: () => void;
   onOpenShortcuts?: () => void;
   copySuccess?: boolean;
@@ -18,19 +19,19 @@ interface HeaderProps {
 export function Header({
   stageRef,
   onCopyLink,
+  onOpenQr,
   onExportPng,
   onOpenShortcuts,
   copySuccess = false,
 }: HeaderProps) {
   const activeView = useSimStore((s) => s.activeView);
-  const activeModule = useSimStore((s) => s.activeModule);
   const setActiveView = useSimStore((s) => s.setActiveView);
   const isChallengeOpen = useSimStore((s) => s.isChallengeOpen);
   const setChallengeOpen = useSimStore((s) => s.setChallengeOpen);
   const { t } = useT();
 
   const isHome = activeView === 'home';
-  const showQuiz = !isHome && activeModule !== 'atlas';
+  const showQuiz = !isHome;
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--bg-page)] border-b border-[var(--border-hairline)] lg:h-14">
@@ -113,6 +114,19 @@ export function Header({
               ) : (
                 <Link2 size={14} strokeWidth={1.5} />
               )}
+            </button>
+          )}
+
+          {!isHome && onOpenQr && (
+            <button
+              type="button"
+              data-testid="open-qr-btn"
+              onClick={onOpenQr}
+              title={t.shell.actions.qrCode}
+              aria-label={t.shell.actions.qrCode}
+              className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+            >
+              <QrCode size={14} strokeWidth={1.5} />
             </button>
           )}
 

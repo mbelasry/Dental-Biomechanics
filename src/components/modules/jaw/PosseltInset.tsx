@@ -6,9 +6,10 @@ import type { DiscState, JawOutput } from '../../../engine/types';
 interface PosseltInsetProps {
   output: JawOutput;
   discState: DiscState;
+  pinnedOutput?: JawOutput | null;
 }
 
-export function PosseltInset({ output, discState }: PosseltInsetProps) {
+export function PosseltInset({ output, discState, pinnedOutput }: PosseltInsetProps) {
   const { t, term } = useT();
   const envelope = useMemo(() => buildPosseltEnvelope(), []);
   const pt = output.posseltPointMm;
@@ -139,6 +140,31 @@ export function PosseltInset({ output, discState }: PosseltInsetProps) {
         >
           {t.jaw.stage.posseltLegend.maxProtrusion}
         </text>
+
+        {/* Reference A Ghost Marker */}
+        {pinnedOutput && (
+          <g data-testid="posselt-pinned-ghost" className="pointer-events-none">
+            <line
+              x1={pinnedOutput.posseltPointMm.x}
+              y1={pinnedOutput.posseltPointMm.y}
+              x2={pt.x}
+              y2={pt.y}
+              stroke="var(--stress-tension)"
+              strokeWidth="0.65"
+              strokeDasharray="1.1 0.9"
+              strokeOpacity="0.7"
+            />
+            <circle
+              cx={pinnedOutput.posseltPointMm.x}
+              cy={pinnedOutput.posseltPointMm.y}
+              r="2.0"
+              fill="rgba(56,189,248,0.16)"
+              stroke="var(--stress-tension)"
+              strokeWidth="0.65"
+              strokeDasharray="1.1 0.7"
+            />
+          </g>
+        )}
 
         {/* Live Illuminated Amber Beacon */}
         <circle

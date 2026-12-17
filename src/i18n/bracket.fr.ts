@@ -72,6 +72,60 @@ export const bracketFr = {
       academic: 'Parodonte réduit',
       patient: 'Perte osseuse',
     },
+    applianceMode: {
+      academic: 'Système d’appareillage',
+      patient: 'Type d’appareil',
+    },
+    appliances: {
+      bracket: {
+        academic: 'Bracket',
+        patient: 'Bagues',
+      },
+      tad: {
+        academic: 'Minivis (TAD)',
+        patient: 'Minivis',
+      },
+      aligner: {
+        academic: 'Aligneur',
+        patient: 'Gouttière',
+      },
+    },
+    tadX: {
+      academic: 'Ancrage X minivis (palatin)',
+      patient: 'Profondeur minivis',
+    },
+    tadY: {
+      academic: 'Ancrage Y minivis (apical)',
+      patient: 'Hauteur minivis',
+    },
+    attachmentLabel: {
+      academic: 'Taquet composite',
+      patient: 'Taquet d’ancrage',
+    },
+    attachmentOn: {
+      academic: 'Avec taquet (η = 0,85)',
+      patient: 'Avec taquet (85 %)',
+    },
+    attachmentOff: {
+      academic: 'Sans taquet (η = 0,55)',
+      patient: 'Sans taquet (55 %)',
+    },
+    coupleEfficiencyLabel: {
+      academic: 'Efficacité couple',
+      patient: 'Transfert d’appui',
+    },
+    tadDistance: {
+      academic: 'Portée TAD',
+      patient: 'Distance élastique',
+    },
+    effectiveAngle: {
+      academic: 'Angle effectif θ',
+      patient: 'Angle de traction',
+    },
+    angleDerivedByTad: {
+      academic: 'Déterminé par les coordonnées de la minivis corticale',
+      patient: 'Orienté directement par la position de la minivis',
+    },
   },
   readouts: {
     mfRatio: {
@@ -182,6 +236,26 @@ export const bracketFr = {
       academic: 'Pointillé : repos initial • Plein : déplacement prévu',
       patient: 'Pointillé : position initiale • Plein : mouvement prévu',
     },
+    dragTadAria: {
+      academic: 'Glisser la minivis corticale pour orienter la ligne d’action',
+      patient: 'Glisser la minivis pour orienter la traction',
+    },
+    tadBadge: {
+      academic: 'TAD',
+      patient: 'Minivis',
+    },
+    deltaCRes: {
+      academic: 'Δ C_res',
+      patient: 'Δ Équilibre',
+    },
+    deltaMF: {
+      academic: 'Δ M/F',
+      patient: 'Δ Levier',
+    },
+    deltaPdl: {
+      academic: 'Δ LAD',
+      patient: 'Δ Pression',
+    },
   },
   leaders: {
     enamel: {
@@ -223,6 +297,14 @@ export const bracketFr = {
     cRot: {
       academic: 'Centrum rotationis',
       patient: 'Point de pivot',
+    },
+    alignerShell: {
+      academic: 'Gouttière thermoformée',
+      patient: 'Gouttière transparente',
+    },
+    alignerAttachment: {
+      academic: 'Taquet biseauté',
+      patient: 'Taquet d’ancrage',
     },
   },
   pearls: {
@@ -292,5 +374,25 @@ export const bracketFr = {
           'Quand l’os diminue, le point d’équilibre descend vers la pointe : la même force agit comme un levier plus long et augmente la pression.',
       },
     },
+  },
+  equations: {
+    cRes: 'Centre de résistance (y_Cres)',
+    mfRatio: 'Rapport M/F effectif',
+    netMoment: 'Moment net au C_res',
+    peakPdl: 'Contrainte max du LAD',
+  },
+  patientSummary: {
+    appliances: {
+      bracket: 'Votre dent est guidée en douceur par une attache orthodontique placée sur sa face avant.',
+      tad: 'Une petite minivis temporaire ancre la traction vers l’os afin de déplacer la dent de façon régulière.',
+      aligner: 'Une gouttière transparente ajustée enveloppe la dent pour la guider progressivement.',
+    },
+    stress: {
+      light: 'La pression sur le ligament est très douce et confortable, préservant les tissus.',
+      optimal: 'La pression sur le ligament est dans la zone idéale pour un remodelage osseux sûr et progressif.',
+      caution: 'La pression au bord osseux est soutenue : alléger la force garde la racine confortable.',
+      hyalinization: 'La pression est trop forte sur une petite zone ; réduire la force protège la dent et l’os.',
+    },
+    boneLossNote: 'Le soutien osseux étant réduit, une force plus douce protège mieux la racine.',
   },
 } satisfies BracketI18n;

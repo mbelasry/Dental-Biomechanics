@@ -1,5 +1,5 @@
-import type { RefObject } from 'react';
-import { getBracketToothSpec } from '../../../engine/bracketSolver';
+import { useMemo, type RefObject } from 'react';
+import { getBracketToothSpec, solveBracket } from '../../../engine/bracketSolver';
 import type { BracketInput, BracketOutput } from '../../../engine/types';
 import { formatToothBadge, getToothByFdi } from '../../../anatomy/dentalNomenclature';
 import {
@@ -15,6 +15,7 @@ import { BRACKET_PRESETS } from '../../../store/presets.bracket';
 import { useSimStore } from '../../../store/useSimStore';
 import { useT } from '../../../i18n';
 import { Stage, type StageBookmark } from '../../shell/Stage';
+import { PinReferenceButton, type PinReferenceDelta } from '../../stage/PinReferenceButton';
 import { ScenarioBar } from '../../controls/ScenarioBar';
 import { ToothSVG, transformToothPointMm } from './ToothSVG';
 import { ForceVectorHandle } from './ForceVectorHandle';
@@ -52,11 +53,46 @@ export function BracketStage({
   const { t, term, locale, terminology } = useT();
   const storeToothFdi = useSimStore((s) => s.selectedToothFdi);
   const nomenclature = useSimStore((s) => s.nomenclature);
+  const pinnedBracket = useSimStore((s) => s.pinnedBracket);
+  const pinModuleRef = useSimStore((s) => s.pinModuleRef);
+  const clearModuleRef = useSimStore((s) => s.clearModuleRef);
 
   const solverSpec = getBracketToothSpec(toothFdi ?? storeToothFdi);
   const repFdi = solverSpec.fdi;
   const geomSpec = getBracketToothGeometrySpec(repFdi);
   const viewTransform = getBracketViewTransform(repFdi);
+
+  const pinnedOutput = useMemo(
+    () => (pinnedBracket ? solveBracket(pinnedBracket, repFdi) : null),
+    [pinnedBracket, repFdi],
+  );
+
+  const pinDeltas: PinReferenceDelta[] | undefined = pinnedOutput
+    ? (() => {
+        const dCRes = output.cResYMm - pinnedOutput.cResYMm;
+        const dMF = output.effectiveMFRatioMm - pinnedOutput.effectiveMFRatioMm;
+        const dStress = Math.round(
+          output.peakCompressiveStress - pinnedOutput.peakCompressiveStress,
+        );
+        return [
+          {
+            label: term(t.bracket.stage.deltaCRes),
+            value: `${dCRes >= 0 ? '+' : ''}${dCRes.toFixed(2)} mm`,
+            status: Math.abs(dCRes) < 0.05 ? 'neutral' : dCRes > 0.5 ? 'danger' : 'optimal',
+          },
+          {
+            label: term(t.bracket.stage.deltaMF),
+            value: `${dMF >= 0 ? '+' : ''}${dMF.toFixed(1)} mm`,
+            status: output.movementType === 'bodily_translation' ? 'optimal' : 'neutral',
+          },
+          {
+            label: term(t.bracket.stage.deltaPdl),
+            value: `${dStress >= 0 ? '+' : ''}${dStress} cN/cm²`,
+            status: dStress > 10 ? 'danger' : dStress < -10 ? 'optimal' : 'neutral',
+          },
+        ];
+      })()
+    : undefined;
 
   const presetItems = BRACKET_PRESETS.map((p) => ({
     id: p.id,
@@ -140,9 +176,20 @@ export function BracketStage({
     {
       id: 'bracket',
       side: 'left',
-      landmark: mmPointToSvg(bracketDisplaced.xMm, bracketDisplaced.yMm, repFdi),
+      landmark: mmPointToSvg(
+        output.applianceMode === 'aligner' && input.attachmentEnabled === false
+          ? bracketDisplaced.xMm - 0.55
+          : bracketDisplaced.xMm,
+        bracketDisplaced.yMm,
+        repFdi,
+      ),
       shelfY: shelf.bracket,
-      label: term(t.bracket.leaders.bracketSlot),
+      label:
+        output.applianceMode === 'aligner'
+          ? input.attachmentEnabled === false
+            ? term(t.bracket.leaders.alignerShell)
+            : term(t.bracket.leaders.alignerAttachment)
+          : term(t.bracket.leaders.bracketSlot),
     },
     {
       id: 'powerArm',
@@ -280,14 +327,23 @@ export function BracketStage({
         />
       }
       bottomLeft={
-        <div className="hidden sm:flex items-center gap-2.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] text-[11px] font-mono text-[var(--stage-ink-muted)]">
-          <span className="inline-flex items-center gap-1 text-[var(--stress-compression)]">
-            {term(t.bracket.stage.compressionLegend)}
-          </span>
-          <span className="text-[var(--stage-border)]">|</span>
-          <span className="inline-flex items-center gap-1 text-[var(--stress-tension)]">
-            {term(t.bracket.stage.tensionLegend)}
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <PinReferenceButton
+            isPinned={Boolean(pinnedBracket)}
+            onTogglePin={() =>
+              pinnedBracket ? clearModuleRef('bracket') : pinModuleRef('bracket')
+            }
+            deltas={pinDeltas}
+          />
+          <div className="hidden sm:flex items-center gap-2.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] text-[11px] font-mono text-[var(--stage-ink-muted)]">
+            <span className="inline-flex items-center gap-1 text-[var(--stress-compression)]">
+              {term(t.bracket.stage.compressionLegend)}
+            </span>
+            <span className="text-[var(--stage-border)]">|</span>
+            <span className="inline-flex items-center gap-1 text-[var(--stress-tension)]">
+              {term(t.bracket.stage.tensionLegend)}
+            </span>
+          </div>
         </div>
       }
       bottomRight={
@@ -305,7 +361,12 @@ export function BracketStage({
         aria-label={term(t.bracket.title)}
       >
         {/* Core Tooth, Bone, PDL Heatmap, C_res, C_rot (non-nested data-layer siblings) */}
-        <ToothSVG input={input} output={output} toothFdi={repFdi} />
+        <ToothSVG
+          input={input}
+          output={output}
+          pinnedOutput={pinnedOutput}
+          toothFdi={repFdi}
+        />
 
         {/* Interactive Force Vector & Power-Arm Hook (data-layer="vectors") */}
         <ForceVectorHandle
@@ -314,6 +375,8 @@ export function BracketStage({
           toothFdi={repFdi}
           dragForceAria={term(t.bracket.stage.dragForceAria)}
           dragHookAria={term(t.bracket.stage.dragHookAria)}
+          dragTadAria={term(t.bracket.stage.dragTadAria)}
+          tadBadge={term(t.bracket.stage.tadBadge)}
           onUpdate={onUpdate}
         />
 

@@ -9,13 +9,31 @@ export const atlasFr: AtlasDictionary = {
     academic: '32 dents permanentes · ISO 3950 / ADA / Palmer',
     patient: 'Arcades supérieure & inférieure · Cliquez une dent',
   },
+  primaryBadge: {
+    academic: '20 dents temporaires · ISO 3950 / ADA / Palmer',
+    patient: '20 dents de lait · Cliquez une dent',
+  },
+  dentitionLabel: {
+    academic: 'Denture',
+    patient: 'Série de dents',
+  },
+  dentitionOptions: {
+    permanent: {
+      academic: 'Permanente (32)',
+      patient: 'Adulte (32)',
+    },
+    primary: {
+      academic: 'Temporaire (20)',
+      patient: 'Dents de lait (20)',
+    },
+  },
   nomenclatureLabel: {
     academic: 'Système de numérotation',
     patient: 'Numérotation des dents',
   },
   searchPlaceholder: {
-    academic: 'Aller à une dent (ex. 16, #19, canine, molaire)…',
-    patient: 'Chercher une dent (ex. 16, #19, canine, sagesse)…',
+    academic: 'Aller à une dent (ex. 16, #19, 55, A, canine)…',
+    patient: 'Chercher une dent (ex. 16, #19, A, lait, canine)…',
   },
   noSearchResults: 'Aucune dent trouvée',
   systems: {
@@ -46,6 +64,12 @@ export const atlasFr: AtlasDictionary = {
     q2: 'Q2 · Sup. Gauche',
     q3: 'Q3 · Inf. Gauche',
     q4: 'Q4 · Inf. Droit',
+  },
+  primaryQuadrants: {
+    q5: 'Q5 · Sup. Droit',
+    q6: 'Q6 · Sup. Gauche',
+    q7: 'Q7 · Inf. Gauche',
+    q8: 'Q8 · Inf. Droit',
   },
   inspector: {
     selectedTooth: {
@@ -113,6 +137,40 @@ export const atlasFr: AtlasDictionary = {
     rootAnatomyTitle: {
       academic: 'Morphologie radiculaire & canalaire',
       patient: 'Forme des racines sous la gencive',
+    },
+    occlusalAnatomyTitle: {
+      academic: 'Table occlusale · Cuspides & fosses',
+      patient: 'Surface de mastication & reliefs',
+    },
+    cusps: {
+      academic: 'Cuspides',
+      patient: 'Pointes',
+    },
+    fossae: {
+      academic: 'Fosses',
+      patient: 'Creux',
+    },
+    ridgesLabel: {
+      academic: 'Crêtes & reliefs',
+      patient: 'Crêtes de surface',
+    },
+    noCuspsLabel: {
+      academic: 'Bord incisal (0 cuspide)',
+      patient: 'Bord plat de coupe',
+    },
+    primaryBracketNote: {
+      academic: 'Simule la dent permanente homologue',
+      patient: 'Teste les forces sur la dent adulte correspondante',
+    },
+    dentitionTag: {
+      permanent: {
+        academic: 'Permanente',
+        patient: 'Adulte',
+      },
+      primary: {
+        academic: 'Temporaire',
+        patient: 'Dent de lait',
+      },
     },
   },
   bookmarks: {

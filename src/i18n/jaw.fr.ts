@@ -171,6 +171,17 @@ export const jawFr = {
         patient: 'Traction musculaire',
       },
     },
+    pinDeltas: {
+      opening: {
+        academic: 'Δ Ouv.',
+        patient: 'Δ Ouv.',
+      },
+      translation: {
+        academic: 'Δ Trans.',
+        patient: 'Δ Gliss.',
+      },
+      refALabel: 'Réf. A',
+    },
   },
   labels: {
     glenoidFossa: {
@@ -315,5 +326,24 @@ export const jawFr = {
       patient:
         'Mode glissement manuel : vous pouvez ajuster le glissement séparément de l’ouverture buccale.',
     },
+  },
+  patientSummary: {
+    healthy:
+      'Le petit coussinet de votre articulation reste bien centré entre les os quand vous ouvrez la bouche. La mâchoire pivote d’abord comme une charnière, puis glisse doucement vers l’avant pour ouvrir grand.',
+    ddwr:
+      'Au repos, le coussinet se trouve légèrement en avant de la tête articulaire. En ouvrant au-delà de 20 mm, la mâchoire avance et retrouve naturellement son coussinet.',
+    clickZone:
+      'À ce niveau d’ouverture (20–23 mm), la tête de la mâchoire repasse sur son coussinet, ce qui explique ce petit claquement. Une fois replacé, le mouvement reprend librement.',
+    recaptured:
+      'Votre coussinet s’est replacé au-dessus de la tête articulaire. À partir d’ici, la mâchoire peut glisser vers l’avant de façon fluide jusqu’à l’ouverture complète.',
+    closedLock:
+      'Le coussinet reste actuellement bloqué devant la tête de la mâchoire et freine son glissement vers l’avant. Comme seule la rotation charnière reste libre, l’ouverture est temporairement limitée.',
+  },
+  formulas: {
+    openingLabel: 'Ouverture inter-incisive',
+    translationLabel: 'Translation condylienne bi-phasique',
+    hingeShareLabel: 'Part Rotation / Glissement',
+    phase1Note: 'Phase 1 charnière',
+    manualNote: 'Manuel',
   },
 } satisfies JawI18n;

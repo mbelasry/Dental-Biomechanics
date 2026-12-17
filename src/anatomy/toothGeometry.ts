@@ -768,6 +768,186 @@ export function buildPdlRibbonSegments(
   return segments;
 }
 
+export interface AlignerAppliancePaths {
+  shellPath: string;
+  attachmentPath: string;
+}
+
+/**
+ * Builds a translucent thermoformed clear aligner shell hugging the enamel crown
+ * plus a bevelled composite attachment prism on the labial surface.
+ */
+export function buildAlignerAppliancePaths(toothFdi: string = '11'): AlignerAppliancePaths {
+  const spec = getBracketToothGeometrySpec(toothFdi);
+  const p = makePointFormatter(spec.fdi);
+  const pad = 0.44;
+  const attX = spec.bracketXMm;
+  const attY = spec.bracketYMm;
+
+  const attachmentPath = [
+    `M ${p(attX + 0.55, attY - 1.35)}`,
+    `L ${p(attX - 0.55, attY - 0.95)}`,
+    `L ${p(attX - 0.72, attY + 0.85)}`,
+    `L ${p(attX + 0.45, attY + 1.2)}`,
+    `Z`,
+  ].join(' ');
+
+  if (spec.fdi === '12') {
+    const shellPath = [
+      `M ${p(-2.55 - pad, -0.35)}`,
+      `C ${p(-3.1 - pad, -2.2)}, ${p(-3.35 - pad, -5.0)}, ${p(-2.55 - pad, -7.8 - pad * 0.5)}`,
+      `Q ${p(-2.1 - pad * 0.4, -9.0 - pad)}, ${p(-1.3, -9.0 - pad)}`,
+      `Q ${p(-0.7, -8.95 - pad)}, ${p(-0.25 + pad * 0.5, -8.2 - pad * 0.6)}`,
+      `C ${p(0.55 + pad, -6.1)}, ${p(1.95 + pad, -3.9)}, ${p(2.95 + pad, -2.3)}`,
+      `C ${p(3.15 + pad, -1.25)}, ${p(2.9 + pad, -0.5)}, ${p(2.55 + pad, -0.35)}`,
+      `L ${p(2.55, -0.35)}`,
+      `C ${p(2.9, -0.5)}, ${p(3.1, -1.3)}, ${p(2.9, -2.3)}`,
+      `C ${p(1.9, -3.9)}, ${p(0.52, -6.1)}, ${p(-0.28, -8.15)}`,
+      `Q ${p(-0.7, -8.92)}, ${p(-1.3, -8.95)}`,
+      `Q ${p(-2.08, -8.95)}, ${p(-2.52, -7.75)}`,
+      `C ${p(-3.32, -5.0)}, ${p(-3.08, -2.2)}, ${p(-2.55, -0.35)}`,
+      `Z`,
+    ].join(' ');
+    return { shellPath, attachmentPath };
+  }
+
+  if (spec.fdi === '13') {
+    const shellPath = [
+      `M ${p(-3.45 - pad, -0.35)}`,
+      `C ${p(-4.05 - pad, -2.4)}, ${p(-4.25 - pad, -5.2)}, ${p(-2.95 - pad, -8.4 - pad * 0.4)}`,
+      `Q ${p(-1.6, -10.0 - pad)}, ${p(-0.85, -10.0 - pad)}`,
+      `Q ${p(-0.2, -9.9 - pad)}, ${p(0.55 + pad * 0.6, -8.4 - pad * 0.5)}`,
+      `C ${p(1.7 + pad, -6.1)}, ${p(3.15 + pad, -4.1)}, ${p(3.9 + pad, -2.3)}`,
+      `C ${p(4.05 + pad, -1.2)}, ${p(3.78 + pad, -0.5)}, ${p(3.45 + pad, -0.35)}`,
+      `L ${p(3.45, -0.35)}`,
+      `C ${p(3.76, -0.5)}, ${p(4.02, -1.25)}, ${p(3.86, -2.3)}`,
+      `C ${p(3.12, -4.1)}, ${p(1.66, -6.1)}, ${p(0.52, -8.35)}`,
+      `Q ${p(-0.2, -9.85)}, ${p(-0.85, -9.95)}`,
+      `Q ${p(-1.6, -9.95)}, ${p(-2.92, -8.35)}`,
+      `C ${p(-4.22, -5.2)}, ${p(-4.02, -2.4)}, ${p(-3.45, -0.35)}`,
+      `Z`,
+    ].join(' ');
+    return { shellPath, attachmentPath };
+  }
+
+  if (spec.fdi === '14' || spec.fdi === '16') {
+    const isMolar = spec.fdi === '16';
+    const sx = isMolar ? 1.21 : 1.0;
+    const sy = isMolar ? 0.88 : 1.0;
+    const shellPath = [
+      `M ${p(-3.75 * sx - pad, -0.35)}`,
+      `C ${p(-4.35 * sx - pad, -2.1 * sy)}, ${p(-4.4 * sx - pad, -4.5 * sy)}, ${p(-3.45 * sx - pad, -7.2 * sy - pad * 0.4)}`,
+      `Q ${p(-2.85 * sx - pad * 0.5, -8.5 * sy - pad)}, ${p(-2.15 * sx, -8.5 * sy - pad)}`,
+      `Q ${p(-1.05 * sx, -7.9 * sy - pad)}, ${p(0, -6.3 * sy - pad)}`,
+      `Q ${p(1.15 * sx, -7.6 * sy - pad)}, ${p(2.15 * sx, -7.8 * sy - pad)}`,
+      `Q ${p(2.95 * sx + pad * 0.5, -7.7 * sy - pad)}, ${p(3.55 * sx + pad, -6.2 * sy - pad * 0.4)}`,
+      `C ${p(4.35 * sx + pad, -4.1 * sy)}, ${p(4.35 * sx + pad, -1.8 * sy)}, ${p(3.75 * sx + pad, -0.35)}`,
+      `L ${p(3.75 * sx, -0.35)}`,
+      `C ${p(4.32 * sx, -1.8 * sy)}, ${p(4.32 * sx, -4.1 * sy)}, ${p(3.52 * sx, -6.18 * sy)}`,
+      `Q ${p(2.92 * sx, -7.65 * sy)}, ${p(2.15 * sx, -7.76 * sy)}`,
+      `Q ${p(1.15 * sx, -7.56 * sy)}, ${p(0, -6.26 * sy)}`,
+      `Q ${p(-1.05 * sx, -7.86 * sy)}, ${p(-2.15 * sx, -8.46 * sy)}`,
+      `Q ${p(-2.82 * sx, -8.46 * sy)}, ${p(-3.42 * sx, -7.18 * sy)}`,
+      `C ${p(-4.36 * sx, -4.5 * sy)}, ${p(-4.32 * sx, -2.1 * sy)}, ${p(-3.75 * sx, -0.35)}`,
+      `Z`,
+    ].join(' ');
+    return { shellPath, attachmentPath };
+  }
+
+  // Default: '11' Maxillary Central Incisor
+  const shellPath = [
+    `M ${p(-3.05 - pad, -0.35)}`,
+    `C ${p(-3.65 - pad, -2.6)}, ${p(-3.95 - pad, -5.8)}, ${p(-3.05 - pad, -9.2 - pad * 0.4)}`,
+    `Q ${p(-2.55 - pad * 0.4, -10.5 - pad)}, ${p(-1.6, -10.5 - pad)}`,
+    `Q ${p(-0.9, -10.45 - pad)}, ${p(-0.35 + pad * 0.5, -9.6 - pad * 0.6)}`,
+    `C ${p(0.65 + pad, -7.2)}, ${p(2.35 + pad, -4.6)}, ${p(3.5 + pad, -2.7)}`,
+    `C ${p(3.75 + pad, -1.5)}, ${p(3.45 + pad, -0.5)}, ${p(3.05 + pad, -0.35)}`,
+    `L ${p(3.05, -0.35)}`,
+    `C ${p(3.42, -0.5)}, ${p(3.72, -1.5)}, ${p(3.46, -2.7)}`,
+    `C ${p(2.32, -4.6)}, ${p(0.62, -7.2)}, ${p(-0.38, -9.55)}`,
+    `Q ${p(-0.9, -10.4)}, ${p(-1.6, -10.45)}`,
+    `Q ${p(-2.52, -10.45)}, ${p(-3.02, -9.16)}`,
+    `C ${p(-3.91, -5.8)}, ${p(-3.62, -2.6)}, ${p(-3.05, -0.35)}`,
+    `Z`,
+  ].join(' ');
+  return { shellPath, attachmentPath };
+}
+
+export interface TadMiniscrewGeometry {
+  headCenterSvg: { x: number; y: number };
+  shaftTipSvg: { x: number; y: number };
+  angleDeg: number;
+  shaftLengthPx: number;
+  threadPaths: string[];
+  bodyPath: string;
+}
+
+/**
+ * Builds crisp vector geometry for an orthodontic cortical TAD miniscrew
+ * anchored at `(tadXMm, tadYMm)` in palatal/cortical bone.
+ */
+export function buildTadMiniscrewGeometry(
+  tadXMm: number,
+  tadYMm: number,
+  toothFdi: string = '11',
+): TadMiniscrewGeometry {
+  const safeX = Math.min(9.5, Math.max(3.5, Number.isFinite(tadXMm) ? tadXMm : 6.4));
+  const safeY = Math.min(13.0, Math.max(1.5, Number.isFinite(tadYMm) ? tadYMm : 6.5));
+  const headCenterSvg = mmPointToSvg(safeX, safeY, toothFdi);
+  // Shaft penetrates obliquely-palatally into cortical/trabecular bone (+2.5 mm X, +1.2 mm Y)
+  const shaftTipSvg = mmPointToSvg(safeX + 2.5, safeY + 1.2, toothFdi);
+  const dx = shaftTipSvg.x - headCenterSvg.x;
+  const dy = shaftTipSvg.y - headCenterSvg.y;
+  const shaftLengthPx = Math.hypot(dx, dy);
+  const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const ux = dx / Math.max(shaftLengthPx, 1e-4);
+  const uy = dy / Math.max(shaftLengthPx, 1e-4);
+  const px = -uy;
+  const py = ux;
+
+  // Tapered screw shaft outline in SVG space
+  const startOffset = 5;
+  const tipStart = shaftLengthPx - 5;
+  const rStart = 3.2;
+  const rEnd = 2.0;
+  const s0x = headCenterSvg.x + ux * startOffset;
+  const s0y = headCenterSvg.y + uy * startOffset;
+  const s1x = headCenterSvg.x + ux * tipStart;
+  const s1y = headCenterSvg.y + uy * tipStart;
+
+  const bodyPath = [
+    `M ${(s0x + px * rStart).toFixed(2)} ${(s0y + py * rStart).toFixed(2)}`,
+    `L ${(s1x + px * rEnd).toFixed(2)} ${(s1y + py * rEnd).toFixed(2)}`,
+    `L ${shaftTipSvg.x.toFixed(2)} ${shaftTipSvg.y.toFixed(2)}`,
+    `L ${(s1x - px * rEnd).toFixed(2)} ${(s1y - py * rEnd).toFixed(2)}`,
+    `L ${(s0x - px * rStart).toFixed(2)} ${(s0y - py * rStart).toFixed(2)}`,
+    `Z`,
+  ].join(' ');
+
+  const threadPaths: string[] = [];
+  const threadCount = 5;
+  for (let i = 0; i < threadCount; i++) {
+    const t = 0.22 + (i / threadCount) * 0.65;
+    const dist = startOffset + t * (tipStart - startOffset);
+    const cx = headCenterSvg.x + ux * dist;
+    const cy = headCenterSvg.y + uy * dist;
+    const halfW = rStart + t * (rEnd - rStart) + 1.45;
+    const skew = 1.6;
+    threadPaths.push(
+      `M ${(cx + px * halfW - ux * skew).toFixed(2)} ${(cy + py * halfW - uy * skew).toFixed(2)} L ${(cx - px * halfW + ux * skew).toFixed(2)} ${(cy - py * halfW + uy * skew).toFixed(2)}`,
+    );
+  }
+
+  return {
+    headCenterSvg,
+    shaftTipSvg,
+    angleDeg,
+    shaftLengthPx,
+    threadPaths,
+    bodyPath,
+  };
+}
+
 export function buildElbowLeaderPoints(
   landmarkSvg: { x: number; y: number },
   shelfSvg: { x: number; y: number },

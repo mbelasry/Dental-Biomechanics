@@ -18,6 +18,8 @@ interface TmjSVGProps {
   input: JawInput;
   output: JawOutput;
   onUpdate: (patch: Partial<JawInput>) => void;
+  pinnedInput?: JawInput | null;
+  pinnedOutput?: JawOutput | null;
   svgRef?: RefObject<SVGSVGElement | null>;
 }
 
@@ -82,7 +84,14 @@ function clientToSvgPoint(
   return { x: pt.x, y: pt.y };
 }
 
-export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGProps) {
+export function TmjSVG({
+  input,
+  output,
+  onUpdate,
+  pinnedInput,
+  pinnedOutput,
+  svgRef: externalRef,
+}: TmjSVGProps) {
   const internalRef = useRef<SVGSVGElement>(null);
   const svgRef = externalRef ?? internalRef;
   const [draggingHandle, setDraggingHandle] = useState<'chin' | 'condyle' | null>(null);
@@ -93,6 +102,16 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
   const mandible = useMemo(() => buildMandibleLocalPaths(), []);
 
   const dynamic = useMemo(() => buildDynamicJointGeometry(input, output), [input, output]);
+  const pinnedDynamic = useMemo(
+    () => (pinnedInput && pinnedOutput ? buildDynamicJointGeometry(pinnedInput, pinnedOutput) : null),
+    [pinnedInput, pinnedOutput],
+  );
+  const pinnedCondyleSvg = pinnedOutput
+    ? mmToSvg(pinnedOutput.condylePosMm.x, pinnedOutput.condylePosMm.y)
+    : null;
+  const pinnedIncisorSvg = pinnedOutput
+    ? mmToSvg(pinnedOutput.incisorPosMm.x, pinnedOutput.incisorPosMm.y)
+    : null;
 
   const condyleSvg = mmToSvg(output.condylePosMm.x, output.condylePosMm.y);
   const restCondyleSvg = mmToSvg(0, 0);
@@ -248,6 +267,85 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
           strokeDasharray="2 2"
         />
       </g>
+
+      {/* 1b. Pinned Reference A Ghost Mandible, Condyle & Disc */}
+      {pinnedOutput && pinnedDynamic && pinnedCondyleSvg && pinnedIncisorSvg && (
+        <g data-layer="anatomy" data-testid="jaw-pinned-ghost" className="pointer-events-none">
+          <g
+            transform={`translate(${pinnedCondyleSvg.x.toFixed(2)}, ${pinnedCondyleSvg.y.toFixed(2)}) rotate(${(-pinnedOutput.effectiveRotationDeg).toFixed(2)})`}
+          >
+            <path
+              d={mandible.mandibleBodyPath}
+              fill="rgba(56,189,248,0.06)"
+              stroke="var(--stress-tension)"
+              strokeWidth="1.2"
+              strokeOpacity="0.65"
+              strokeDasharray="4.5 2.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d={mandible.condyleHeadPath}
+              fill="rgba(56,189,248,0.10)"
+              stroke="var(--stress-tension)"
+              strokeWidth="1.25"
+              strokeOpacity="0.78"
+              strokeDasharray="3.5 2"
+            />
+            <path
+              d={mandible.lowerIncisorPath}
+              fill="rgba(56,189,248,0.08)"
+              stroke="var(--stress-tension)"
+              strokeWidth="1.05"
+              strokeOpacity="0.72"
+              strokeDasharray="3 2"
+            />
+            <path
+              d={mandible.lowerMolarPath}
+              fill="rgba(56,189,248,0.08)"
+              stroke="var(--stress-tension)"
+              strokeWidth="0.95"
+              strokeOpacity="0.62"
+              strokeDasharray="3 2"
+            />
+          </g>
+
+          {/* Pinned Reference A Articular Disc */}
+          <g transform={pinnedDynamic.discTransform}>
+            <path
+              d={pinnedDynamic.discPath}
+              fill="rgba(56,189,248,0.14)"
+              stroke="var(--stress-tension)"
+              strokeWidth="1.3"
+              strokeOpacity="0.8"
+              strokeDasharray="2.5 1.8"
+              strokeLinejoin="round"
+            />
+          </g>
+
+          {/* Reference A Incisal Tag */}
+          <circle
+            cx={pinnedIncisorSvg.x}
+            cy={pinnedIncisorSvg.y}
+            r="3"
+            fill="none"
+            stroke="var(--stress-tension)"
+            strokeWidth="1.15"
+            strokeOpacity="0.85"
+          />
+          <text
+            x={pinnedIncisorSvg.x - 7}
+            y={pinnedIncisorSvg.y + 3.5}
+            textAnchor="end"
+            fill="var(--stress-tension)"
+            fontSize="9.5"
+            fontWeight="600"
+            fontFamily="var(--font-mono)"
+            opacity="0.9"
+          >
+            {t.jaw.stage.pinDeltas.refALabel}
+          </text>
+        </g>
+      )}
 
       {/* 2. Temporal, Maxillary & Mandibular Bone */}
       <g data-layer="bone" className="pointer-events-none">

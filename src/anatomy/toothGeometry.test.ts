@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BRACKET_REPRESENTATIVE_FDIS } from './dentalNomenclature';
 import {
   BRACKET_STAGE_VIEWBOX,
+  buildAlignerAppliancePaths,
   buildAlveolarBonePaths,
   buildPdlRibbonSegments,
+  buildTadMiniscrewGeometry,
   buildToothPaths,
   getBracketToothGeometrySpec,
   getBracketViewTransform,
@@ -151,6 +153,44 @@ describe('toothGeometry', () => {
       expect(bonePaths.labialTrabecularPath).not.toMatch(/NaN|Infinity/);
       expect(bonePaths.lingualTrabecularPath).not.toMatch(/NaN|Infinity/);
       expect(bonePaths.periapicalTrabecularPath).not.toMatch(/NaN|Infinity/);
+    }
+  });
+
+  it('builds finite, viewBox-contained aligner shell & attachment paths for all representative teeth', () => {
+    for (const fdi of BRACKET_REPRESENTATIVE_FDIS) {
+      const { shellPath, attachmentPath } = buildAlignerAppliancePaths(fdi);
+      for (const path of [shellPath, attachmentPath]) {
+        expect(path).not.toMatch(/NaN|Infinity|undefined/);
+        const coords = extractSvgCoords(path);
+        expect(coords.length).toBeGreaterThan(3);
+        for (const pt of coords) {
+          expect(pt.x).toBeGreaterThanOrEqual(0);
+          expect(pt.x).toBeLessThanOrEqual(BRACKET_STAGE_VIEWBOX.width);
+          expect(pt.y).toBeGreaterThanOrEqual(0);
+          expect(pt.y).toBeLessThanOrEqual(BRACKET_STAGE_VIEWBOX.height);
+        }
+      }
+    }
+  });
+
+  it('builds finite, clamped TAD miniscrew geometry inside the stage viewBox and clear of right leader shelf', () => {
+    for (const fdi of BRACKET_REPRESENTATIVE_FDIS) {
+      for (const tadX of [1.0, 3.5, 6.4, 9.5, 14.0]) {
+        for (const tadY of [-2.0, 1.5, 6.5, 13.0, 20.0]) {
+          const tad = buildTadMiniscrewGeometry(tadX, tadY, fdi);
+          expect(Number.isFinite(tad.headCenterSvg.x)).toBe(true);
+          expect(Number.isFinite(tad.headCenterSvg.y)).toBe(true);
+          expect(Number.isFinite(tad.shaftTipSvg.x)).toBe(true);
+          expect(Number.isFinite(tad.shaftTipSvg.y)).toBe(true);
+          expect(tad.shaftTipSvg.x).toBeLessThan(610);
+          expect(tad.shaftTipSvg.y).toBeLessThan(BRACKET_STAGE_VIEWBOX.height);
+          expect(tad.bodyPath).not.toMatch(/NaN|Infinity|undefined/);
+          expect(tad.threadPaths).toHaveLength(5);
+          for (const tp of tad.threadPaths) {
+            expect(tp).not.toMatch(/NaN|Infinity|undefined/);
+          }
+        }
+      }
     }
   });
 });

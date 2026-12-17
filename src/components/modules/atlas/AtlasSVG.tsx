@@ -1,29 +1,47 @@
 import { useState, type KeyboardEvent } from 'react';
 import {
   ATLAS_ARCH_LAYOUT,
+  ATLAS_PRIMARY_ARCH_LAYOUT,
   ATLAS_STAGE_VIEWBOX,
   MANDIBULAR_BONE_PATH,
   MAXILLARY_BONE_PATH,
+  PRIMARY_MANDIBULAR_BONE_PATH,
+  PRIMARY_MAXILLARY_BONE_PATH,
 } from '../../../anatomy/atlasGeometry';
 import {
-  PERMANENT_TEETH,
   formatToothCode,
+  getTeethByDentition,
+  type DentitionMode,
   type NomenclatureSystem,
 } from '../../../anatomy/dentalNomenclature';
 import { useT } from '../../../i18n';
 
 interface AtlasSVGProps {
   selectedFdi: string;
+  dentitionMode?: DentitionMode;
   nomenclature: NomenclatureSystem;
   onSelectTooth: (fdi: string) => void;
 }
 
-export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGProps) {
+export function AtlasSVG({
+  selectedFdi,
+  dentitionMode = 'permanent',
+  nomenclature,
+  onSelectTooth,
+}: AtlasSVGProps) {
   const { t, term, locale, terminology } = useT();
   const [hoveredFdi, setHoveredFdi] = useState<string | null>(null);
 
-  const selectedLayout = ATLAS_ARCH_LAYOUT[selectedFdi] ?? ATLAS_ARCH_LAYOUT['11'];
-  const hoveredLayout = hoveredFdi && hoveredFdi !== selectedFdi ? ATLAS_ARCH_LAYOUT[hoveredFdi] : null;
+  const teeth = getTeethByDentition(dentitionMode);
+  const layoutMap = dentitionMode === 'primary' ? ATLAS_PRIMARY_ARCH_LAYOUT : ATLAS_ARCH_LAYOUT;
+  const maxBonePath =
+    dentitionMode === 'primary' ? PRIMARY_MAXILLARY_BONE_PATH : MAXILLARY_BONE_PATH;
+  const mandBonePath =
+    dentitionMode === 'primary' ? PRIMARY_MANDIBULAR_BONE_PATH : MANDIBULAR_BONE_PATH;
+  const fallbackFdi = dentitionMode === 'primary' ? '51' : '11';
+
+  const selectedLayout = layoutMap[selectedFdi] ?? layoutMap[fallbackFdi];
+  const hoveredLayout = hoveredFdi && hoveredFdi !== selectedFdi ? layoutMap[hoveredFdi] : null;
 
   const handleToothKeyDown = (e: KeyboardEvent<SVGGElement>, fdi: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -50,30 +68,30 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
       {/* Layer 1: Alveolar Bone Horseshoes */}
       <g data-layer="bone" pointerEvents="none">
         <path
-          d={MAXILLARY_BONE_PATH}
+          d={maxBonePath}
           fill="var(--anat-bone-trabecular)"
           fillOpacity="0.28"
           stroke="var(--anat-bone-cortical)"
           strokeWidth="0.9"
           strokeOpacity="0.45"
         />
-        <path d={MAXILLARY_BONE_PATH} fill="url(#atlas-trabecular)" />
+        <path d={maxBonePath} fill="url(#atlas-trabecular)" />
 
         <path
-          d={MANDIBULAR_BONE_PATH}
+          d={mandBonePath}
           fill="var(--anat-bone-trabecular)"
           fillOpacity="0.28"
           stroke="var(--anat-bone-cortical)"
           strokeWidth="0.9"
           strokeOpacity="0.45"
         />
-        <path d={MANDIBULAR_BONE_PATH} fill="url(#atlas-trabecular)" />
+        <path d={mandBonePath} fill="url(#atlas-trabecular)" />
       </g>
 
-      {/* Layer 2: 32 Interactive Anatomical Tooth Crowns */}
+      {/* Layer 2: Interactive Anatomical Tooth Crowns */}
       <g data-layer="anatomy">
-        {PERMANENT_TEETH.map((tooth) => {
-          const layout = ATLAS_ARCH_LAYOUT[tooth.fdi];
+        {teeth.map((tooth) => {
+          const layout = layoutMap[tooth.fdi];
           if (!layout) return null;
           const isSelected = tooth.fdi === selectedFdi;
           const isHovered = tooth.fdi === hoveredFdi;
@@ -125,8 +143,8 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
 
       {/* Layer 3: Pulp Chambers & Canal Orifices */}
       <g data-layer="softTissue" pointerEvents="none">
-        {PERMANENT_TEETH.map((tooth) => {
-          const layout = ATLAS_ARCH_LAYOUT[tooth.fdi];
+        {teeth.map((tooth) => {
+          const layout = layoutMap[tooth.fdi];
           if (!layout) return null;
           return (
             <g
@@ -247,7 +265,7 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
           {term(t.atlas.archLabels.mandibular).toUpperCase()}
         </text>
 
-        {/* Patient Right / Left anatomical orientation & Q1–Q4 markers */}
+        {/* Patient Right / Left anatomical orientation & Quadrant markers */}
         <text
           x="36"
           y="236"
@@ -256,7 +274,7 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
           fontSize="9.5"
           fontFamily="var(--font-mono)"
         >
-          {t.atlas.quadrants.q1}
+          {dentitionMode === 'primary' ? t.atlas.primaryQuadrants.q5 : t.atlas.quadrants.q1}
         </text>
         <text
           x="36"
@@ -278,7 +296,7 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
           fontSize="9.5"
           fontFamily="var(--font-mono)"
         >
-          {t.atlas.quadrants.q4}
+          {dentitionMode === 'primary' ? t.atlas.primaryQuadrants.q8 : t.atlas.quadrants.q4}
         </text>
 
         <text
@@ -289,7 +307,7 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
           fontSize="9.5"
           fontFamily="var(--font-mono)"
         >
-          {t.atlas.quadrants.q2}
+          {dentitionMode === 'primary' ? t.atlas.primaryQuadrants.q6 : t.atlas.quadrants.q2}
         </text>
         <text
           x="764"
@@ -311,12 +329,12 @@ export function AtlasSVG({ selectedFdi, nomenclature, onSelectTooth }: AtlasSVGP
           fontSize="9.5"
           fontFamily="var(--font-mono)"
         >
-          {t.atlas.quadrants.q3}
+          {dentitionMode === 'primary' ? t.atlas.primaryQuadrants.q7 : t.atlas.quadrants.q3}
         </text>
 
         {/* Live Nomenclature Code Label per Tooth */}
-        {PERMANENT_TEETH.map((tooth) => {
-          const layout = ATLAS_ARCH_LAYOUT[tooth.fdi];
+        {teeth.map((tooth) => {
+          const layout = layoutMap[tooth.fdi];
           if (!layout) return null;
           const isSelected = tooth.fdi === selectedFdi;
           const code = formatToothCode(tooth, nomenclature);

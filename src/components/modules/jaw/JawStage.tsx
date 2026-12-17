@@ -1,10 +1,13 @@
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { TMJ_VIEWBOX } from '../../../anatomy/tmjGeometry';
+import { solveJaw } from '../../../engine/jawKinematics';
 import { JAW_PRESETS } from '../../../store/presets.jaw';
+import { useSimStore } from '../../../store/useSimStore';
 import { useT } from '../../../i18n';
 import type { JawInput, JawOutput } from '../../../engine/types';
 import { Stage, type StageBookmark } from '../../shell/Stage';
 import { ScenarioBar } from '../../controls/ScenarioBar';
+import { PinReferenceButton, type PinReferenceDelta } from '../../stage/PinReferenceButton';
 import { TmjSVG } from './TmjSVG';
 import { PosseltInset } from './PosseltInset';
 
@@ -28,6 +31,47 @@ export function JawStage({
   onReset,
 }: JawStageProps) {
   const { t, term, locale } = useT();
+  const pinnedJaw = useSimStore((s) => s.pinnedJaw);
+  const pinModuleRef = useSimStore((s) => s.pinModuleRef);
+  const clearModuleRef = useSimStore((s) => s.clearModuleRef);
+
+  const pinnedOutput = useMemo(
+    () => (pinnedJaw ? solveJaw(pinnedJaw) : null),
+    [pinnedJaw],
+  );
+
+  const pinDeltas: PinReferenceDelta[] | undefined = useMemo(() => {
+    if (!pinnedOutput) return undefined;
+    const dOpen = output.interincisalOpeningMm - pinnedOutput.interincisalOpeningMm;
+    const dTrans = output.effectiveTranslationMm - pinnedOutput.effectiveTranslationMm;
+    const fmt = (val: number) => {
+      const normalized = Math.abs(val) < 0.05 ? 0 : val;
+      return `${normalized >= 0 ? '+' : ''}${normalized.toFixed(1)} mm`;
+    };
+    return [
+      {
+        label: term(t.jaw.stage.pinDeltas.opening),
+        value: fmt(dOpen),
+        status: output.isLocked
+          ? 'danger'
+          : Math.abs(dOpen) < 0.05
+            ? 'neutral'
+            : dOpen > 0
+              ? 'optimal'
+              : 'caution',
+      },
+      {
+        label: term(t.jaw.stage.pinDeltas.translation),
+        value: fmt(dTrans),
+        status:
+          Math.abs(dTrans) < 0.05
+            ? 'neutral'
+            : dTrans > 0
+              ? 'optimal'
+              : 'caution',
+      },
+    ];
+  }, [output, pinnedOutput, t, term]);
 
   const presetItems = JAW_PRESETS.map((p) => ({
     id: p.id,
@@ -93,32 +137,52 @@ export function JawStage({
         />
       }
       bottomLeft={
-        <div className="hidden sm:flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
-            <span
-              className="inline-block w-2 h-2 rounded-full"
-              style={{ backgroundColor: discLegendColor }}
-            />
-            <span>{discLegendText}</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
+          <PinReferenceButton
+            isPinned={Boolean(pinnedJaw)}
+            onTogglePin={() => {
+              if (pinnedJaw) {
+                clearModuleRef('jaw');
+              } else {
+                pinModuleRef('jaw');
+              }
+            }}
+            deltas={pinDeltas}
+          />
 
-          <div className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
-            <span className="inline-block w-2 h-2 rounded-full bg-[var(--accent-amber-bright)]" />
-            <span>
-              {input.coupleTranslation
-                ? term(t.jaw.stage.dragChinHint)
-                : term(t.jaw.stage.dragCondyleHint)}
-            </span>
+          <div className="hidden sm:flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
+              <span
+                className="inline-block w-2 h-2 rounded-full"
+                style={{ backgroundColor: discLegendColor }}
+              />
+              <span>{discLegendText}</span>
+            </div>
+
+            <div className="hidden md:flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
+              <span className="inline-block w-2 h-2 rounded-full bg-[var(--accent-amber-bright)]" />
+              <span>
+                {input.coupleTranslation
+                  ? term(t.jaw.stage.dragChinHint)
+                  : term(t.jaw.stage.dragCondyleHint)}
+              </span>
+            </div>
           </div>
         </div>
       }
       bottomRight={
         <div onPointerDown={(e) => e.stopPropagation()}>
-          <PosseltInset output={output} discState={input.discState} />
+          <PosseltInset output={output} discState={input.discState} pinnedOutput={pinnedOutput} />
         </div>
       }
     >
-      <TmjSVG input={input} output={output} onUpdate={onUpdate} />
+      <TmjSVG
+        input={input}
+        output={output}
+        onUpdate={onUpdate}
+        pinnedInput={pinnedJaw}
+        pinnedOutput={pinnedOutput}
+      />
     </Stage>
   );
 }

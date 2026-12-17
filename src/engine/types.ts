@@ -13,6 +13,7 @@ export interface StageLayers {
 }
 
 /* ======================== MODULE 1: BRACKET LIVE ======================== */
+export type ApplianceMode = 'bracket' | 'tad' | 'aligner';
 export type PeriodontalState = 'healthy' | 'perio';
 export type ToothMovementType =
   | 'uncontrolled_tipping'
@@ -29,6 +30,11 @@ export interface BracketInput {
   counterMomentCNmm: number; // 0..1500 cN·mm (default 0)
   boneHeightPct: number;     // 40..100 % (default 100)
   perioState: PeriodontalState; // default 'healthy'
+  // V3.2 F6 optional extensions (defaulted when omitted)
+  applianceMode?: ApplianceMode; // default 'bracket'
+  tadXMm?: number;               // palatal/posterior bone X in [3.5, 9.5] mm (default 6.4)
+  tadYMm?: number;               // apical depth Y in [1.5, 13.0] mm (default 6.5)
+  attachmentEnabled?: boolean;   // aligner composite attachment (default true)
 }
 
 export interface PdlStressSample {
@@ -54,6 +60,12 @@ export interface BracketOutput {
   pdlProfile: PdlStressSample[];
   previewDisplacementDeg: number;
   previewTranslationMm: number;
+  // V3.2 F6 additive telemetry
+  applianceMode: ApplianceMode;
+  effectiveAngleDeg: number;
+  effectiveForceCN: number;
+  coupleEfficiency: number;   // 1.0 (bracket/tad) | 0.85 (aligner+att) | 0.55 (aligner no att)
+  tadDistanceMm: number | null;
 }
 
 /* ======================== MODULE 2: JAW LIVE ======================== */
@@ -109,6 +121,40 @@ export interface OcclusionOutput {
   condyleOffsetMm: { x: number; y: number };
   incisalOffsetMm: { x: number; y: number };
   anteriorLiftFulcrumMm: number;  // >0 when posteriorClearanceMm < -0.10
+}
+
+/* ======================== MODULE 3: OCCLUSION LIVE (F7) ======================== */
+export type OcclusionPlaneView = 'sagittal' | 'frontal';
+
+export type WorkingContactPattern =
+  | 'rest'
+  | 'canine_guidance'
+  | 'group_function'
+  | 'balancing_interference';
+
+export interface OcclusionLateralInput {
+  lateralExcursionMm: number;     // 0..5 mm (default 2.5)
+  canineGuidanceSlopeDeg: number; // 25..65 deg (default 48)
+  bennettAngleDeg: number;        // 5..25 deg (default 15)
+  cuspInclinationDeg: number;     // 0..33 deg (default 20, synced with OcclusionInput)
+  condylarGuidanceDeg: number;    // 20..50 deg (default 30, synced with OcclusionInput)
+  scheme: OcclusionScheme;        // default 'canine_guided' (synced with OcclusionInput)
+}
+
+export interface OcclusionLateralOutput {
+  lateralExcursionMm: number;
+  workingCanineGapMm: number;
+  workingMolarClearanceMm: number;
+  nonWorkingClearanceMm: number;  // >0 disclusion, <0 balancing cusp collision
+  hasWorkingInterference: boolean;
+  hasBalancingInterference: boolean;
+  workingContactPattern: WorkingContactPattern;
+  balanceStatus: BalanceStatus;
+  mandibleShiftMm: number;        // negative toward working side (patient right: -x)
+  mandibleDropMm: number;         // downward jaw drop (+y) required by canine/guidance
+  laterotrusiveCondyleOffsetMm: { x: number; y: number };
+  mediotrusiveCondyleOffsetMm: { x: number; y: number; zAnterior: number };
+  balancingCollisionDepthMm: number; // >0 when balancing interference exists
 }
 
 /* ======================== SHARED APP / PRESET / CHALLENGE CONTRACTS ======================== */

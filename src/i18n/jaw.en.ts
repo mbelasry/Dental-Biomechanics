@@ -171,6 +171,17 @@ export const jawEn = {
         patient: 'Muscle pull',
       } satisfies DualTerm,
     },
+    pinDeltas: {
+      opening: {
+        academic: 'Δ Open',
+        patient: 'Δ Open',
+      } satisfies DualTerm,
+      translation: {
+        academic: 'Δ Trans.',
+        patient: 'Δ Slide',
+      } satisfies DualTerm,
+      refALabel: 'Ref A',
+    },
   },
   labels: {
     glenoidFossa: {
@@ -315,6 +326,25 @@ export const jawEn = {
       patient:
         'Manual Slide Mode: you can move the joint slide separately from mouth opening to see how each motion contributes.',
     } satisfies DualTerm,
+  },
+  patientSummary: {
+    healthy:
+      'Your jaw joint cushion sits smoothly between the bones as you open and close. First the joint turns like a gentle hinge, then it glides forward so you can open comfortably wide.',
+    ddwr:
+      'The joint cushion rests slightly ahead of the ball when your teeth are together. As you open wider past 20 mm, the ball slides forward and gently meets the cushion again.',
+    clickZone:
+      'Right here around 20–23 mm of opening, the joint ball steps back onto its cushion, causing a brief click. Once seated, your jaw can continue opening smoothly.',
+    recaptured:
+      'Your joint cushion has snapped back into its centered position above the ball. From this point onward, your jaw glides forward smoothly to full opening.',
+    closedLock:
+      'The cushion is currently tucked in front of the joint ball and blocks the forward glide. Because only the hinge motion remains free, opening is temporarily limited until the joint relaxes or is guided.',
+  },
+  formulas: {
+    openingLabel: 'Interincisal Opening',
+    translationLabel: 'Two-Phase Condylar Translation',
+    hingeShareLabel: 'Hinge / Slide Share',
+    phase1Note: 'Phase 1 hinge',
+    manualNote: 'Manual',
   },
 };
 

@@ -1,4 +1,9 @@
-import { PERMANENT_TEETH, type ToothClass, type ToothQuadrant, type ToothRecord } from './dentalNomenclature';
+import {
+  PERMANENT_TEETH,
+  PRIMARY_TEETH,
+  type ToothClass,
+  type ToothRecord,
+} from './dentalNomenclature';
 
 export const ATLAS_STAGE_VIEWBOX = {
   width: 800,
@@ -58,7 +63,7 @@ function cubicBezierTangent(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: number): 
   };
 }
 
-function buildQuadrantSamples(quadrant: ToothQuadrant, steps = 240): BezierSample[] {
+function buildQuadrantSamples(quadrant: 1 | 2 | 3 | 4, steps = 240): BezierSample[] {
   const isMax = quadrant === 1 || quadrant === 2;
   const sideSign = quadrant === 1 || quadrant === 4 ? -1 : 1;
 
@@ -104,6 +109,49 @@ function buildQuadrantSamples(quadrant: ToothQuadrant, steps = 240): BezierSampl
   return samples;
 }
 
+function buildPrimaryQuadrantSamples(quadrant: 5 | 6 | 7 | 8, steps = 200): BezierSample[] {
+  const isMax = quadrant === 5 || quadrant === 6;
+  const sideSign = quadrant === 5 || quadrant === 8 ? -1 : 1;
+
+  const p0: Vec2 = isMax ? { x: 400, y: 112 } : { x: 400, y: 384 };
+  const p1: Vec2 = isMax
+    ? { x: 400 + sideSign * 86, y: 110 }
+    : { x: 400 + sideSign * 80, y: 386 };
+  const p2: Vec2 = isMax
+    ? { x: 400 + sideSign * 148, y: 142 }
+    : { x: 400 + sideSign * 142, y: 352 };
+  const p3: Vec2 = isMax
+    ? { x: 400 + sideSign * 158, y: 204 }
+    : { x: 400 + sideSign * 154, y: 292 };
+
+  const samples: BezierSample[] = [];
+  let accumS = 0;
+  let prev = p0;
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pt = cubicBezier(p0, p1, p2, p3, t);
+    if (i > 0) {
+      accumS += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+    }
+    prev = pt;
+
+    const tan = cubicBezierTangent(p0, p1, p2, p3, t);
+    const len = Math.hypot(tan.x, tan.y) || 1;
+    const tx = tan.x / len;
+    const ty = tan.y / len;
+
+    // Q5 (max right) mirrors Q1; Q6 (max left) mirrors Q2;
+    // Q7 (mand left) mirrors Q3; Q8 (mand right) mirrors Q4
+    const flipNormal = quadrant === 5 || quadrant === 7;
+    const normal: Vec2 = flipNormal ? { x: -ty, y: tx } : { x: ty, y: -tx };
+
+    samples.push({ t, s: accumS, pt, normal });
+  }
+
+  return samples;
+}
+
 function sampleAtArcLength(samples: BezierSample[], targetS: number): BezierSample {
   const first = samples[0]!;
   const last = samples[samples.length - 1] ?? first;
@@ -134,6 +182,24 @@ function sampleAtArcLength(samples: BezierSample[], targetS: number): BezierSamp
 
 function getToothBoxSize(tooth: ToothRecord): { w: number; d: number } {
   const isMax = tooth.arch === 'maxillary';
+  if (tooth.dentition === 'primary') {
+    switch (tooth.position) {
+      case 1:
+        return isMax ? { w: 23, d: 18 } : { w: 18, d: 16 };
+      case 2:
+        return isMax ? { w: 19.5, d: 17 } : { w: 18.5, d: 16.5 };
+      case 3:
+        return isMax ? { w: 22.5, d: 20 } : { w: 21, d: 19 };
+      case 4:
+        // Primary first molar -> molar-sized rather than premolar-sized
+        return isMax ? { w: 27, d: 27.5 } : { w: 28, d: 25 };
+      case 5:
+      default:
+        // Primary second molar -> large molar proportions
+        return isMax ? { w: 31, d: 30 } : { w: 33, d: 28.5 };
+    }
+  }
+
   switch (tooth.position) {
     case 1:
       return isMax ? { w: 28, d: 21 } : { w: 21, d: 19 };
@@ -275,7 +341,7 @@ function buildArchBonePath(qRight: BezierSample[], qLeft: BezierSample[], isMax:
   const ptsOuter: Vec2[] = [];
   const ptsInner: Vec2[] = [];
 
-  // Traverse from right posterior (Q1/Q4 end) -> midline -> left posterior (Q2/Q3 end)
+  // Traverse from right posterior (Q1/Q4/Q5/Q8 end) -> midline -> left posterior (Q2/Q3/Q6/Q7 end)
   for (let i = qRight.length - 1; i >= 0; i -= 12) {
     const s = qRight[i];
     if (!s) continue;
@@ -329,19 +395,34 @@ const Q2_SAMPLES = buildQuadrantSamples(2);
 const Q3_SAMPLES = buildQuadrantSamples(3);
 const Q4_SAMPLES = buildQuadrantSamples(4);
 
-const QUADRANT_SAMPLES: Record<ToothQuadrant, BezierSample[]> = {
+const QUADRANT_SAMPLES: Record<1 | 2 | 3 | 4, BezierSample[]> = {
   1: Q1_SAMPLES,
   2: Q2_SAMPLES,
   3: Q3_SAMPLES,
   4: Q4_SAMPLES,
 };
 
+const Q5_SAMPLES = buildPrimaryQuadrantSamples(5);
+const Q6_SAMPLES = buildPrimaryQuadrantSamples(6);
+const Q7_SAMPLES = buildPrimaryQuadrantSamples(7);
+const Q8_SAMPLES = buildPrimaryQuadrantSamples(8);
+
+const PRIMARY_QUADRANT_SAMPLES: Record<5 | 6 | 7 | 8, BezierSample[]> = {
+  5: Q5_SAMPLES,
+  6: Q6_SAMPLES,
+  7: Q7_SAMPLES,
+  8: Q8_SAMPLES,
+};
+
 export const MAXILLARY_BONE_PATH = buildArchBonePath(Q1_SAMPLES, Q2_SAMPLES, true);
 export const MANDIBULAR_BONE_PATH = buildArchBonePath(Q4_SAMPLES, Q3_SAMPLES, false);
 
+export const PRIMARY_MAXILLARY_BONE_PATH = buildArchBonePath(Q5_SAMPLES, Q6_SAMPLES, true);
+export const PRIMARY_MANDIBULAR_BONE_PATH = buildArchBonePath(Q8_SAMPLES, Q7_SAMPLES, false);
+
 function buildArchLayout(): Record<string, AtlasToothLayout> {
   const layout: Record<string, AtlasToothLayout> = {};
-  const quadrants: ToothQuadrant[] = [1, 2, 3, 4];
+  const quadrants: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
 
   for (const q of quadrants) {
     const qTeeth = PERMANENT_TEETH.filter((t) => t.quadrant === q).sort(
@@ -385,7 +466,54 @@ function buildArchLayout(): Record<string, AtlasToothLayout> {
   return layout;
 }
 
+function buildPrimaryArchLayout(): Record<string, AtlasToothLayout> {
+  const layout: Record<string, AtlasToothLayout> = {};
+  const quadrants: Array<5 | 6 | 7 | 8> = [5, 6, 7, 8];
+
+  for (const q of quadrants) {
+    const qTeeth = PRIMARY_TEETH.filter((t) => t.quadrant === q).sort(
+      (a, b) => a.position - b.position,
+    );
+    const samples = PRIMARY_QUADRANT_SAMPLES[q];
+    let cursorS = 6.0;
+
+    for (const tooth of qTeeth) {
+      const { w, d } = getToothBoxSize(tooth);
+      const centerS = cursorS + w * 0.5;
+      cursorS += w + 4.2;
+
+      const sample = sampleAtArcLength(samples, centerS);
+      const angleDeg = (Math.atan2(sample.normal.x, -sample.normal.y) * 180) / Math.PI;
+      const labelDist = d * 0.5 + 14.0;
+
+      const { crownPath, detailPath, pulpPath } = buildLocalCrownPaths(
+        tooth.toothClass,
+        w,
+        d,
+        tooth.rootCount,
+      );
+
+      layout[tooth.fdi] = {
+        fdi: tooth.fdi,
+        x: Number(sample.pt.x.toFixed(2)),
+        y: Number(sample.pt.y.toFixed(2)),
+        angleDeg: Number(angleDeg.toFixed(2)),
+        width: w,
+        depth: d,
+        lx: Number((sample.pt.x + sample.normal.x * labelDist).toFixed(2)),
+        ly: Number((sample.pt.y + sample.normal.y * labelDist).toFixed(2)),
+        crownPath,
+        detailPath,
+        pulpPath,
+      };
+    }
+  }
+
+  return layout;
+}
+
 export const ATLAS_ARCH_LAYOUT: Record<string, AtlasToothLayout> = buildArchLayout();
+export const ATLAS_PRIMARY_ARCH_LAYOUT: Record<string, AtlasToothLayout> = buildPrimaryArchLayout();
 
 export interface ToothMorphologySvgData {
   viewBox: string;
@@ -557,5 +685,305 @@ export function buildToothMorphologySvg(tooth: ToothRecord): ToothMorphologySvgD
     dentinPath,
     pulpPath,
     bonePath,
+  };
+}
+
+export interface OcclusalMorphologySvgData {
+  viewBox: string;
+  crownOutlinePath: string;
+  groovePath: string;
+  ridgePaths: string[];
+  cuspPoints: Array<{ x: number; y: number; code: string }>;
+  fossaPoints: Array<{ x: number; y: number }>;
+}
+
+function extractCuspCode(label: string, fallback: string): string {
+  const match = /\(([^)]+)\)/.exec(label);
+  return match?.[1]?.trim() || fallback;
+}
+
+/**
+ * Generates an enlarged occlusal/incisal surface diagram (140×120 viewBox)
+ * showing crown table outline, developmental grooves, marginal/oblique ridges,
+ * cusp tips, and anatomical fossae for any permanent or primary tooth.
+ */
+export function buildOcclusalMorphologySvg(tooth: ToothRecord): OcclusalMorphologySvgData {
+  const cx = 70;
+  const codes = tooth.cuspNames.en.map((n, idx) => extractCuspCode(n, `C${idx + 1}`));
+
+  if (tooth.toothClass === 'incisor') {
+    const crownOutlinePath = [
+      'M 26 36',
+      'Q 70 20 114 36',
+      'C 118 62 104 94 70 100',
+      'C 36 94 22 62 26 36 Z',
+    ].join(' ');
+
+    const groovePath = [
+      'M 34 40 Q 70 33 106 40',
+      'M 48 64 Q 70 76 92 64',
+    ].join(' ');
+
+    const ridgePaths = [
+      'M 32 34 Q 70 27 108 34', // Incisal ridge
+      'M 34 40 C 34 62 46 82 62 88', // Mesial marginal ridge
+      'M 106 40 C 106 62 94 82 78 88', // Distal marginal ridge
+      'M 50 86 Q 70 96 90 86', // Cingulum
+    ];
+
+    return {
+      viewBox: '0 0 140 120',
+      crownOutlinePath,
+      groovePath,
+      ridgePaths,
+      cuspPoints: [],
+      fossaPoints: [{ x: cx, y: 63 }],
+    };
+  }
+
+  if (tooth.toothClass === 'canine') {
+    const crownOutlinePath = [
+      'M 70 18',
+      'C 96 24 114 48 108 72',
+      'C 102 94 86 102 70 102',
+      'C 54 102 38 94 32 72',
+      'C 26 48 44 24 70 18 Z',
+    ].join(' ');
+
+    const groovePath = [
+      'M 46 56 Q 70 46 94 56',
+      'M 70 32 L 70 86',
+    ].join(' ');
+
+    const ridgePaths = [
+      'M 70 26 L 70 90', // Labial-lingual ridge
+      'M 38 48 C 38 72 48 88 64 94', // Mesial marginal ridge
+      'M 102 48 C 102 72 92 88 76 94', // Distal marginal ridge
+    ];
+
+    return {
+      viewBox: '0 0 140 120',
+      crownOutlinePath,
+      groovePath,
+      ridgePaths,
+      cuspPoints: [{ x: cx, y: 36, code: codes[0] ?? 'C' }],
+      fossaPoints: [
+        { x: 54, y: 68 },
+        { x: 86, y: 68 },
+      ],
+    };
+  }
+
+  if (tooth.toothClass === 'premolar') {
+    const crownOutlinePath = [
+      'M 70 18',
+      'C 100 18 116 38 114 60',
+      'C 116 82 100 102 70 102',
+      'C 40 102 24 82 26 60',
+      'C 24 38 40 18 70 18 Z',
+    ].join(' ');
+
+    const isThreeCusp = tooth.cuspCount === 3;
+    const groovePath = isThreeCusp
+      ? [
+          'M 42 56 Q 70 54 98 56',
+          'M 70 55 L 70 88',
+          'M 42 56 L 34 46',
+          'M 42 56 L 34 68',
+          'M 98 56 L 106 46',
+          'M 98 56 L 106 68',
+        ].join(' ')
+      : [
+          'M 44 60 L 96 60',
+          'M 44 60 L 34 48',
+          'M 44 60 L 34 72',
+          'M 96 60 L 106 48',
+          'M 96 60 L 106 72',
+        ].join(' ');
+
+    const ridgePaths = [
+      'M 34 42 C 30 54 30 66 34 78', // Mesial marginal ridge
+      'M 106 42 C 110 54 110 66 106 78', // Distal marginal ridge
+      'M 70 32 L 70 56', // Buccal triangular ridge
+    ];
+
+    const cuspPoints = isThreeCusp
+      ? [
+          { x: 70, y: 31, code: codes[0] ?? 'B' },
+          { x: 48, y: 84, code: codes[1] ?? 'ML' },
+          { x: 92, y: 84, code: codes[2] ?? 'DL' },
+        ]
+      : [
+          { x: 70, y: 32, code: codes[0] ?? 'B' },
+          { x: 70, y: 88, code: codes[1] ?? (tooth.arch === 'maxillary' ? 'P' : 'L') },
+        ];
+
+    return {
+      viewBox: '0 0 140 120',
+      crownOutlinePath,
+      groovePath,
+      ridgePaths,
+      cuspPoints,
+      fossaPoints: [
+        { x: 44, y: 60 },
+        { x: 96, y: 60 },
+      ],
+    };
+  }
+
+  // Molar (3, 4, or 5 cusps)
+  const isMax = tooth.arch === 'maxillary';
+  const crownOutlinePath = [
+    'M 38 20',
+    'Q 70 25 102 20',
+    'C 118 23 122 44 118 60',
+    'C 122 76 118 97 102 100',
+    'Q 70 95 38 100',
+    'C 22 97 18 76 22 60',
+    'C 18 44 22 23 38 20 Z',
+  ].join(' ');
+
+  if (tooth.cuspCount === 3) {
+    // 3-cusp molar (e.g. 18/28/54/64)
+    const groovePath = [
+      'M 38 58 L 96 58',
+      'M 68 26 L 68 58',
+      'M 38 58 L 30 46',
+      'M 38 58 L 30 70',
+      'M 96 58 L 106 48',
+    ].join(' ');
+
+    const ridgePaths = [
+      'M 28 36 C 24 50 24 70 28 84',
+      'M 112 36 C 116 50 116 70 112 84',
+      'M 70 86 L 94 34', // Oblique ridge
+    ];
+
+    return {
+      viewBox: '0 0 140 120',
+      crownOutlinePath,
+      groovePath,
+      ridgePaths,
+      cuspPoints: [
+        { x: 44, y: 34, code: codes[0] ?? 'MB' },
+        { x: 96, y: 34, code: codes[1] ?? 'DB' },
+        { x: 70, y: 88, code: codes[2] ?? 'P' },
+      ],
+      fossaPoints:
+        tooth.fossaCount >= 3
+          ? [
+              { x: 64, y: 58 },
+              { x: 38, y: 58 },
+              { x: 96, y: 58 },
+            ]
+          : [
+              { x: 64, y: 58 },
+              { x: 38, y: 58 },
+            ],
+    };
+  }
+
+  if (tooth.cuspCount >= 5) {
+    // 5-cusp mandibular molar (36, 46, 75, 85)
+    const groovePath = [
+      'M 36 60 L 102 60',
+      'M 58 26 L 58 60',
+      'M 86 26 L 86 60',
+      'M 70 60 L 70 94',
+      'M 36 60 L 28 48',
+      'M 36 60 L 28 72',
+      'M 102 60 L 110 48',
+      'M 102 60 L 110 72',
+    ].join(' ');
+
+    const ridgePaths = [
+      'M 28 34 C 24 50 24 70 28 86',
+      'M 112 34 C 116 50 116 70 112 86',
+      'M 42 36 L 66 56',
+      'M 44 84 L 66 64',
+    ];
+
+    return {
+      viewBox: '0 0 140 120',
+      crownOutlinePath,
+      groovePath,
+      ridgePaths,
+      cuspPoints: [
+        { x: 40, y: 33, code: codes[0] ?? 'MB' },
+        { x: 74, y: 33, code: codes[1] ?? 'DB' },
+        { x: 104, y: 42, code: codes[2] ?? 'D' },
+        { x: 44, y: 87, code: codes[3] ?? 'ML' },
+        { x: 94, y: 87, code: codes[4] ?? 'DL' },
+      ],
+      fossaPoints: [
+        { x: 68, y: 60 },
+        { x: 36, y: 60 },
+        { x: 102, y: 60 },
+      ],
+    };
+  }
+
+  // 4-cusp molar (maxillary 16/17/26/27/55/65 or mandibular 37/47/38/48/74/84)
+  const groovePath = isMax
+    ? [
+        'M 36 58 L 76 58',
+        'M 64 26 L 64 58',
+        'M 80 62 L 80 94',
+        'M 78 58 L 104 68',
+        'M 36 58 L 28 46',
+        'M 36 58 L 28 70',
+      ].join(' ')
+    : [
+        'M 36 60 L 104 60',
+        'M 70 26 L 70 94',
+        'M 36 60 L 28 48',
+        'M 36 60 L 28 72',
+        'M 104 60 L 112 48',
+        'M 104 60 L 112 72',
+      ].join(' ');
+
+  const ridgePaths = isMax
+    ? [
+        'M 28 34 C 24 50 24 70 28 86',
+        'M 112 34 C 116 50 116 70 112 86',
+        'M 46 84 L 94 36', // Oblique ridge (MP-DB)
+      ]
+    : [
+        'M 28 34 C 24 50 24 70 28 86',
+        'M 112 34 C 116 50 116 70 112 86',
+        'M 44 36 L 44 84', // Transverse ridge
+      ];
+
+  const fossaPoints =
+    tooth.fossaCount >= 4
+      ? [
+          { x: 64, y: 58 },
+          { x: 36, y: 58 },
+          { x: 102, y: 66 },
+          { x: 82, y: 74 },
+        ]
+      : tooth.fossaCount === 3
+        ? [
+            { x: 70, y: 60 },
+            { x: 36, y: 60 },
+            { x: 104, y: 60 },
+          ]
+        : [
+            { x: 40, y: 60 },
+            { x: 100, y: 60 },
+          ];
+
+  return {
+    viewBox: '0 0 140 120',
+    crownOutlinePath,
+    groovePath,
+    ridgePaths,
+    cuspPoints: [
+      { x: 44, y: 34, code: codes[0] ?? 'MB' },
+      { x: 96, y: 34, code: codes[1] ?? 'DB' },
+      { x: 44, y: 86, code: codes[2] ?? (isMax ? 'MP' : 'ML') },
+      { x: 96, y: 86, code: codes[3] ?? (isMax ? 'DP' : 'DL') },
+    ],
+    fossaPoints,
   };
 }

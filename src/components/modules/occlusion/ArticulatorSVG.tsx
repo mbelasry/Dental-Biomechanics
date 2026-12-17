@@ -11,6 +11,8 @@ interface ArticulatorSVGProps {
   svgRef: RefObject<SVGSVGElement | null>;
   input: OcclusionInput;
   output: OcclusionOutput;
+  pinnedInput?: OcclusionInput | null;
+  pinnedOutput?: OcclusionOutput | null;
   isDragging: boolean;
   onArchPointerDown: (e: PointerEvent<SVGGElement>) => void;
   onArchPointerMove: (e: PointerEvent<SVGGElement>) => void;
@@ -76,6 +78,8 @@ export function ArticulatorSVG({
   svgRef,
   input,
   output,
+  pinnedInput,
+  pinnedOutput,
   isDragging,
   onArchPointerDown,
   onArchPointerMove,
@@ -83,6 +87,10 @@ export function ArticulatorSVG({
 }: ArticulatorSVGProps) {
   const { t, term } = useT();
   const geo = buildArticulatorGeometry(input, output);
+  const pinnedGeo =
+    pinnedInput && pinnedOutput
+      ? buildArticulatorGeometry(pinnedInput, pinnedOutput)
+      : null;
 
   const igRad = (input.incisalGuidanceDeg * Math.PI) / 180;
   const tableHalf = 16;
@@ -129,6 +137,53 @@ export function ArticulatorSVG({
           <circle cx="7" cy="6" r="0.6" fill="rgba(190,181,164,0.12)" />
         </pattern>
       </defs>
+
+      {/* === Reference A Ghost Overlay (F2 Pinned Comparison) === */}
+      {pinnedGeo && (
+        <g data-testid="occlusion-pin-ghost" className="pointer-events-none" opacity="0.58">
+          <path
+            d={pinnedGeo.mandibleOutlinePath}
+            fill="rgba(245,158,11,0.05)"
+            stroke="var(--accent-amber-bright)"
+            strokeWidth="1.15"
+            strokeDasharray="4 3"
+          />
+          <path
+            d={pinnedGeo.lowerIncisorCrownPath}
+            fill="rgba(245,158,11,0.06)"
+            stroke="var(--accent-amber-bright)"
+            strokeWidth="1"
+            strokeDasharray="3 2.5"
+          />
+          {pinnedGeo.lowerPosteriorPaths.map((d, idx) => (
+            <path
+              key={`pin-lo-${idx}`}
+              d={d}
+              fill="rgba(245,158,11,0.05)"
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="0.95"
+              strokeDasharray="3 2.5"
+            />
+          ))}
+          <circle
+            cx={pinnedGeo.condyleLive.x}
+            cy={pinnedGeo.condyleLive.y}
+            r="4.5"
+            fill="none"
+            stroke="var(--accent-amber-bright)"
+            strokeWidth="1.25"
+            strokeDasharray="2 2"
+          />
+          <circle
+            cx={pinnedGeo.incisorLive.x}
+            cy={pinnedGeo.incisorLive.y}
+            r="2.5"
+            fill="none"
+            stroke="var(--accent-amber-bright)"
+            strokeWidth="1.1"
+          />
+        </g>
+      )}
 
       {/* === Bone Layer: Maxillary & Mandibular Alveolar/Basal Bone === */}
       <g data-layer="bone" className="pointer-events-none">

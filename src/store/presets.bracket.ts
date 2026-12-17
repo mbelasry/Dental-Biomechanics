@@ -89,4 +89,53 @@ export const BRACKET_PRESETS: ClinicalPreset<BracketInput>[] = [
       perioState: 'healthy',
     },
   },
+  {
+    id: 'tad_bodily_intrusion',
+    module: 'bracket',
+    label: {
+      en: {
+        academic: 'TAD Bodily Intrusion',
+        patient: 'Mini-Screw Parallel Intrusion',
+      },
+      fr: {
+        academic: 'Ingression-translation sur minivis',
+        patient: 'Recul parallèle sur minivis',
+      },
+    },
+    input: {
+      forceCN: 120,
+      angleDeg: 0,
+      powerArmMm: 8,
+      counterMomentCNmm: 0,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'tad',
+      tadXMm: 6.4,
+      tadYMm: 9.8,
+    },
+  },
+  {
+    id: 'aligner_with_attachment',
+    module: 'bracket',
+    label: {
+      en: {
+        academic: 'Aligner + Attachment',
+        patient: 'Clear Aligner + Grip',
+      },
+      fr: {
+        academic: 'Aligneur + taquet',
+        patient: 'Gouttière + taquet',
+      },
+    },
+    input: {
+      forceCN: 90,
+      angleDeg: 0,
+      powerArmMm: 0,
+      counterMomentCNmm: 1100,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'aligner',
+      attachmentEnabled: true,
+    },
+  },
 ];

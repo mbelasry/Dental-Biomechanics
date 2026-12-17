@@ -9,6 +9,32 @@ export const occlusionEn = {
     academic: 'Sagittal Articulator',
     patient: 'Bite Guidance View',
   } satisfies DualTerm,
+  badgeFrontal: {
+    academic: 'Frontal Lateral Excursion',
+    patient: 'Side-to-Side Bite View',
+  } satisfies DualTerm,
+  planeSwitch: {
+    label: {
+      academic: 'Anatomical Plane',
+      patient: 'Jaw Movement View',
+    } satisfies DualTerm,
+    sagittal: {
+      academic: 'Sagittal (Protrusive)',
+      patient: 'Forward Slide',
+    } satisfies DualTerm,
+    frontal: {
+      academic: 'Frontal (Lateral)',
+      patient: 'Side-to-Side',
+    } satisfies DualTerm,
+    sagittalShort: {
+      academic: 'Sagittal',
+      patient: 'Forward',
+    } satisfies DualTerm,
+    frontalShort: {
+      academic: 'Frontal',
+      patient: 'Lateral',
+    } satisfies DualTerm,
+  },
   controls: {
     protrusionPct: {
       academic: 'Protrusive Excursion',
@@ -33,6 +59,18 @@ export const occlusionEn = {
     curveOfSpee: {
       academic: 'Curve of Spee',
       patient: 'Arch Curve Depth',
+    } satisfies DualTerm,
+    lateralExcursion: {
+      academic: 'Lateral Excursion',
+      patient: 'Sideways Bite Slide',
+    } satisfies DualTerm,
+    canineGuidanceSlope: {
+      academic: 'Canine Guidance Slope',
+      patient: 'Eye Tooth Slope',
+    } satisfies DualTerm,
+    bennettAngle: {
+      academic: 'Bennett Angle',
+      patient: 'Joint Side-Shift Angle',
     } satisfies DualTerm,
     scheme: {
       academic: 'Occlusal Scheme',
@@ -67,6 +105,22 @@ export const occlusionEn = {
     interferenceLift: {
       academic: 'Fulcrum Lift',
       patient: 'Collision Lift',
+    } satisfies DualTerm,
+    workingClearance: {
+      academic: 'Working Molar Gap',
+      patient: 'Chewing-Side Gap',
+    } satisfies DualTerm,
+    balancingClearance: {
+      academic: 'Balancing Molar Gap',
+      patient: 'Opposite-Side Gap',
+    } satisfies DualTerm,
+    workingPattern: {
+      academic: 'Contact Pattern',
+      patient: 'Guiding Contact',
+    } satisfies DualTerm,
+    balancingDepth: {
+      academic: 'Balancing Collision',
+      patient: 'Opposite-Side Clash',
     } satisfies DualTerm,
   },
   statusLabels: {
@@ -109,6 +163,24 @@ export const occlusionEn = {
     clearNoLift: {
       academic: 'Clear',
       patient: 'Clear',
+    } satisfies DualTerm,
+  },
+  lateralPatterns: {
+    rest: {
+      academic: 'ICP Rest',
+      patient: 'Centered Rest',
+    } satisfies DualTerm,
+    canine_guidance: {
+      academic: 'Canine Guidance',
+      patient: 'Eye Tooth Guide',
+    } satisfies DualTerm,
+    group_function: {
+      academic: 'Group Function',
+      patient: 'Shared Side',
+    } satisfies DualTerm,
+    balancing_interference: {
+      academic: 'Balancing Clash',
+      patient: 'Opposite Clash',
     } satisfies DualTerm,
   },
   stageLabels: {
@@ -164,6 +236,100 @@ export const occlusionEn = {
       academic: 'Pause protrusive sweep',
       patient: 'Pause bite slide',
     } satisfies DualTerm,
+    playLateralSweep: {
+      academic: 'Play lateral excursion',
+      patient: 'Play side-to-side slide',
+    } satisfies DualTerm,
+    pauseLateralSweep: {
+      academic: 'Pause lateral excursion',
+      patient: 'Pause side-to-side slide',
+    } satisfies DualTerm,
+    workingSideTag: {
+      academic: 'Working (R)',
+      patient: 'Chewing Side',
+    } satisfies DualTerm,
+    balancingSideTag: {
+      academic: 'Balancing (L)',
+      patient: 'Opposite Side',
+    } satisfies DualTerm,
+    workingCondyle: {
+      academic: 'Laterotrusive Condyle',
+      patient: 'Chewing-Side Joint',
+    } satisfies DualTerm,
+    canineGuidanceLeader: {
+      academic: 'Canine Guidance (13/43)',
+      patient: 'Eye Tooth Ramp',
+    } satisfies DualTerm,
+    workingClearanceLeader: {
+      academic: 'Working Molar (16/46)',
+      patient: 'Chewing-Side Molar',
+    } satisfies DualTerm,
+    mandibularShiftLeader: {
+      academic: 'Lateral Shift (Drag ↔)',
+      patient: 'Lower Jaw (Drag ↔)',
+    } satisfies DualTerm,
+    balancingCondyle: {
+      academic: 'Mediotrusive Condyle',
+      patient: 'Opposite-Side Joint',
+    } satisfies DualTerm,
+    bennettAngleLeader: {
+      academic: 'Bennett Angle (β)',
+      patient: 'Joint Side Angle',
+    } satisfies DualTerm,
+    balancingClearanceLeader: {
+      academic: 'Balancing Molar (26/36)',
+      patient: 'Opposite-Side Molar',
+    } satisfies DualTerm,
+    balancingInterferenceBadge: {
+      academic: 'Balancing Interference',
+      patient: 'Opposite-Side Clash',
+    } satisfies DualTerm,
+    workingInterferenceBadge: {
+      academic: 'Working Interference',
+      patient: 'Chewing-Side Clash',
+    } satisfies DualTerm,
+    pinDeltaGap: {
+      academic: 'Δ Gap',
+      patient: 'Δ Space',
+    } satisfies DualTerm,
+    pinDeltaQuint: {
+      academic: 'Δ Quint',
+      patient: 'Δ Balance',
+    } satisfies DualTerm,
+    pinDeltaBal: {
+      academic: 'Δ Bal.',
+      patient: 'Δ Opp.',
+    } satisfies DualTerm,
+    pinDeltaExc: {
+      academic: 'Δ Exc.',
+      patient: 'Δ Slide',
+    } satisfies DualTerm,
+    bookmarksFrontal: {
+      full: 'Full Frontal',
+      working: 'Working Canine',
+      balancing: 'Balancing Molar',
+    },
+  },
+  patientSummary: {
+    sagittalOptimal:
+      'As your lower jaw slides forward, your front teeth and jaw joint smoothly separate the back molars so they do not grind. Drag the amber chin handle or slider to test how the protective gap opens.',
+    sagittalInterference:
+      'The back molars touch too early before the front teeth can guide them apart, acting like a seesaw on your bite. Increasing the front slope or flattening steep molar peaks restores a safe gap.',
+    sagittalBalanced:
+      'Your front and back teeth glide together evenly during forward motion. This shared contact helps keep full dentures seated and stable while chewing.',
+    frontalOptimal:
+      'When you chew to the right, your eye tooth gently lifts the opposite-side molars apart so they stay protected. Drag the chin handle sideways to watch both jaw joints and back teeth work together.',
+    frontalInterference:
+      'The opposite-side back molars collide during sideways chewing, lifting the eye tooth out of contact and straining the jaw joint. A steeper eye-tooth guide or gentler molar angle clears the clash.',
+    frontalBalanced:
+      'Both sides glide smoothly together without harsh collisions. Keep side-to-side forces gentle and evenly distributed across your teeth.',
+  },
+  formulas: {
+    hanauDelta: 'Hanau Quint Balance (Δ)',
+    posteriorClearance: 'Posterior Clearance',
+    effectiveBalSlope: 'Effective Balancing Slope (θ_bal)',
+    balancingClearance: 'Balancing Molar Clearance',
+    workingClearance: 'Working Molar Clearance',
   },
   pearls: {
     quintSummary: {
@@ -201,6 +367,30 @@ export const occlusionEn = {
         'Bilateral Balanced goal: maintain near-zero clearance (|gap| <= 0.35 mm) to prevent complete denture tipping.',
       patient:
         'Evenly Balanced goal: keep back and front teeth gliding together (within 0.35 mm) so full dentures stay seated.',
+    } satisfies DualTerm,
+    lateralSummary: {
+      academic:
+        'During right lateral excursion, the mediotrusive (left) condyle translates downward, forward, and medially along the Bennett angle (β), increasing effective balancing cusp inclination (θ_bal = CH + 0.45·β).',
+      patient:
+        'When your jaw moves sideways to chew, the opposite-side joint slides inward and downward. A wider inward joint angle makes opposite-side molar peaks sweep closer together.',
+    } satisfies DualTerm,
+    lateralHealthy: {
+      academic:
+        'Working canine guidance and mediotrusive condylar drop outpace θ_bal, discluding non-working molars cleanly without fulcrum leverage.',
+      patient:
+        'Your chewing-side eye tooth and jaw joint slope guide the back teeth cleanly apart, protecting molars from sideways grinding.',
+    } satisfies DualTerm,
+    lateralBalancingInterference: {
+      academic:
+        'Balancing-side interference (26/36): a steep Bennett angle and high cusp inclination create a non-working fulcrum that lifts the working canine out of contact—a classic trigger for myofascial pain and cusp fracture.',
+      patient:
+        'Opposite-side clash: the molars on the non-chewing side hit first and act like a fulcrum, lifting your eye tooth apart and overloading the jaw joint.',
+    } satisfies DualTerm,
+    lateralWorkingInterference: {
+      academic:
+        'Working-side molar cusps exceed the canine ramp slope, shifting load onto working posterior teeth.',
+      patient:
+        'Chewing-side back teeth catch before the eye tooth can lift them clear.',
     } satisfies DualTerm,
   },
 };

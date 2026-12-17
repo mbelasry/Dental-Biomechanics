@@ -9,13 +9,31 @@ export const atlasEn = {
     academic: '32 Permanent Teeth · ISO 3950 / ADA / Palmer',
     patient: 'Upper & Lower Arches · Click Any Tooth',
   } satisfies DualTerm,
+  primaryBadge: {
+    academic: '20 Primary Teeth · ISO 3950 / ADA / Palmer',
+    patient: '20 Baby Teeth · Click Any Tooth',
+  } satisfies DualTerm,
+  dentitionLabel: {
+    academic: 'Dentition',
+    patient: 'Tooth Set',
+  } satisfies DualTerm,
+  dentitionOptions: {
+    permanent: {
+      academic: 'Permanent (32)',
+      patient: 'Adult (32)',
+    } satisfies DualTerm,
+    primary: {
+      academic: 'Primary (20)',
+      patient: 'Baby (20)',
+    } satisfies DualTerm,
+  },
   nomenclatureLabel: {
     academic: 'Numbering System',
     patient: 'Tooth Numbering',
   } satisfies DualTerm,
   searchPlaceholder: {
-    academic: 'Jump to tooth (e.g. 16, #19, canine, molar)…',
-    patient: 'Find a tooth (e.g. 16, #19, canine, wisdom)…',
+    academic: 'Jump to tooth (e.g. 16, #19, 55, A, canine)…',
+    patient: 'Find a tooth (e.g. 16, #19, A, baby, canine)…',
   } satisfies DualTerm,
   noSearchResults: 'No matching tooth',
   systems: {
@@ -46,6 +64,12 @@ export const atlasEn = {
     q2: 'Q2 · Upper Left',
     q3: 'Q3 · Lower Left',
     q4: 'Q4 · Lower Right',
+  },
+  primaryQuadrants: {
+    q5: 'Q5 · Upper Right',
+    q6: 'Q6 · Upper Left',
+    q7: 'Q7 · Lower Left',
+    q8: 'Q8 · Lower Right',
   },
   inspector: {
     selectedTooth: {
@@ -114,6 +138,40 @@ export const atlasEn = {
       academic: 'Root & Canal Morphology',
       patient: 'Root Shape Below Gum',
     } satisfies DualTerm,
+    occlusalAnatomyTitle: {
+      academic: 'Occlusal Cusp & Fossa Map',
+      patient: 'Chewing Surface & Bumps',
+    } satisfies DualTerm,
+    cusps: {
+      academic: 'Cusps',
+      patient: 'Bumps',
+    } satisfies DualTerm,
+    fossae: {
+      academic: 'Fossae',
+      patient: 'Pits',
+    } satisfies DualTerm,
+    ridgesLabel: {
+      academic: 'Ridges & Landmarks',
+      patient: 'Surface Ridges',
+    } satisfies DualTerm,
+    noCuspsLabel: {
+      academic: 'Incisal edge (0 cusps)',
+      patient: 'Flat cutting edge',
+    } satisfies DualTerm,
+    primaryBracketNote: {
+      academic: 'Simulates representative permanent homologue',
+      patient: 'Tests forces on matching adult tooth',
+    } satisfies DualTerm,
+    dentitionTag: {
+      permanent: {
+        academic: 'Permanent',
+        patient: 'Adult',
+      } satisfies DualTerm,
+      primary: {
+        academic: 'Primary',
+        patient: 'Baby',
+      } satisfies DualTerm,
+    },
   },
   bookmarks: {
     fullArch: 'Full Arch',

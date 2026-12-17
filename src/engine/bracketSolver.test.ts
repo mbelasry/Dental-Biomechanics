@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BRACKET_APPLIANCE_DEFAULTS,
   BRACKET_DEFAULTS,
   BRACKET_TOOTH_SPECS,
   clampBracketInput,
@@ -325,5 +326,215 @@ describe('bracketSolver', () => {
     expect(solveBracket(extremeInput, '22')).toEqual(solveBracket(extremeInput, '12'));
     expect(solveBracket(extremeInput, '23')).toEqual(solveBracket(extremeInput, '13'));
     expect(solveBracket(extremeInput, '24')).toEqual(solveBracket(extremeInput, '14'));
+  });
+
+  it('F6-1: preserves 100% backward compatibility for bracket mode and 6-key clampBracketInput', () => {
+    const v2Clamped = clampBracketInput({
+      forceCN: 135,
+      angleDeg: -15,
+      powerArmMm: 6.5,
+      counterMomentCNmm: 420,
+      boneHeightPct: 60,
+      perioState: 'perio',
+    });
+    expect(Object.keys(v2Clamped)).toEqual([
+      'forceCN',
+      'angleDeg',
+      'powerArmMm',
+      'counterMomentCNmm',
+      'boneHeightPct',
+      'perioState',
+    ]);
+
+    const omittedOut = solveBracket({
+      ...BRACKET_DEFAULTS,
+      forceCN: 120,
+      angleDeg: -18,
+      powerArmMm: 4,
+      counterMomentCNmm: 350,
+      boneHeightPct: 75,
+      perioState: 'perio',
+    });
+    const explicitBracketOut = solveBracket({
+      ...BRACKET_DEFAULTS,
+      forceCN: 120,
+      angleDeg: -18,
+      powerArmMm: 4,
+      counterMomentCNmm: 350,
+      boneHeightPct: 75,
+      perioState: 'perio',
+      applianceMode: 'bracket',
+    });
+    expect(explicitBracketOut).toEqual(omittedOut);
+    expect(explicitBracketOut.applianceMode).toBe('bracket');
+    expect(explicitBracketOut.coupleEfficiency).toBe(1.0);
+    expect(explicitBracketOut.tadDistanceMm).toBeNull();
+    expect(explicitBracketOut.effectiveAngleDeg).toBe(-18);
+    expect(explicitBracketOut.effectiveForceCN).toBe(120);
+  });
+
+  it('F6-2: TAD cortical anchor computes line-of-action, intrusion fyApicalCN > 0, and vanishes moment through C_res', () => {
+    const spec = BRACKET_TOOTH_SPECS['11'];
+    expect(spec.bracketXMm).toBe(-3.8);
+    expect(BRACKET_TOOTH_SPECS['12'].bracketXMm).toBe(-3.25);
+    expect(BRACKET_TOOTH_SPECS['13'].bracketXMm).toBe(-4.15);
+    expect(BRACKET_TOOTH_SPECS['14'].bracketXMm).toBe(-4.25);
+    expect(BRACKET_TOOTH_SPECS['16'].bracketXMm).toBe(-5.1);
+
+    // Preset tad_bodily_intrusion: forceCN=120, powerArmMm=8, M_c=0, tad=(6.4, 9.8)
+    const tadPresetOut = solveBracket({
+      forceCN: 120,
+      angleDeg: 0,
+      powerArmMm: 8,
+      counterMomentCNmm: 0,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'tad',
+      tadXMm: 6.4,
+      tadYMm: 9.8,
+    });
+
+    const expectedDx = 6.4 - -3.8;
+    const expectedDy = 9.8 - (-4.5 + 8);
+    const expectedDist = Math.hypot(expectedDx, expectedDy);
+
+    expect(tadPresetOut.applianceMode).toBe('tad');
+    expect(tadPresetOut.coupleEfficiency).toBe(1.0);
+    expect(tadPresetOut.effectiveForceCN).toBe(120);
+    expect(tadPresetOut.tadDistanceMm).toBeCloseTo(expectedDist, 6);
+    expect(tadPresetOut.fxCN).toBeCloseTo(120 * (expectedDx / expectedDist), 6);
+    expect(tadPresetOut.fyApicalCN).toBeGreaterThan(0);
+    expect(tadPresetOut.fyApicalCN).toBeCloseTo(120 * (expectedDy / expectedDist), 6);
+    expect(tadPresetOut.effectiveAngleDeg).toBeLessThan(0);
+    expect(tadPresetOut.effectiveAngleDeg).toBeCloseTo(
+      (-Math.atan2(expectedDy, expectedDx) * 180) / Math.PI,
+      6,
+    );
+    expect(tadPresetOut.movementType).toBe('bodily_translation');
+    expect(tadPresetOut.cRotYMm).toBeNull();
+
+    // Exact collinear line of action through C_res = (0, cResYMm) yields netMomentCNmm === 0
+    for (const fdi of ['11', '12', '13', '14', '16'] as const) {
+      const s = BRACKET_TOOTH_SPECS[fdi];
+      const powerArmMm = 9;
+      const hookXMm = s.bracketXMm;
+      const hookYMm = s.bracketYMm + powerArmMm;
+      const cResYMm = s.healthyCResYMm;
+      const tadXMm = 6.4;
+      const tadYMm = hookYMm + ((tadXMm - hookXMm) * (cResYMm - hookYMm)) / (0 - hookXMm);
+
+      const exactOut = solveBracket(
+        {
+          forceCN: 110,
+          angleDeg: 0,
+          powerArmMm,
+          counterMomentCNmm: 0,
+          boneHeightPct: 100,
+          perioState: 'healthy',
+          applianceMode: 'tad',
+          tadXMm,
+          tadYMm,
+        },
+        fdi,
+      );
+
+      expect(exactOut.netMomentCNmm).toBeCloseTo(0, 6);
+      expect(exactOut.movementType).toBe('bodily_translation');
+      expect(exactOut.cRotYMm).toBeNull();
+    }
+  });
+
+  it('F6-3: clamps TAD coordinates to [3.5, 9.5] x [1.5, 13.0] and handles invalid V3 fields safely', () => {
+    const clamped = clampBracketInput({
+      ...BRACKET_DEFAULTS,
+      applianceMode: 'tad',
+      tadXMm: 20,
+      tadYMm: -5,
+      attachmentEnabled: false,
+    });
+    expect(clamped.applianceMode).toBe('tad');
+    expect(clamped.tadXMm).toBe(9.5);
+    expect(clamped.tadYMm).toBe(1.5);
+    expect(clamped.attachmentEnabled).toBe(false);
+
+    const clampedLowAndInvalid = clampBracketInput({
+      ...BRACKET_DEFAULTS,
+      applianceMode: 'invalid_mode' as unknown as BracketInput['applianceMode'],
+      tadXMm: Number.NaN,
+      tadYMm: 99,
+      attachmentEnabled: 'yes' as unknown as boolean,
+    });
+    expect(clampedLowAndInvalid.applianceMode).toBe(BRACKET_APPLIANCE_DEFAULTS.applianceMode);
+    expect(clampedLowAndInvalid.tadXMm).toBe(BRACKET_APPLIANCE_DEFAULTS.tadXMm);
+    expect(clampedLowAndInvalid.tadYMm).toBe(13.0);
+    expect(clampedLowAndInvalid.attachmentEnabled).toBe(true);
+
+    const clampedMinX = clampBracketInput({
+      ...BRACKET_DEFAULTS,
+      tadXMm: 0.1,
+      tadYMm: Number.POSITIVE_INFINITY,
+    });
+    expect(clampedMinX.tadXMm).toBe(3.5);
+    expect(clampedMinX.tadYMm).toBe(BRACKET_APPLIANCE_DEFAULTS.tadYMm);
+
+    const tadOut = solveBracket({
+      ...BRACKET_DEFAULTS,
+      applianceMode: 'tad',
+      tadXMm: 1.0,
+      tadYMm: 25.0,
+    });
+    expect(Number.isFinite(tadOut.fxCN)).toBe(true);
+    expect(Number.isFinite(tadOut.fyApicalCN)).toBe(true);
+    expect(Number.isFinite(tadOut.netMomentCNmm)).toBe(true);
+    expect(tadOut.tadDistanceMm).not.toBeNull();
+    expect(Number.isFinite(tadOut.tadDistanceMm!)).toBe(true);
+  });
+
+  it('F6-4: Aligner couple efficiency is 0.85 with attachment and drops to 0.55 without attachment', () => {
+    const withAtt = solveBracket({
+      forceCN: 90,
+      angleDeg: 0,
+      powerArmMm: 0,
+      counterMomentCNmm: 1100,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'aligner',
+      attachmentEnabled: true,
+    });
+    expect(withAtt.applianceMode).toBe('aligner');
+    expect(withAtt.coupleEfficiency).toBe(0.85);
+    expect(withAtt.tadDistanceMm).toBeNull();
+    expect(withAtt.effectiveMFRatioMm).toBeCloseTo((1100 * 0.85) / 90, 5);
+    expect(withAtt.movementType).toBe('bodily_translation');
+    expect(withAtt.cRotYMm).toBeNull();
+
+    const withoutAtt = solveBracket({
+      forceCN: 90,
+      angleDeg: 0,
+      powerArmMm: 0,
+      counterMomentCNmm: 1100,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'aligner',
+      attachmentEnabled: false,
+    });
+    expect(withoutAtt.applianceMode).toBe('aligner');
+    expect(withoutAtt.coupleEfficiency).toBe(0.55);
+    expect(withoutAtt.tadDistanceMm).toBeNull();
+    expect(withoutAtt.effectiveMFRatioMm).toBeCloseTo((1100 * 0.55) / 90, 5);
+    expect(withoutAtt.movementType).toBe('controlled_tipping');
+    expect(withoutAtt.cRotYMm).not.toBeNull();
+
+    // Omitting attachmentEnabled in aligner mode defaults to true (0.85)
+    const defaultAtt = solveBracket({
+      forceCN: 90,
+      angleDeg: 0,
+      powerArmMm: 0,
+      counterMomentCNmm: 1100,
+      boneHeightPct: 100,
+      perioState: 'healthy',
+      applianceMode: 'aligner',
+    });
+    expect(defaultAtt).toEqual(withAtt);
   });
 });

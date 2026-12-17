@@ -2,17 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import {
   formatToothBadge,
+  formatToothCode,
   getBracketRepresentativeFdi,
   getToothByFdi,
 } from './anatomy/dentalNomenclature';
 import { solveBracket } from './engine/bracketSolver';
 import { solveJaw } from './engine/jawKinematics';
 import { solveOcclusion } from './engine/occlusionSolver';
+import { solveLateralOcclusion } from './engine/occlusionLateralSolver';
 import { useT } from './i18n';
 import { useSimStore } from './store/useSimStore';
 import { serializeSimUrl } from './utils/urlSync';
 import { exportActiveStagePng, type ExportStagePngOptions } from './utils/exportSvgPng';
 import { Header } from './components/shell/Header';
+import { ShareQrModal } from './components/shell/ShareQrModal';
 import { ShortcutsModal } from './components/shell/ShortcutsModal';
 import { DisclaimerFooter } from './components/shell/DisclaimerFooter';
 import { ChallengeBanner } from './components/pedagogy/ChallengeBanner';
@@ -56,6 +59,7 @@ export function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const toastTimerRef = useRef<number | undefined>(undefined);
   const { t, term } = useT();
 
@@ -174,7 +178,7 @@ export function App() {
           },
           {
             label: 'Universal (ADA)',
-            value: `#${tooth.universal}`,
+            value: formatToothCode(tooth, 'universal'),
           },
           {
             label: 'Palmer',
@@ -183,6 +187,40 @@ export function App() {
           {
             label: 'Crown / Root',
             value: `${tooth.crownLengthMm.toFixed(1)} / ${tooth.rootLengthMm.toFixed(1)} mm`,
+          },
+        ],
+      };
+    } else if (state.occlusionPlane === 'frontal') {
+      const out = solveLateralOcclusion(state.occlusionLateral);
+      const workingStr = `${out.workingMolarClearanceMm >= 0 ? '+' : ''}${out.workingMolarClearanceMm.toFixed(2)} mm`;
+      const balancingStr = `${out.nonWorkingClearanceMm >= 0 ? '+' : ''}${out.nonWorkingClearanceMm.toFixed(2)} mm`;
+      const collisionStr =
+        out.balancingCollisionDepthMm > 0
+          ? `-${out.balancingCollisionDepthMm.toFixed(2)} mm`
+          : '0.00 mm';
+
+      payload = {
+        moduleId: 'occlusion',
+        title: term(t.occlusion.title),
+        badge: term(t.occlusion.badgeFrontal),
+        renderStyle: state.renderStyle,
+        showGrid: state.layers.grid,
+        readouts: [
+          {
+            label: term(t.occlusion.readouts.workingClearance),
+            value: workingStr,
+          },
+          {
+            label: term(t.occlusion.readouts.balancingClearance),
+            value: balancingStr,
+          },
+          {
+            label: term(t.occlusion.readouts.workingPattern),
+            value: term(t.occlusion.lateralPatterns[out.workingContactPattern]),
+          },
+          {
+            label: term(t.occlusion.readouts.balancingDepth),
+            value: collisionStr,
           },
         ],
       };
@@ -317,7 +355,10 @@ export function App() {
         e.preventDefault();
         if (store.activeModule === 'bracket') store.resetBracket();
         else if (store.activeModule === 'jaw') store.resetJaw();
-        else if (store.activeModule === 'occlusion') store.resetOcclusion();
+        else if (store.activeModule === 'occlusion') {
+          store.resetOcclusion();
+          store.resetOcclusionLateral();
+        }
       }
     };
 
@@ -334,6 +375,7 @@ export function App() {
       <Header
         stageRef={stageRef}
         onCopyLink={handleCopyLink}
+        onOpenQr={() => setQrOpen(true)}
         onExportPng={handleExportPng}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
@@ -358,6 +400,7 @@ export function App() {
       <DisclaimerFooter />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ShareQrModal open={qrOpen} onClose={() => setQrOpen(false)} />
 
       {toastMessage && (
         <div

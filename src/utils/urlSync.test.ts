@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BRACKET_DEFAULTS } from '../engine/bracketSolver';
 import { JAW_DEFAULTS } from '../engine/jawKinematics';
 import { OCCLUSION_DEFAULTS } from '../engine/occlusionSolver';
+import { OCCLUSION_LATERAL_DEFAULTS } from '../engine/occlusionLateralSolver';
 import { parseSimUrl, serializeSimUrl, type SimUrlState } from './urlSync';
 
 function makeBaseState(overrides?: Partial<SimUrlState>): SimUrlState {
@@ -192,5 +193,149 @@ describe('urlSync', () => {
     const parsed = parseSimUrl(query);
     expect(parsed.activeModule).toBe('atlas');
     expect(parsed.selectedToothFdi).toBeUndefined();
+  });
+
+  it('V3: roundtrips bracket TAD and Aligner appliance modes and omits defaults for standard bracket', () => {
+    const defaultBracketQuery = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'bracket',
+        bracket: {
+          ...BRACKET_DEFAULTS,
+          applianceMode: 'bracket',
+          tadXMm: 6.4,
+          tadYMm: 6.5,
+          attachmentEnabled: true,
+        },
+      }),
+    );
+    expect(defaultBracketQuery).not.toContain('app=');
+    expect(defaultBracketQuery).not.toContain('tx=');
+    expect(defaultBracketQuery).not.toContain('ty=');
+    expect(defaultBracketQuery).not.toContain('att=');
+
+    const tadState = makeBaseState({
+      activeModule: 'bracket',
+      bracket: {
+        ...BRACKET_DEFAULTS,
+        forceCN: 120,
+        powerArmMm: 8,
+        applianceMode: 'tad',
+        tadXMm: 7.25,
+        tadYMm: 9.8,
+      },
+    });
+    const tadQuery = serializeSimUrl(tadState);
+    expect(tadQuery).toContain('app=tad');
+    expect(tadQuery).toContain('tx=7.25');
+    expect(tadQuery).toContain('ty=9.8');
+    expect(tadQuery).not.toContain('att=');
+    const parsedTad = parseSimUrl(tadQuery);
+    expect(parsedTad.bracket).toEqual({
+      ...BRACKET_DEFAULTS,
+      forceCN: 120,
+      powerArmMm: 8,
+      applianceMode: 'tad',
+      tadXMm: 7.25,
+      tadYMm: 9.8,
+    });
+
+    const alignerState = makeBaseState({
+      activeModule: 'bracket',
+      bracket: {
+        ...BRACKET_DEFAULTS,
+        counterMomentCNmm: 1100,
+        applianceMode: 'aligner',
+        attachmentEnabled: false,
+      },
+    });
+    const alignerQuery = serializeSimUrl(alignerState);
+    expect(alignerQuery).toContain('app=aligner');
+    expect(alignerQuery).toContain('att=0');
+    expect(alignerQuery).not.toContain('tx=');
+    expect(alignerQuery).not.toContain('ty=');
+    const parsedAligner = parseSimUrl(alignerQuery);
+    expect(parsedAligner.bracket).toEqual({
+      ...BRACKET_DEFAULTS,
+      counterMomentCNmm: 1100,
+      applianceMode: 'aligner',
+      attachmentEnabled: false,
+    });
+  });
+
+  it('V3: roundtrips atlas primary dentition mode and infers primary dentition when dent is omitted', () => {
+    const query55 = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'atlas',
+        nomenclature: 'universal',
+        dentitionMode: 'primary',
+        selectedToothFdi: '55',
+      }),
+    );
+    expect(query55).toContain('dent=primary');
+    expect(query55).toContain('tooth=55');
+    const parsed55 = parseSimUrl(query55);
+    expect(parsed55.activeModule).toBe('atlas');
+    expect(parsed55.dentitionMode).toBe('primary');
+    expect(parsed55.selectedToothFdi).toBe('55');
+
+    const query81 = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'atlas',
+        nomenclature: 'palmer',
+        dentitionMode: 'primary',
+        selectedToothFdi: '81',
+      }),
+    );
+    const parsed81 = parseSimUrl(query81);
+    expect(parsed81.dentitionMode).toBe('primary');
+    expect(parsed81.selectedToothFdi).toBe('81');
+    expect(parsed81.nomenclature).toBe('palmer');
+
+    const inferredPrimary = parseSimUrl('?m=atlas&tooth=55');
+    expect(inferredPrimary.selectedToothFdi).toBe('55');
+    expect(inferredPrimary.dentitionMode).toBe('primary');
+  });
+
+  it('V3: roundtrips occlusion frontal lateral state and omits lateral params for default sagittal plane', () => {
+    const defaultSagittalQuery = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'occlusion',
+        occlusionPlane: 'sagittal',
+        occlusionLateral: { ...OCCLUSION_LATERAL_DEFAULTS },
+      }),
+    );
+    expect(defaultSagittalQuery).not.toContain('plane=');
+    expect(defaultSagittalQuery).not.toContain('lex=');
+    expect(defaultSagittalQuery).not.toContain('cgs=');
+    expect(defaultSagittalQuery).not.toContain('ben=');
+
+    const frontalState = makeBaseState({
+      activeModule: 'occlusion',
+      occlusion: {
+        ...OCCLUSION_DEFAULTS,
+        condylarGuidanceDeg: 28,
+        cuspInclinationDeg: 31,
+        scheme: 'group_function',
+      },
+      occlusionPlane: 'frontal',
+      occlusionLateral: {
+        lateralExcursionMm: 3.75,
+        canineGuidanceSlopeDeg: 36,
+        bennettAngleDeg: 22,
+        cuspInclinationDeg: 31,
+        condylarGuidanceDeg: 28,
+        scheme: 'group_function',
+      },
+    });
+    const frontalQuery = serializeSimUrl(frontalState);
+    expect(frontalQuery).toContain('plane=frontal');
+    expect(frontalQuery).toContain('lex=3.75');
+    expect(frontalQuery).toContain('cgs=36');
+    expect(frontalQuery).toContain('ben=22');
+
+    const parsedFrontal = parseSimUrl(frontalQuery);
+    expect(parsedFrontal.activeModule).toBe('occlusion');
+    expect(parsedFrontal.occlusionPlane).toBe('frontal');
+    expect(parsedFrontal.occlusionLateral).toEqual(frontalState.occlusionLateral);
   });
 });

@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
-import { buildToothMorphologySvg } from '../../../anatomy/atlasGeometry';
 import {
-  PERMANENT_TEETH,
+  buildOcclusalMorphologySvg,
+  buildToothMorphologySvg,
+} from '../../../anatomy/atlasGeometry';
+import {
   formatToothBadge,
+  formatToothCode,
+  getBracketRepresentativeFdi,
   getToothByFdi,
+  searchTeeth,
+  type DentitionMode,
   type NomenclatureSystem,
+  type ToothRecord,
 } from '../../../anatomy/dentalNomenclature';
 import { useT } from '../../../i18n';
 import { useSimStore } from '../../../store/useSimStore';
@@ -17,6 +24,8 @@ import { Dock } from '../../shell/Dock';
 export function AtlasPanel() {
   const { t, term, locale, terminology } = useT();
   const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
+  const dentitionMode = useSimStore((s) => s.dentitionMode);
+  const setDentitionMode = useSimStore((s) => s.setDentitionMode);
   const nomenclature = useSimStore((s) => s.nomenclature);
   const setNomenclature = useSimStore((s) => s.setNomenclature);
   const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
@@ -26,24 +35,25 @@ export function AtlasPanel() {
 
   const tooth = getToothByFdi(selectedToothFdi);
   const morph = useMemo(() => buildToothMorphologySvg(tooth), [tooth]);
+  const occlusalMorph = useMemo(() => buildOcclusalMorphologySvg(tooth), [tooth]);
 
   const searchMatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    const normalizedNoHash = q.startsWith('#') ? q.slice(1) : q;
-    return PERMANENT_TEETH.filter((item) => {
-      return (
-        item.fdi.includes(normalizedNoHash) ||
-        String(item.universal) === normalizedNoHash ||
-        `#${item.universal}`.includes(q) ||
-        item.palmer.toLowerCase().includes(q) ||
-        item.name[locale][terminology].toLowerCase().includes(q) ||
-        item.name.en.academic.toLowerCase().includes(q) ||
-        item.name.fr.academic.toLowerCase().includes(q) ||
-        item.latinName.toLowerCase().includes(q)
-      );
-    }).slice(0, 6);
+    if (!searchQuery.trim()) return [];
+    return searchTeeth(searchQuery, 'all', locale, terminology).slice(0, 6);
   }, [locale, searchQuery, terminology]);
+
+  const handleSelectSearchMatch = (match: ToothRecord) => {
+    if (match.dentition !== dentitionMode) {
+      setDentitionMode(match.dentition);
+    }
+    setSelectedToothFdi(match.fdi);
+    setSearchQuery('');
+  };
+
+  const dentitionOptions: Array<{ value: DentitionMode; label: string }> = [
+    { value: 'permanent', label: term(t.atlas.dentitionOptions.permanent) },
+    { value: 'primary', label: term(t.atlas.dentitionOptions.primary) },
+  ];
 
   const nomenclatureOptions: Array<{ value: NomenclatureSystem; label: string }> = [
     { value: 'fdi', label: t.atlas.systems.fdi },
@@ -56,15 +66,23 @@ export function AtlasPanel() {
     label: string;
     value: string;
   }> = [
-    { key: 'fdi', label: t.atlas.inspector.fdi, value: tooth.fdi },
-    { key: 'universal', label: t.atlas.inspector.universal, value: `#${tooth.universal}` },
-    { key: 'palmer', label: t.atlas.inspector.palmer, value: tooth.palmer },
+    { key: 'fdi', label: t.atlas.inspector.fdi, value: formatToothCode(tooth, 'fdi') },
+    {
+      key: 'universal',
+      label: t.atlas.inspector.universal,
+      value: formatToothCode(tooth, 'universal'),
+    },
+    { key: 'palmer', label: t.atlas.inspector.palmer, value: formatToothCode(tooth, 'palmer') },
   ];
 
   const handleSimulateInBracket = () => {
     setSelectedToothFdi(tooth.fdi);
     setActiveModule('bracket');
   };
+
+  const cuspList = tooth.cuspNames[locale];
+  const ridgeList = tooth.occlusalRidges[locale];
+  const bracketRepFdi = getBracketRepresentativeFdi(tooth.fdi);
 
   return (
     <Dock>
@@ -82,8 +100,7 @@ export function AtlasPanel() {
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchMatches.length > 0) {
-                setSelectedToothFdi(searchMatches[0]!.fdi);
-                setSearchQuery('');
+                handleSelectSearchMatch(searchMatches[0]!);
               } else if (e.key === 'Escape') {
                 setSearchQuery('');
               }
@@ -115,17 +132,19 @@ export function AtlasPanel() {
                 <button
                   key={match.fdi}
                   type="button"
-                  onClick={() => {
-                    setSelectedToothFdi(match.fdi);
-                    setSearchQuery('');
-                  }}
+                  onClick={() => handleSelectSearchMatch(match)}
                   className="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 text-[12px] hover:bg-[var(--bg-page)] transition-colors cursor-pointer border-b last:border-b-0 border-[var(--border-hairline)]"
                 >
                   <span className="text-[var(--ink-primary)] truncate">
                     {match.name[locale][terminology]}
                   </span>
-                  <span className="font-mono tabular text-[11px] font-medium text-[var(--accent-primary)] shrink-0">
-                    {formatToothBadge(match, nomenclature)}
+                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[9.5px] font-medium text-[var(--ink-secondary)]">
+                      {term(t.atlas.inspector.dentitionTag[match.dentition])}
+                    </span>
+                    <span className="font-mono tabular text-[11px] font-medium text-[var(--accent-primary)]">
+                      {formatToothBadge(match, nomenclature)}
+                    </span>
                   </span>
                 </button>
               ))
@@ -133,6 +152,14 @@ export function AtlasPanel() {
           </div>
         )}
       </div>
+
+      {/* Dentition Mode Switch (Permanent 32 vs Primary 20) */}
+      <StateSwitch
+        label={term(t.atlas.dentitionLabel)}
+        value={dentitionMode}
+        onChange={setDentitionMode}
+        options={dentitionOptions}
+      />
 
       {/* Numbering System Switch */}
       <StateSwitch
@@ -289,6 +316,144 @@ export function AtlasPanel() {
         </div>
       </div>
 
+      {/* Occlusal Cusp / Ridge / Fossa Morphology Card */}
+      <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-page)] p-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="w-[116px] h-[100px] shrink-0 rounded-[var(--radius-sm)] border border-[var(--stage-border)] stage-grid-bg overflow-hidden flex items-center justify-center">
+            <svg
+              viewBox={occlusalMorph.viewBox}
+              className="w-full h-full"
+              aria-label={term(t.atlas.inspector.occlusalAnatomyTitle)}
+            >
+              {/* Crown occlusal table */}
+              <path
+                d={occlusalMorph.crownOutlinePath}
+                fill="var(--anat-enamel)"
+                fillOpacity="0.9"
+                stroke="rgba(255, 255, 255, 0.72)"
+                strokeWidth="0.95"
+              />
+              {/* Marginal, triangular & oblique ridges */}
+              {occlusalMorph.ridgePaths.map((rp, idx) => (
+                <path
+                  key={idx}
+                  d={rp}
+                  fill="none"
+                  stroke="rgba(217, 119, 6, 0.68)"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              ))}
+              {/* Developmental grooves */}
+              <path
+                d={occlusalMorph.groovePath}
+                fill="none"
+                stroke="rgba(17, 19, 24, 0.68)"
+                strokeWidth="1.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Fossae pits */}
+              {occlusalMorph.fossaPoints.map((fp, idx) => (
+                <circle
+                  key={`f-${idx}`}
+                  cx={fp.x}
+                  cy={fp.y}
+                  r="2.4"
+                  fill="var(--stress-tension)"
+                  stroke="rgba(17, 19, 24, 0.75)"
+                  strokeWidth="0.65"
+                />
+              ))}
+              {/* Cusp tips & short codes */}
+              {occlusalMorph.cuspPoints.map((cp, idx) => (
+                <g key={`c-${idx}`}>
+                  <circle
+                    cx={cp.x}
+                    cy={cp.y}
+                    r="2.6"
+                    fill="var(--accent-amber-bright)"
+                    stroke="#111318"
+                    strokeWidth="0.7"
+                  />
+                  <text
+                    x={cp.x}
+                    y={cp.y - 4.5}
+                    textAnchor="middle"
+                    fill="#111318"
+                    fontSize="7.2"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {cp.code}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+
+          <div className="flex-1 min-w-0 flex flex-col gap-2">
+            <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--ink-secondary)] leading-tight">
+              {term(t.atlas.inspector.occlusalAnatomyTitle)}
+            </span>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5">
+                <div className="text-[10px] text-[var(--ink-secondary)] truncate">
+                  {term(t.atlas.inspector.cusps)}
+                </div>
+                <div className="font-mono tabular text-[15px] font-semibold text-[var(--ink-primary)]">
+                  {tooth.cuspCount}
+                </div>
+              </div>
+              <div className="rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5">
+                <div className="text-[10px] text-[var(--ink-secondary)] truncate">
+                  {term(t.atlas.inspector.fossae)}
+                </div>
+                <div className="font-mono tabular text-[15px] font-semibold text-[var(--ink-primary)]">
+                  {tooth.fossaCount}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Cusp & Ridge Bilingual Pills */}
+        <div className="flex flex-col gap-1.5 pt-1 border-t border-[var(--border-hairline)]">
+          <div className="flex flex-wrap gap-1">
+            {cuspList.length > 0 ? (
+              cuspList.map((name) => (
+                <span
+                  key={name}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[#D97706]/30 bg-[#FEF3C7]/60 text-[10.5px] font-medium text-[#92400E]"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
+                  {name}
+                </span>
+              ))
+            ) : (
+              <span className="text-[10.5px] text-[var(--ink-muted)] italic">
+                {term(t.atlas.inspector.noCuspsLabel)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--ink-muted)] mr-0.5">
+              {term(t.atlas.inspector.ridgesLabel)}:
+            </span>
+            {ridgeList.map((ridge) => (
+              <span
+                key={ridge}
+                className="inline-flex items-center px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[10.5px] text-[var(--ink-secondary)]"
+              >
+                {ridge}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Dimension & Eruption Spec Tiles */}
       <div className="grid grid-cols-2 gap-2.5">
         <ReadoutTile
@@ -318,15 +483,22 @@ export function AtlasPanel() {
         <p className="m-0">{tooth.functionNote[locale][terminology]}</p>
       </ClinicalPearlDrawer>
 
-      {/* Simulate in Bracket Live Action (all 32 teeth) */}
-      <button
-        type="button"
-        onClick={handleSimulateInBracket}
-        className="w-full flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:bg-[#23262E] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors cursor-pointer"
-      >
-        <span>{term(t.atlas.inspector.simulateInBracket)}</span>
-        <ArrowUpRight size={15} strokeWidth={1.5} />
-      </button>
+      {/* Simulate in Bracket Live Action */}
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={handleSimulateInBracket}
+          className="w-full flex items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)] hover:bg-[#23262E] px-3.5 py-2.5 text-[12.5px] font-medium transition-colors cursor-pointer"
+        >
+          <span>{term(t.atlas.inspector.simulateInBracket)}</span>
+          <ArrowUpRight size={15} strokeWidth={1.5} />
+        </button>
+        {tooth.dentition === 'primary' && (
+          <p className="m-0 text-[10.5px] text-[var(--ink-muted)] text-center">
+            {term(t.atlas.inspector.primaryBracketNote)} (FDI {bracketRepFdi})
+          </p>
+        )}
+      </div>
     </Dock>
   );
 }
