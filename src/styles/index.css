@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-strong: var(--border-strong);
+
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-stage: var(--stage-bg);
+  --color-stage-surface: var(--stage-surface);
+  --color-stage-border: var(--stage-border);
+  --color-stage-ink: var(--stage-ink);
+  --color-stage-ink-muted: var(--stage-ink-muted);
+
+  --color-amber-clinical: var(--accent-primary);
+  --color-amber-bright: var(--accent-amber-bright);
+  --color-compression: var(--stress-compression);
+  --color-tension: var(--stress-tension);
+  --color-optimal: var(--status-optimal);
+  --color-caution: var(--status-caution);
+  --color-danger: var(--status-danger);
+
+  --font-display: 'Source Serif 4', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-page);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    padding: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-grid-bg {
+  background-color: var(--stage-bg);
+  background-image:
+    linear-gradient(to right, var(--stage-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--stage-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
