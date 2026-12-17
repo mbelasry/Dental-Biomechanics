@@ -9,10 +9,6 @@ export const jawFr = {
     academic: 'Vue condylienne sagittale',
     patient: 'Mouvement de la mâchoire',
   },
-  demoNotice: {
-    academic: 'Cinématique sagittale interactive de l’ATM et enveloppe de Posselt.',
-    patient: 'Animation interactive de l’ouverture buccale et du disque articulaire.',
-  },
   controls: {
     rotation: {
       academic: 'Angle d’ouverture',
@@ -187,7 +183,7 @@ export const jawFr = {
     },
     condyle: {
       academic: 'Condyle mandibulaire',
-      patient: 'Tête du condyle',
+      patient: 'Tête articulaire',
     },
     articularDisc: {
       academic: 'Disque articulaire',
@@ -203,7 +199,7 @@ export const jawFr = {
     },
     temporalis: {
       academic: 'Temporal',
-      patient: 'Muscle temporal',
+      patient: 'Muscle de la tempe',
     },
     lateralPterygoid: {
       academic: 'Ptérygoïdien lat.',

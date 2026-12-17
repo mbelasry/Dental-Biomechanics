@@ -43,6 +43,8 @@ export const en = {
       challenge: 'Quiz',
       share: 'Copy Link',
       copied: 'Link Copied',
+      toastCopied: 'Scenario link copied',
+      toastExported: 'PNG snapshot exported',
       exportPng: 'Export PNG',
       fullscreen: 'Fullscreen stage',
       exitFullscreen: 'Exit fullscreen',
@@ -53,12 +55,23 @@ export const en = {
       scaleLabel: '10 mm',
       presetsEmpty: 'Default State',
     },
+    challenges: {
+      bannerTitle: {
+        academic: 'Intuition Challenges',
+        patient: 'Try It Yourself',
+      } satisfies DualTerm,
+      moduleProgress: 'Module',
+      totalProgress: 'Total',
+      loadStart: 'Load Starting State',
+      statusPass: 'Passed',
+      statusInProgress: 'In Progress',
+      close: 'Close challenges',
+    },
     pedagogy: {
       clinicalInsight: {
         academic: 'Clinical Insight',
         patient: 'What This Means',
       } satisfies DualTerm,
-      phaseZeroTag: 'Phase 0 Preview',
     },
     disclaimer:
       'Dental Biomechanics Live — Interactive teaching model for biomechanical intuition — not a clinical diagnostic or measuring device. Runs 100% locally in your browser.',

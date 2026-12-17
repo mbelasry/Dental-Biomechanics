@@ -188,11 +188,11 @@ export const bracketEn = {
     } satisfies DualTerm,
     cRes: {
       academic: 'Centrum resistentiae',
-      patient: 'Balance Point (C_res)',
+      patient: 'Balance Point',
     } satisfies DualTerm,
     cRot: {
       academic: 'Centrum rotationis',
-      patient: 'Pivot Point (C_rot)',
+      patient: 'Pivot Point',
     } satisfies DualTerm,
   },
   pearls: {

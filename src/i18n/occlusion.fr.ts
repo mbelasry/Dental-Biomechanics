@@ -24,7 +24,7 @@ export const occlusionFr = {
     },
     occlusalPlane: {
       academic: 'Plan d’occlusion',
-      patient: 'Inclinaison de la ligne d’occlusion',
+      patient: 'Inclinaison de la morsure',
     },
     cuspInclination: {
       academic: 'Hauteur cuspidienne',
@@ -62,7 +62,7 @@ export const occlusionFr = {
     },
     balanceStatus: {
       academic: 'Statut du concept',
-      patient: 'Sécurité occlusale',
+      patient: 'Sécurité de morsure',
     },
     interferenceLift: {
       academic: 'Bascule de pivot',
@@ -87,19 +87,19 @@ export const occlusionFr = {
       patient: 'Équilibré',
     },
     canineSuboptimal: {
-      academic: 'Écart < 0,8',
+      academic: 'Écart < 0,8 mm',
       patient: 'Trop étroit',
     },
     groupLow: {
-      academic: 'Écart < 0,2',
+      academic: 'Écart < 0,2 mm',
       patient: 'Trop proche',
     },
     groupHigh: {
-      academic: 'Écart > 1,2',
+      academic: 'Écart > 1,2 mm',
       patient: 'Trop large',
     },
     balancedGap: {
-      academic: 'Christensen',
+      academic: 'Écart > 0,35 mm',
       patient: 'Bascule',
     },
     interference: {
@@ -118,7 +118,7 @@ export const occlusionFr = {
     },
     occlusalPlane: {
       academic: 'Plan d’occlusion (OP)',
-      patient: 'Ligne d’occlusion',
+      patient: 'Ligne de morsure',
     },
     mandibularArch: {
       academic: 'Mandibule (Glisser ↔)',

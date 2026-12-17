@@ -32,7 +32,7 @@ export const bracketFr = {
     },
     perioState: {
       academic: 'Statut parodontal',
-      patient: 'Santé osseuse',
+      patient: 'Santé gencive & os',
     },
     healthy: {
       academic: 'Parodonte sain',
@@ -188,11 +188,11 @@ export const bracketFr = {
     },
     cRes: {
       academic: 'Centrum resistentiae',
-      patient: 'Point d’équilibre (C_res)',
+      patient: 'Point d’équilibre',
     },
     cRot: {
       academic: 'Centrum rotationis',
-      patient: 'Point de pivot (C_rot)',
+      patient: 'Point de pivot',
     },
   },
   pearls: {

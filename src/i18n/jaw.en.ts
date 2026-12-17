@@ -9,10 +9,6 @@ export const jawEn = {
     academic: 'Sagittal Condylar View',
     patient: 'Jaw Joint Motion',
   } satisfies DualTerm,
-  demoNotice: {
-    academic: 'Interactive sagittal TMJ kinematics & Posselt envelope.',
-    patient: 'Interactive jaw opening and joint cushion animation.',
-  } satisfies DualTerm,
   controls: {
     rotation: {
       academic: 'Opening Angle',

@@ -1,26 +1,240 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
+import { solveBracket } from './engine/bracketSolver';
+import { solveJaw } from './engine/jawKinematics';
+import { solveOcclusion } from './engine/occlusionSolver';
+import { useT } from './i18n';
 import { useSimStore } from './store/useSimStore';
+import { serializeSimUrl } from './utils/urlSync';
+import { exportActiveStagePng, type ExportStagePngOptions } from './utils/exportSvgPng';
 import { Header } from './components/shell/Header';
 import { DisclaimerFooter } from './components/shell/DisclaimerFooter';
+import { ChallengeBanner } from './components/pedagogy/ChallengeBanner';
 import { BracketModule } from './components/modules/bracket/BracketModule';
 import { JawModule } from './components/modules/jaw/JawModule';
 import { OcclusionModule } from './components/modules/occlusion/OcclusionModule';
 
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const activeModule = useSimStore((s) => s.activeModule);
+  const isChallengeOpen = useSimStore((s) => s.isChallengeOpen);
   const stageRef = useRef<HTMLDivElement>(null);
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+  const { t, term } = useT();
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current !== undefined) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2400);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== undefined) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyLink = useCallback(async () => {
+    const state = useSimStore.getState();
+    const query = serializeSimUrl(state);
+    const relativeUrl = `${window.location.pathname}${query}${window.location.hash}`;
+    window.history.replaceState(null, '', relativeUrl);
+    const fullUrl = `${window.location.origin}${relativeUrl}`;
+    await copyTextWithFallback(fullUrl);
+    showToast(t.shell.actions.toastCopied);
+  }, [showToast, t.shell.actions.toastCopied]);
+
+  const handleExportPng = useCallback(async () => {
+    const state = useSimStore.getState();
+    let payload: ExportStagePngOptions;
+
+    if (state.activeModule === 'bracket') {
+      const out = solveBracket(state.bracket);
+      const shiftStr = `${out.cResShiftFromHealthyMm >= 0.005 ? '+' : ''}${out.cResShiftFromHealthyMm.toFixed(2)} mm`;
+      payload = {
+        moduleId: 'bracket',
+        title: term(t.bracket.title),
+        badge: term(t.bracket.badge),
+        readouts: [
+          {
+            label: term(t.bracket.readouts.mfRatio),
+            value: `${out.effectiveMFRatioMm.toFixed(1)} mm`,
+          },
+          {
+            label: term(t.bracket.readouts.movementType),
+            value: term(t.bracket.shortMovements[out.movementType]),
+          },
+          {
+            label: term(t.bracket.readouts.cResShift),
+            value: shiftStr,
+          },
+          {
+            label: term(t.bracket.readouts.peakStress),
+            value: `${Math.round(out.peakCompressiveStress)} cN/cm²`,
+          },
+        ],
+      };
+    } else if (state.activeModule === 'jaw') {
+      const out = solveJaw(state.jaw);
+      const discLabel =
+        state.jaw.discState === 'closed_lock' || out.isLocked
+          ? term(t.jaw.discStatusBadges.locked)
+          : state.jaw.discState === 'ddwr'
+            ? out.isClickZone
+              ? term(t.jaw.discStatusBadges.click)
+              : out.isDiscRecaptured
+                ? term(t.jaw.discStatusBadges.recaptured)
+                : term(t.jaw.discStatusBadges.displaced)
+            : term(t.jaw.discStatusBadges.healthy);
+
+      payload = {
+        moduleId: 'jaw',
+        title: term(t.jaw.title),
+        badge: term(t.jaw.badge),
+        readouts: [
+          {
+            label: term(t.jaw.readouts.opening),
+            value: `${out.interincisalOpeningMm.toFixed(1)} mm`,
+          },
+          {
+            label: term(t.jaw.readouts.hingeShare),
+            value: `${Math.round(out.hingePct)}/${Math.round(out.slidePct)} %`,
+          },
+          {
+            label: term(t.jaw.readouts.discStatus),
+            value: discLabel,
+          },
+          {
+            label: term(t.jaw.readouts.posseltPhase),
+            value: term(t.jaw.phaseLabels[out.phaseLabel]),
+          },
+        ],
+      };
+    } else {
+      const out = solveOcclusion(state.occlusion);
+      const clearanceStr = `${out.posteriorClearanceMm >= 0 ? '+' : ''}${out.posteriorClearanceMm.toFixed(2)} mm`;
+      const deltaStr = `${out.hanauDeltaDeg >= 0 ? '+' : ''}${out.hanauDeltaDeg.toFixed(1)}°`;
+      const liftStr =
+        out.anteriorLiftFulcrumMm > 0 ? `+${out.anteriorLiftFulcrumMm.toFixed(2)} mm` : '0.00 mm';
+
+      const schemeStatusValue = (() => {
+        if (state.occlusion.protrusionPct <= 10 && out.balanceStatus === 'optimal') {
+          return term(t.occlusion.statusLabels.optimalRest);
+        }
+        if (out.balanceStatus === 'interference') {
+          return term(t.occlusion.statusLabels.interference);
+        }
+        if (out.balanceStatus === 'optimal') {
+          if (state.occlusion.scheme === 'canine_guided') {
+            return term(t.occlusion.statusLabels.optimalCanine);
+          }
+          if (state.occlusion.scheme === 'group_function') {
+            return term(t.occlusion.statusLabels.optimalGroup);
+          }
+          return term(t.occlusion.statusLabels.optimalBalanced);
+        }
+        if (state.occlusion.scheme === 'canine_guided') {
+          return term(t.occlusion.statusLabels.canineSuboptimal);
+        }
+        if (state.occlusion.scheme === 'group_function') {
+          return out.posteriorClearanceMm < 0.2
+            ? term(t.occlusion.statusLabels.groupLow)
+            : term(t.occlusion.statusLabels.groupHigh);
+        }
+        return term(t.occlusion.statusLabels.balancedGap);
+      })();
+
+      payload = {
+        moduleId: 'occlusion',
+        title: term(t.occlusion.title),
+        badge: term(t.occlusion.badge),
+        readouts: [
+          {
+            label: term(t.occlusion.readouts.clearance),
+            value: clearanceStr,
+          },
+          {
+            label: term(t.occlusion.readouts.hanauDelta),
+            value: deltaStr,
+          },
+          {
+            label: term(t.occlusion.readouts.balanceStatus),
+            value: schemeStatusValue,
+          },
+          {
+            label: term(t.occlusion.readouts.interferenceLift),
+            value: liftStr,
+          },
+        ],
+      };
+    }
+
+    const ok = await exportActiveStagePng(payload);
+    if (ok) {
+      showToast(t.shell.actions.toastExported);
+    }
+  }, [showToast, t, term]);
+
+  const bannerNode = isChallengeOpen ? <ChallengeBanner /> : undefined;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--ink-primary)]">
-      <Header stageRef={stageRef} />
+      <Header stageRef={stageRef} onCopyLink={handleCopyLink} onExportPng={handleExportPng} />
 
       <div className="flex-1 min-h-0">
-        {activeModule === 'bracket' && <BracketModule stageRef={stageRef} />}
-        {activeModule === 'jaw' && <JawModule stageRef={stageRef} />}
-        {activeModule === 'occlusion' && <OcclusionModule stageRef={stageRef} />}
+        {activeModule === 'bracket' && <BracketModule stageRef={stageRef} banner={bannerNode} />}
+        {activeModule === 'jaw' && <JawModule stageRef={stageRef} banner={bannerNode} />}
+        {activeModule === 'occlusion' && (
+          <OcclusionModule stageRef={stageRef} banner={bannerNode} />
+        )}
       </div>
 
       <DisclaimerFooter />
+
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="app-toast"
+          className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[var(--ink-primary)] text-[var(--stage-ink)] text-[12px] font-medium shadow-md pointer-events-none"
+        >
+          <Check size={13} strokeWidth={2} className="text-[var(--status-optimal)]" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }

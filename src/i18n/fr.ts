@@ -43,6 +43,8 @@ export const fr = {
       challenge: 'Défi',
       share: 'Copier le lien',
       copied: 'Lien copié',
+      toastCopied: 'Lien du scénario copié',
+      toastExported: 'Capture PNG exportée',
       exportPng: 'Exporter PNG',
       fullscreen: 'Plein écran',
       exitFullscreen: 'Quitter le plein écran',
@@ -53,12 +55,23 @@ export const fr = {
       scaleLabel: '10 mm',
       presetsEmpty: 'État par défaut',
     },
+    challenges: {
+      bannerTitle: {
+        academic: 'Défis cliniques',
+        patient: 'Testez par vous-même',
+      },
+      moduleProgress: 'Module',
+      totalProgress: 'Total',
+      loadStart: 'Charger l’état initial',
+      statusPass: 'Réussi',
+      statusInProgress: 'En cours',
+      close: 'Fermer les défis',
+    },
     pedagogy: {
       clinicalInsight: {
         academic: 'Éclairage clinique',
         patient: 'Ce que cela signifie',
       },
-      phaseZeroTag: 'Aperçu Phase 0',
     },
     disclaimer:
       'Dental Biomechanics Live — Modèle pédagogique interactif pour l’intuition biomécanique — ne constitue pas un dispositif médical de diagnostic ou de mesure. Fonctionne 100 % localement dans votre navigateur.',

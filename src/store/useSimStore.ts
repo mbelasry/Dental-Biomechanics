@@ -10,6 +10,7 @@ import type {
   PeriodontalState,
   TerminologyMode,
 } from '../engine/types';
+import { parseSimUrl, serializeSimUrl } from '../utils/urlSync';
 
 function finiteOr(val: number | undefined, fallback: number): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -133,6 +134,7 @@ export interface SimStoreState {
   isFullscreen: boolean;
   isChallengeOpen: boolean;
   activeChallengeId: string | null;
+  completedChallengeIds: string[];
 
   bracket: BracketInput;
   activeBracketPresetId: string | null;
@@ -149,6 +151,7 @@ export interface SimStoreState {
   setIsFullscreen: (v: boolean) => void;
   setChallengeOpen: (v: boolean) => void;
   setActiveChallengeId: (id: string | null) => void;
+  markChallengeCompleted: (id: string) => void;
 
   updateBracket: (patch: Partial<BracketInput>) => void;
   applyBracketPreset: (id: string, input: BracketInput) => void;
@@ -163,21 +166,27 @@ export interface SimStoreState {
   resetOcclusion: () => void;
 }
 
+const initialFromUrl =
+  typeof window !== 'undefined' ? parseSimUrl(window.location.search) : {};
+
 export const useSimStore = create<SimStoreState>((set) => ({
-  activeModule: 'bracket',
-  terminology: 'academic',
-  locale: 'en',
+  activeModule: initialFromUrl.activeModule ?? 'bracket',
+  terminology: initialFromUrl.terminology ?? 'academic',
+  locale: initialFromUrl.locale ?? 'en',
   isFullscreen: false,
   isChallengeOpen: false,
   activeChallengeId: null,
+  completedChallengeIds: [],
 
-  bracket: { ...DEFAULT_BRACKET_INPUT },
+  bracket: initialFromUrl.bracket ? clampBracket(initialFromUrl.bracket) : { ...DEFAULT_BRACKET_INPUT },
   activeBracketPresetId: null,
 
-  jaw: { ...DEFAULT_JAW_INPUT },
+  jaw: initialFromUrl.jaw ? clampJaw(initialFromUrl.jaw) : { ...DEFAULT_JAW_INPUT },
   activeJawPresetId: null,
 
-  occlusion: { ...DEFAULT_OCCLUSION_INPUT },
+  occlusion: initialFromUrl.occlusion
+    ? clampOcclusion(initialFromUrl.occlusion)
+    : { ...DEFAULT_OCCLUSION_INPUT },
   activeOcclusionPresetId: null,
 
   setActiveModule: (m) => set({ activeModule: m }),
@@ -186,6 +195,12 @@ export const useSimStore = create<SimStoreState>((set) => ({
   setIsFullscreen: (v) => set({ isFullscreen: v }),
   setChallengeOpen: (v) => set({ isChallengeOpen: v }),
   setActiveChallengeId: (id) => set({ activeChallengeId: id }),
+  markChallengeCompleted: (id) =>
+    set((state) =>
+      state.completedChallengeIds.includes(id)
+        ? state
+        : { completedChallengeIds: [...state.completedChallengeIds, id] },
+    ),
 
   updateBracket: (patch) =>
     set((state) => {
@@ -251,3 +266,22 @@ export const useSimStore = create<SimStoreState>((set) => ({
       activeOcclusionPresetId: null,
     }),
 }));
+
+if (typeof window !== 'undefined') {
+  let urlSyncTimer: number | undefined;
+  let lastSerialized = serializeSimUrl(useSimStore.getState());
+
+  useSimStore.subscribe((state) => {
+    const nextSerialized = serializeSimUrl(state);
+    if (nextSerialized === lastSerialized) return;
+    lastSerialized = nextSerialized;
+
+    if (urlSyncTimer !== undefined) {
+      window.clearTimeout(urlSyncTimer);
+    }
+    urlSyncTimer = window.setTimeout(() => {
+      const nextUrl = `${window.location.pathname}${nextSerialized}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }, 200);
+  });
+}

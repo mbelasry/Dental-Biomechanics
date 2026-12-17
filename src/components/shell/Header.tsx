@@ -20,15 +20,15 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--bg-page)] border-b border-[var(--border-hairline)] lg:h-14">
-      <div className="max-w-[1600px] mx-auto px-2.5 sm:px-3 lg:px-4 h-12 lg:h-full flex items-center justify-between gap-1.5 sm:gap-2">
+      <div className="max-w-[1600px] mx-auto px-2 sm:px-3 lg:px-4 h-12 lg:h-full flex items-center justify-between gap-1 sm:gap-2">
         {/* Left: Swiss brand mark */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" title={t.shell.brand}>
           <svg
             width="20"
             height="20"
             viewBox="0 0 24 24"
             fill="none"
-            aria-hidden="true"
+            aria-label={t.shell.brand}
             className="text-[var(--ink-primary)] shrink-0 sm:w-[22px] sm:h-[22px]"
           >
             <path
@@ -47,7 +47,7 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
               strokeDasharray="2 2"
             />
           </svg>
-          <span className="font-mono text-[12px] sm:text-[13px] font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
+          <span className="hidden min-[430px]:inline font-mono text-[12px] sm:text-[13px] font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
             {t.shell.brand}
           </span>
         </div>
@@ -66,6 +66,7 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
             type="button"
             onClick={() => setChallengeOpen(!isChallengeOpen)}
             aria-pressed={isChallengeOpen}
+            aria-label={t.shell.actions.challenge}
             title={t.shell.actions.challenge}
             className={`inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-[var(--radius-md)] border text-[11px] font-medium transition-colors cursor-pointer ${
               isChallengeOpen
@@ -83,7 +84,7 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
               onClick={onCopyLink}
               title={t.shell.actions.share}
               aria-label={t.shell.actions.share}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
             >
               <Link2 size={14} strokeWidth={1.5} />
             </button>
@@ -95,7 +96,7 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
               onClick={onExportPng}
               title={t.shell.actions.exportPng}
               aria-label={t.shell.actions.exportPng}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
             >
               <Download size={14} strokeWidth={1.5} />
             </button>
