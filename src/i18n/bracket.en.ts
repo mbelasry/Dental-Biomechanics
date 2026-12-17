@@ -9,10 +9,6 @@ export const bracketEn = {
     academic: 'Sagittal Incisor Model',
     patient: 'Tooth Movement View',
   } satisfies DualTerm,
-  demoNotice: {
-    academic: 'Parametric sagittal incisor & PDL stress solver activates in Phase 1.',
-    patient: 'Interactive tooth movement model activates in the next phase.',
-  } satisfies DualTerm,
   controls: {
     force: {
       academic: 'Force Magnitude',
@@ -21,6 +17,14 @@ export const bracketEn = {
     angle: {
       academic: 'Force Vector Angulation',
       patient: 'Push Angle',
+    } satisfies DualTerm,
+    powerArm: {
+      academic: 'Power-Arm Height',
+      patient: 'Lever Hook Extension',
+    } satisfies DualTerm,
+    counterMoment: {
+      academic: 'Counter-Moment Couple',
+      patient: 'Root Twist Control',
     } satisfies DualTerm,
     boneHeight: {
       academic: 'Alveolar Bone Height',
@@ -44,17 +48,221 @@ export const bracketEn = {
       academic: 'Effective M/F Ratio',
       patient: 'Leverage Ratio',
     } satisfies DualTerm,
+    movementType: {
+      academic: 'Movement Type',
+      patient: 'Tooth Motion',
+    } satisfies DualTerm,
     cResShift: {
       academic: 'C_res Apical Shift',
       patient: 'Balance Point Shift',
     } satisfies DualTerm,
+    peakStress: {
+      academic: 'Peak PDL Stress',
+      patient: 'Ligament Pressure',
+    } satisfies DualTerm,
   },
-  pearl: {
-    academic:
-      'As alveolar bone resorbs apically, the Center of Resistance migrates toward the apex, increasing the effective lever arm from the bracket slot and amplifying tipping tendencies.',
-    patient:
-      'When supporting bone around a tooth is lower, the tooth tips much more easily under the same gentle force, so orthodontists reduce force and adjust leverage.',
-  } satisfies DualTerm,
+  movements: {
+    uncontrolled_tipping: {
+      academic: 'Uncontrolled Tipping',
+      patient: 'Crown Tips / Root Kicks',
+    } satisfies DualTerm,
+    controlled_tipping: {
+      academic: 'Controlled Tipping',
+      patient: 'Crown Pivots on Root Tip',
+    } satisfies DualTerm,
+    bodily_translation: {
+      academic: 'Bodily Translation',
+      patient: 'Even Parallel Shift',
+    } satisfies DualTerm,
+    root_torque: {
+      academic: 'Root Torque',
+      patient: 'Root Moves / Crown Anchored',
+    } satisfies DualTerm,
+  },
+  shortMovements: {
+    uncontrolled_tipping: {
+      academic: 'Unctrl Tip',
+      patient: 'Simple Tip',
+    } satisfies DualTerm,
+    controlled_tipping: {
+      academic: 'Ctrl Tip',
+      patient: 'Apex Pivot',
+    } satisfies DualTerm,
+    bodily_translation: {
+      academic: 'Translation',
+      patient: 'Parallel',
+    } satisfies DualTerm,
+    root_torque: {
+      academic: 'Root Torque',
+      patient: 'Root Move',
+    } satisfies DualTerm,
+  },
+  stressZones: {
+    light: {
+      academic: 'Light',
+      patient: 'Gentle',
+    } satisfies DualTerm,
+    optimal: {
+      academic: 'Optimal',
+      patient: 'Ideal',
+    } satisfies DualTerm,
+    caution: {
+      academic: 'Caution',
+      patient: 'Heavy',
+    } satisfies DualTerm,
+    hyalinization: {
+      academic: 'Hyalinization',
+      patient: 'Too Strong',
+    } satisfies DualTerm,
+  },
+  stage: {
+    compressionLegend: {
+      academic: '− Compression',
+      patient: '− Squeezing',
+    } satisfies DualTerm,
+    tensionLegend: {
+      academic: '+ Tension',
+      patient: '+ Stretching',
+    } satisfies DualTerm,
+    cRotLabel: {
+      academic: 'C_rot',
+      patient: 'Pivot',
+    } satisfies DualTerm,
+    cRotInfinity: {
+      academic: '∞ (Translation)',
+      patient: '∞ (Parallel)',
+    } satisfies DualTerm,
+    cRotBeyondApex: {
+      academic: 'Apical to apex',
+      patient: 'Below root tip',
+    } satisfies DualTerm,
+    cRotAboveCrown: {
+      academic: 'Coronal to crown',
+      patient: 'Above tooth top',
+    } satisfies DualTerm,
+    dragForceAria: {
+      academic: 'Drag force vector handle to adjust magnitude and angulation',
+      patient: 'Drag arrow handle to adjust push strength and angle',
+    } satisfies DualTerm,
+    dragHookAria: {
+      academic: 'Drag power-arm hook vertically to adjust force height',
+      patient: 'Drag lever hook up or down to change push height',
+    } satisfies DualTerm,
+    ghostPreview: {
+      academic: 'Dashed: initial rest • Solid: predicted displacement',
+      patient: 'Dashed: start position • Solid: expected movement',
+    } satisfies DualTerm,
+  },
+  leaders: {
+    enamel: {
+      academic: 'Enamel (Coronal)',
+      patient: 'Tooth Enamel',
+    } satisfies DualTerm,
+    bracketSlot: {
+      academic: 'Labial Bracket Slot',
+      patient: 'Braces Bracket',
+    } satisfies DualTerm,
+    powerArm: {
+      academic: 'Power Arm (d_arm)',
+      patient: 'Lever Hook',
+    } satisfies DualTerm,
+    alveolarBone: {
+      academic: 'Alveolar Process',
+      patient: 'Supporting Jawbone',
+    } satisfies DualTerm,
+    pdl: {
+      academic: 'Ligamentum periodontale',
+      patient: 'Shock-Absorbing Ligament',
+    } satisfies DualTerm,
+    dentin: {
+      academic: 'Dentinum',
+      patient: 'Inner Dentin',
+    } satisfies DualTerm,
+    pulp: {
+      academic: 'Cavitas pulparis',
+      patient: 'Tooth Nerve (Pulp)',
+    } satisfies DualTerm,
+    alveolarCrest: {
+      academic: 'Crista alveolaris',
+      patient: 'Bone Rim Level',
+    } satisfies DualTerm,
+    cRes: {
+      academic: 'Centrum resistentiae',
+      patient: 'Balance Point (C_res)',
+    } satisfies DualTerm,
+    cRot: {
+      academic: 'Centrum rotationis',
+      patient: 'Pivot Point (C_rot)',
+    } satisfies DualTerm,
+  },
+  pearls: {
+    movements: {
+      uncontrolled_tipping: {
+        academic:
+          'A single force coronal to C_res produces uncontrolled tipping (low M/F ratio): the crown moves palatally while the apex kicks labially, concentrating high stress at the alveolar crest and apex.',
+        patient:
+          'Pushing near the middle of the tooth makes the crown lean backward while the root tip swings the opposite way, focusing pressure at the bone rim and root tip.',
+      } satisfies DualTerm,
+      controlled_tipping: {
+        academic:
+          'Adding counter-moment or extending the power arm brings C_rot near the root apex, tipping the crown lingually with minimal apical displacement.',
+        patient:
+          'Adding twist control or lengthening the hook keeps the root tip nearly still while the visible part of the tooth leans into place.',
+      } satisfies DualTerm,
+      bodily_translation: {
+        academic:
+          'When the effective M/F ratio matches the bracket-to-C_res distance, net moment vanishes (C_rot → ∞) and the tooth translates bodily with uniform PDL compression.',
+        patient:
+          'When the twist control balances the push height, the whole tooth glides sideways evenly without tilting, spreading pressure uniformly along the root.',
+      } satisfies DualTerm,
+      root_torque: {
+        academic:
+          'When applied counter-moment exceeds F_x · d_0 (ρ > 1.15), C_rot shifts coronally near the bracket/incisal edge, driving palatal root movement.',
+        patient:
+          'Strong twist control anchors the visible crown while tucking the hidden root deeper into alignment.',
+      } satisfies DualTerm,
+    },
+    stress: {
+      light: {
+        academic:
+          'Peak PDL compressive stress is light (< 15 cN/cm²), which is gentle but may sit below the threshold for sustained bone remodeling.',
+        patient:
+          'Ligament pressure is very gentle right now, which is safe for tissues though tooth movement may be slow.',
+      } satisfies DualTerm,
+      optimal: {
+        academic:
+          'Peak PDL stress lies within the optimal capillary-preserving band (15–80 cN/cm²), favoring efficient frontal resorption.',
+        patient:
+          'Ligament pressure is in the ideal zone—gentle enough to keep blood flow healthy while steadily guiding bone remodeling.',
+      } satisfies DualTerm,
+      caution: {
+        academic:
+          'Peak PDL stress is elevated (80–140 cN/cm²); consider lowering force magnitude or shifting toward bodily translation to widen the loaded area.',
+        patient:
+          'Pressure is getting heavy at the bone edge; easing the push or balancing the leverage helps protect the root.',
+      } satisfies DualTerm,
+      hyalinization: {
+        academic:
+          'Peak compressive stress exceeds 140 cN/cm², risking localized PDL ischemia, sterile necrosis (hyalinization), and root resorption.',
+        patient:
+          'Pressure is too high on a small area of ligament, which can temporarily stall tooth movement and irritate the root surface.',
+      } satisfies DualTerm,
+    },
+    boneLoss: {
+      healthy: {
+        academic:
+          'Full alveolar support keeps C_res near +5.87 mm apical to the CEJ, requiring roughly 10.4 mm of M/F ratio for bodily translation.',
+        patient:
+          'With full jawbone support, the tooth’s balance point sits high on the root, making movement predictable.',
+      } satisfies DualTerm,
+      compromised: {
+        academic:
+          'Reduced alveolar bone height shifts C_res apically, elongating the bracket-to-C_res lever arm and shrinking PDL area—requiring lighter forces and higher M/F ratios.',
+        patient:
+          'With reduced jawbone support, the balance point drops lower on the root, so the same braces push acts like a longer lever and creates higher pressure.',
+      } satisfies DualTerm,
+    },
+  },
 };
 
 export type BracketI18n = typeof bracketEn;

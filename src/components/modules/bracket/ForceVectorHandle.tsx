@@ -1,0 +1,324 @@
+import { useRef, useState, type PointerEvent } from 'react';
+import type { BracketInput, BracketOutput } from '../../../engine/types';
+import {
+  BRACKET_STAGE_VIEWBOX,
+  TOOTH_ANATOMY,
+  mmPointToSvg,
+  svgPointToMm,
+} from '../../../anatomy/toothGeometry';
+import { transformToothPointMm } from './ToothSVG';
+
+interface ForceVectorHandleProps {
+  input: BracketInput;
+  output: BracketOutput;
+  dragForceAria: string;
+  dragHookAria: string;
+  onUpdate: (patch: Partial<BracketInput>) => void;
+}
+
+const MIN_ARROW_MM = 2.4;
+const MAX_ARROW_MM = 8.4;
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+function clientToSvgPoint(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } {
+  const ctm = svg.getScreenCTM();
+  if (ctm) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const transformed = pt.matrixTransform(ctm.inverse());
+    return { x: transformed.x, y: transformed.y };
+  }
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: ((clientX - rect.left) / Math.max(rect.width, 1)) * BRACKET_STAGE_VIEWBOX.width,
+    y: ((clientY - rect.top) / Math.max(rect.height, 1)) * BRACKET_STAGE_VIEWBOX.height,
+  };
+}
+
+export function ForceVectorHandle({
+  input,
+  output,
+  dragForceAria,
+  dragHookAria,
+  onUpdate,
+}: ForceVectorHandleProps) {
+  const [draggingTarget, setDraggingTarget] = useState<'force' | 'hook' | null>(null);
+  const anchorRef = useRef<{ bracketYMm: number; hookXMm: number; hookYMm: number } | null>(null);
+
+  const bracketPtMm = transformToothPointMm(
+    TOOTH_ANATOMY.bracketXMm,
+    TOOTH_ANATOMY.bracketYMm,
+    output,
+  );
+  const hookPtMm = transformToothPointMm(
+    TOOTH_ANATOMY.bracketXMm,
+    TOOTH_ANATOMY.bracketYMm + input.powerArmMm,
+    output,
+  );
+
+  const bracketSvg = mmPointToSvg(bracketPtMm.xMm, bracketPtMm.yMm);
+  const hookSvg = mmPointToSvg(hookPtMm.xMm, hookPtMm.yMm);
+
+  const arrowLenMm =
+    MIN_ARROW_MM + ((input.forceCN - 25) / 175) * (MAX_ARROW_MM - MIN_ARROW_MM);
+  const thetaRad = (input.angleDeg * Math.PI) / 180;
+  const dirX = Math.cos(thetaRad);
+  const dirY = -Math.sin(thetaRad);
+
+  const tailPtMm = {
+    xMm: hookPtMm.xMm - arrowLenMm * dirX,
+    yMm: hookPtMm.yMm - arrowLenMm * dirY,
+  };
+  const tailSvg = mmPointToSvg(tailPtMm.xMm, tailPtMm.yMm);
+
+  // Arrowhead geometry pointing into hookSvg along (dirX, dirY)
+  const tipOffsetPx = 5;
+  const tipX = hookSvg.x - dirX * tipOffsetPx;
+  const tipY = hookSvg.y - dirY * tipOffsetPx;
+  const headLen = 10;
+  const headHalfW = 4.6;
+  const perpX = -dirY;
+  const perpY = dirX;
+  const baseMidX = tipX - dirX * headLen;
+  const baseMidY = tipY - dirY * headLen;
+  const arrowPoints = [
+    `${tipX.toFixed(2)},${tipY.toFixed(2)}`,
+    `${(baseMidX + perpX * headHalfW).toFixed(2)},${(baseMidY + perpY * headHalfW).toFixed(2)}`,
+    `${(baseMidX - perpX * headHalfW).toFixed(2)},${(baseMidY - perpY * headHalfW).toFixed(2)}`,
+  ].join(' ');
+
+  const handleForcePointerDown = (e: PointerEvent<SVGGElement>) => {
+    e.stopPropagation();
+    const svg = e.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    anchorRef.current = {
+      bracketYMm: bracketPtMm.yMm,
+      hookXMm: hookPtMm.xMm,
+      hookYMm: hookPtMm.yMm,
+    };
+    setDraggingTarget('force');
+  };
+
+  const handleForcePointerMove = (e: PointerEvent<SVGGElement>) => {
+    if (draggingTarget !== 'force') return;
+    const svg = e.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    const svgPt = clientToSvgPoint(svg, e.clientX, e.clientY);
+    const ptrMm = svgPointToMm(svgPt.x, svgPt.y);
+    const anchor = anchorRef.current ?? {
+      bracketYMm: bracketPtMm.yMm,
+      hookXMm: hookPtMm.xMm,
+      hookYMm: hookPtMm.yMm,
+    };
+
+    const dx = Math.max(0.4, anchor.hookXMm - ptrMm.xMm);
+    const dy = anchor.hookYMm - ptrMm.yMm;
+    const distMm = Math.hypot(dx, dy);
+
+    const rawForce =
+      25 + ((distMm - MIN_ARROW_MM) / (MAX_ARROW_MM - MIN_ARROW_MM)) * 175;
+    const rawAngleDeg = (-Math.atan2(dy, dx) * 180) / Math.PI;
+
+    onUpdate({
+      forceCN: Math.round(clamp(rawForce, 25, 200)),
+      angleDeg: Math.round(clamp(rawAngleDeg, -45, 45)),
+    });
+  };
+
+  const handleHookPointerDown = (e: PointerEvent<SVGGElement>) => {
+    e.stopPropagation();
+    const svg = e.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    anchorRef.current = {
+      bracketYMm: bracketPtMm.yMm,
+      hookXMm: hookPtMm.xMm,
+      hookYMm: hookPtMm.yMm,
+    };
+    setDraggingTarget('hook');
+  };
+
+  const handleHookPointerMove = (e: PointerEvent<SVGGElement>) => {
+    if (draggingTarget !== 'hook') return;
+    const svg = e.currentTarget.ownerSVGElement;
+    if (!svg) return;
+    const svgPt = clientToSvgPoint(svg, e.clientX, e.clientY);
+    const ptrMm = svgPointToMm(svgPt.x, svgPt.y);
+    const baseBracketY = anchorRef.current?.bracketYMm ?? bracketPtMm.yMm;
+    const armMm = clamp(ptrMm.yMm - baseBracketY, 0, 10);
+    onUpdate({
+      powerArmMm: Number(armMm.toFixed(1)),
+    });
+  };
+
+  const handlePointerUp = (e: PointerEvent<SVGGElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    anchorRef.current = null;
+    setDraggingTarget(null);
+  };
+
+  return (
+    <g>
+      {/* Power-arm vertical rigid extension wire from bracket slot to hook node */}
+      {input.powerArmMm > 0.05 && (
+        <line
+          x1={bracketSvg.x - 4}
+          y1={bracketSvg.y}
+          x2={hookSvg.x - 4}
+          y2={hookSvg.y}
+          stroke="#D1D5DB"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      )}
+
+      {/* Horizontal reference dashed ray from hook to aid angle perception */}
+      <line
+        x1={hookSvg.x - 132}
+        y1={hookSvg.y}
+        x2={hookSvg.x - 6}
+        y2={hookSvg.y}
+        stroke="rgba(245, 158, 11, 0.25)"
+        strokeWidth="0.85"
+        strokeDasharray="2.5 2.5"
+      />
+
+      {/* Amber Force Vector Shaft + Arrowhead */}
+      <line
+        x1={tailSvg.x}
+        y1={tailSvg.y}
+        x2={baseMidX}
+        y2={baseMidY}
+        stroke="var(--accent-amber-bright)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <polygon points={arrowPoints} fill="var(--accent-amber-bright)" />
+
+      {/* Draggable Force Vector Tip/Tail Handle */}
+      <g
+        role="button"
+        tabIndex={0}
+        aria-label={dragForceAria}
+        onPointerDown={handleForcePointerDown}
+        onPointerMove={handleForcePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            onUpdate({ forceCN: Math.min(200, input.forceCN + 5) });
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            onUpdate({ forceCN: Math.max(25, input.forceCN - 5) });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            onUpdate({ angleDeg: Math.max(-45, input.angleDeg - 2) });
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            onUpdate({ angleDeg: Math.min(45, input.angleDeg + 2) });
+          }
+        }}
+        style={{
+          cursor: draggingTarget === 'force' ? 'grabbing' : 'grab',
+          touchAction: 'none',
+        }}
+        className="focus-visible:outline-none"
+      >
+        {/* Invisible expanded touch target */}
+        <circle cx={tailSvg.x} cy={tailSvg.y} r="18" fill="transparent" />
+        {/* Outer halo ring */}
+        <circle
+          cx={tailSvg.x}
+          cy={tailSvg.y}
+          r={draggingTarget === 'force' ? 12 : 10}
+          fill="rgba(245, 158, 11, 0.16)"
+          stroke="var(--accent-amber-bright)"
+          strokeWidth="1.5"
+        />
+        <circle
+          cx={tailSvg.x}
+          cy={tailSvg.y}
+          r="4"
+          fill="var(--accent-amber-bright)"
+        />
+        {/* Live compact readout badge above handle */}
+        <g transform={`translate(${tailSvg.x.toFixed(1)}, ${(tailSvg.y - 18).toFixed(1)})`}>
+          <rect
+            x="-36"
+            y="-10"
+            width="72"
+            height="17"
+            rx="4"
+            fill="rgba(17, 19, 24, 0.88)"
+            stroke="rgba(245, 158, 11, 0.45)"
+            strokeWidth="0.75"
+          />
+          <text
+            x="0"
+            y="2"
+            textAnchor="middle"
+            fill="var(--stage-ink)"
+            fontSize="9.5"
+            fontFamily="var(--font-mono)"
+            className="tabular"
+          >
+            {`${Math.round(input.forceCN)}cN · ${input.angleDeg > 0 ? `+${input.angleDeg}` : input.angleDeg}°`}
+          </text>
+        </g>
+      </g>
+
+      {/* Draggable Power-Arm Hook Node */}
+      <g
+        role="button"
+        tabIndex={0}
+        aria-label={dragHookAria}
+        onPointerDown={handleHookPointerDown}
+        onPointerMove={handleHookPointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            onUpdate({ powerArmMm: Math.min(10, Number((input.powerArmMm + 0.5).toFixed(1))) });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            onUpdate({ powerArmMm: Math.max(0, Number((input.powerArmMm - 0.5).toFixed(1))) });
+          }
+        }}
+        style={{
+          cursor: draggingTarget === 'hook' ? 'ns-resize' : 'grab',
+          touchAction: 'none',
+        }}
+        className="focus-visible:outline-none"
+      >
+        <circle cx={hookSvg.x - 4} cy={hookSvg.y} r="14" fill="transparent" />
+        <circle
+          cx={hookSvg.x - 4}
+          cy={hookSvg.y}
+          r={draggingTarget === 'hook' ? 7 : 5.5}
+          fill="var(--stage-surface)"
+          stroke="var(--accent-amber-bright)"
+          strokeWidth="1.6"
+        />
+        <circle
+          cx={hookSvg.x - 4}
+          cy={hookSvg.y}
+          r="2"
+          fill="var(--stage-ink)"
+        />
+      </g>
+    </g>
+  );
+}
