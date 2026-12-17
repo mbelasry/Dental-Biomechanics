@@ -198,7 +198,7 @@ export const useSimStore = create<SimStoreState>((set) => ({
   activeView: hasInitialModuleInUrl ? initialFromUrl.activeModule! : 'home',
   activeModule: initialFromUrl.activeModule ?? 'bracket',
   terminology: initialFromUrl.terminology ?? 'academic',
-  locale: initialFromUrl.locale ?? 'en',
+  locale: initialFromUrl.locale ?? 'fr',
   renderStyle: 'specimen',
   layers: { ...DEFAULT_STAGE_LAYERS },
   nomenclature: initialFromUrl.nomenclature ?? 'fdi',
@@ -324,6 +324,7 @@ function toSimUrlState(state: SimStoreState) {
 }
 
 if (typeof window !== 'undefined') {
+  document.documentElement.lang = useSimStore.getState().locale;
   let urlSyncTimer: number | undefined;
   let lastSerialized =
     useSimStore.getState().activeView === 'home'
@@ -331,6 +332,9 @@ if (typeof window !== 'undefined') {
       : serializeSimUrl(toSimUrlState(useSimStore.getState()));
 
   useSimStore.subscribe((state) => {
+    if (document.documentElement.lang !== state.locale) {
+      document.documentElement.lang = state.locale;
+    }
     const nextSerialized = state.activeView === 'home' ? '' : serializeSimUrl(toSimUrlState(state));
     if (nextSerialized === lastSerialized) return;
     lastSerialized = nextSerialized;

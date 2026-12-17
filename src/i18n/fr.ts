@@ -82,6 +82,51 @@ export const fr = {
           },
         },
       },
+      footerAbout: {
+        eyebrow: 'À propos de cet atlas',
+        title: {
+          academic: 'Conçu pour la clarté spatiale en formation dentaire et au fauteuil.',
+          patient: 'Pensé pour rendre la mécanique dentaire claire, visuelle et intuitive.',
+        },
+        columns: [
+          {
+            heading: {
+              academic: 'Public visé',
+              patient: 'Pour qui ?',
+            },
+            body: {
+              academic:
+                'Étudiants en odontologie, internes en orthodontie et prothèse, enseignants projetant des cas en cours, et praticiens pour l’éducation thérapeutique au fauteuil.',
+              patient:
+                'Patients souhaitant comprendre leur traitement, étudiants en révision et praticiens expliquant simplement les mouvements dentaires ou articulaires.',
+            },
+          },
+          {
+            heading: {
+              academic: 'Physique déterministe',
+              patient: 'Effets en temps réel',
+            },
+            body: {
+              academic:
+                'Chaque migration du C_res, rapport M/F, transition rotation-translation de l’ATM et cale de Christensen est calculée en direct sans animation pré-enregistrée.',
+              patient:
+                'Chaque flèche de force, ouverture de mâchoire ou glissement occlusal se recalcule instantanément sous votre curseur.',
+            },
+          },
+          {
+            heading: {
+              academic: '100 % local & sans compte',
+              patient: 'Confidentiel sur votre appareil',
+            },
+            body: {
+              academic:
+                'Aucune inscription, aucun serveur et aucune télémétrie. Le suivi webcam optionnel de Jaw Live s’exécute intégralement dans votre navigateur.',
+              patient:
+                'Aucun compte requis et aucune donnée envoyée. Même le mode caméra optionnel reste strictement local dans votre navigateur.',
+            },
+          },
+        ],
+      },
     },
     viewport: {
       zoomIn: 'Zoom avant',

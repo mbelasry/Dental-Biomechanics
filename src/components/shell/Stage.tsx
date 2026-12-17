@@ -108,7 +108,7 @@ export function Stage({
           className="pointer-events-auto flex-1 min-w-0 flex flex-col items-end gap-1 sm:gap-1.5"
         >
           {presets && <div className="flex items-center justify-end max-w-full">{presets}</div>}
-          <StageStyleBar />
+          <StageStyleBar stageRef={stageRef} />
         </div>
       </div>
     </div>

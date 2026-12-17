@@ -4,10 +4,11 @@ import { useSimStore } from '../../store/useSimStore';
 import { useT } from '../../i18n';
 
 interface FullscreenToggleProps {
-  stageRef: RefObject<HTMLDivElement | null>;
+  stageRef?: RefObject<HTMLDivElement | null>;
+  variant?: 'shell' | 'stage';
 }
 
-export function FullscreenToggle({ stageRef }: FullscreenToggleProps) {
+export function FullscreenToggle({ stageRef, variant = 'shell' }: FullscreenToggleProps) {
   const isFullscreen = useSimStore((s) => s.isFullscreen);
   const setIsFullscreen = useSimStore((s) => s.setIsFullscreen);
   const { t } = useT();
@@ -26,7 +27,7 @@ export function FullscreenToggle({ stageRef }: FullscreenToggleProps) {
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
-      } else if (stageRef.current) {
+      } else if (stageRef?.current) {
         await stageRef.current.requestFullscreen();
       }
     } catch {
@@ -36,18 +37,31 @@ export function FullscreenToggle({ stageRef }: FullscreenToggleProps) {
 
   const label = isFullscreen ? t.shell.actions.exitFullscreen : t.shell.actions.fullscreen;
 
+  const className =
+    variant === 'stage'
+      ? `inline-flex items-center justify-center w-7 h-7 rounded-[var(--radius-pill)] border transition-colors cursor-pointer backdrop-blur-[2px] ${
+          isFullscreen
+            ? 'border-[var(--accent-amber-bright)] bg-[rgba(245,158,11,0.16)] text-[var(--stage-ink)]'
+            : 'border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] text-[var(--stage-ink-muted)] hover:text-[var(--stage-ink)]'
+        }`
+      : 'inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer';
+
+  const iconSize = variant === 'stage' ? 12 : 15;
+
   return (
     <button
       type="button"
+      data-no-pan={variant === 'stage' ? 'true' : undefined}
       onClick={handleToggle}
       title={label}
       aria-label={label}
-      className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+      aria-pressed={isFullscreen}
+      className={className}
     >
       {isFullscreen ? (
-        <Minimize2 size={15} strokeWidth={1.5} />
+        <Minimize2 size={iconSize} strokeWidth={1.5} />
       ) : (
-        <Maximize2 size={15} strokeWidth={1.5} />
+        <Maximize2 size={iconSize} strokeWidth={1.5} />
       )}
     </button>
   );

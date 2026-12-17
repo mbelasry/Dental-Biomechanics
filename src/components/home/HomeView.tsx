@@ -90,6 +90,35 @@ export function HomeView() {
             );
           })}
         </section>
+
+        {/* Editorial Bottom Description */}
+        <section
+          aria-label={t.shell.home.footerAbout.eyebrow}
+          className="mt-7 sm:mt-9 pt-6 sm:pt-7 border-t border-[var(--border-hairline)]"
+        >
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+            {t.shell.home.footerAbout.eyebrow}
+          </p>
+          <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-[20px] sm:text-[24px] font-semibold tracking-[-0.015em] leading-[1.2] text-[var(--ink-primary)] max-w-[38ch]">
+            {term(t.shell.home.footerAbout.title)}
+          </h2>
+
+          <div className="mt-4 sm:mt-5 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+            {t.shell.home.footerAbout.columns.map((col, idx) => (
+              <div
+                key={idx}
+                className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+              >
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--ink-primary)] font-medium">
+                  {term(col.heading)}
+                </h3>
+                <p className="mt-1.5 text-[12.5px] leading-[1.55] text-[var(--ink-secondary)]">
+                  {term(col.body)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </main>
   );

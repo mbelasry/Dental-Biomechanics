@@ -82,6 +82,51 @@ export const en = {
           } satisfies DualTerm,
         },
       },
+      footerAbout: {
+        eyebrow: 'About This Atlas',
+        title: {
+          academic: 'Built for spatial clarity in dental education and chairside communication.',
+          patient: 'Designed to make dental mechanics clear, visual, and intuitive.',
+        } satisfies DualTerm,
+        columns: [
+          {
+            heading: {
+              academic: 'Target Audience',
+              patient: 'Who It Is For',
+            } satisfies DualTerm,
+            body: {
+              academic:
+                'Dental students (years 3–6), orthodontic & prosthodontic residents, university lecturers projecting live cases, and clinicians explaining mechanics chairside.',
+              patient:
+                'Patients wanting to understand their treatment, students revising anatomy, and dentists explaining jaw or tooth movement clearly.',
+            } satisfies DualTerm,
+          },
+          {
+            heading: {
+              academic: 'Deterministic Physics',
+              patient: 'Live Cause & Effect',
+            } satisfies DualTerm,
+            body: {
+              academic:
+                'Every C_res shift, M/F ratio, TMJ hinge-to-translation transition, and Christensen wedge is computed deterministically in real time with zero pre-baked animations.',
+              patient:
+                'Every force arrow, jaw opening, and bite sweep recalculates immediately as you drag, so you can explore “what if” scenarios freely.',
+            } satisfies DualTerm,
+          },
+          {
+            heading: {
+              academic: 'Zero-Friction & Local',
+              patient: 'Private on Your Device',
+            } satisfies DualTerm,
+            body: {
+              academic:
+                'No login, no server, and no external telemetry. Optional webcam tracking in Jaw Live runs 100% on-device via WebAssembly.',
+              patient:
+                'No account required and nothing is uploaded. Even the optional camera mode stays strictly inside your browser.',
+            } satisfies DualTerm,
+          },
+        ],
+      },
     },
     viewport: {
       zoomIn: 'Zoom in',

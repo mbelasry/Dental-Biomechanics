@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Check, ChevronDown, Layers, RotateCcw } from 'lucide-react';
 import type { RenderStyle, StageLayers } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
+import { FullscreenToggle } from '../shell/FullscreenToggle';
 
 const STYLE_KEYS: readonly RenderStyle[] = ['specimen', 'radiograph', 'blueprint', 'focus'];
 const LAYER_KEYS: readonly (keyof StageLayers)[] = [
@@ -13,7 +14,7 @@ const LAYER_KEYS: readonly (keyof StageLayers)[] = [
   'grid',
 ];
 
-export function StageStyleBar() {
+export function StageStyleBar({ stageRef }: { stageRef?: RefObject<HTMLDivElement | null> }) {
   const renderStyle = useSimStore((s) => s.renderStyle);
   const layers = useSimStore((s) => s.layers);
   const setRenderStyle = useSimStore((s) => s.setRenderStyle);
@@ -106,6 +107,8 @@ export function StageStyleBar() {
             />
           )}
         </button>
+
+        {stageRef && <FullscreenToggle stageRef={stageRef} variant="stage" />}
       </div>
 
       {/* Desktop (>= sm): 4 Visual Style Pills + Layers Button */}
@@ -163,6 +166,8 @@ export function StageStyleBar() {
             />
           )}
         </button>
+
+        {stageRef && <FullscreenToggle stageRef={stageRef} variant="stage" />}
       </div>
 
       {/* Mobile (< sm) Style Dropdown Popover */}
