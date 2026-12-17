@@ -2,8 +2,6 @@ import { ArrowRight } from 'lucide-react';
 import type { ModuleId } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
-import { LanguageToggle } from '../shell/LanguageToggle';
-import { TerminologyToggle } from '../shell/TerminologyToggle';
 import { SpecimenPreviewSvg } from './SpecimenPreviewSvg';
 
 const SPECIMEN_ORDER: ModuleId[] = ['bracket', 'jaw', 'occlusion', 'atlas'];
@@ -17,15 +15,9 @@ export function HomeView() {
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 lg:py-8">
         {/* Editorial Hero */}
         <section className="pb-5 sm:pb-6 border-b border-[var(--border-hairline)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <p className="font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-              {t.shell.home.eyebrow}
-            </p>
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <TerminologyToggle />
-              <LanguageToggle />
-            </div>
-          </div>
+          <p className="mb-3 font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+            {t.shell.home.eyebrow}
+          </p>
 
           <h1 className="font-[family-name:var(--font-display)] text-[26px] sm:text-[34px] lg:text-[38px] font-semibold tracking-[-0.02em] leading-[1.12] text-[var(--ink-primary)] max-w-[30ch]">
             {term(t.shell.home.headline)}
