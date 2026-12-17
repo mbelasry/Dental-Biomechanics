@@ -2,15 +2,17 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { BracketInput, BracketOutput } from '../../../engine/types';
 import {
   BRACKET_STAGE_VIEWBOX,
-  TOOTH_ANATOMY,
+  getBracketToothGeometrySpec,
   mmPointToSvg,
   svgPointToMm,
 } from '../../../anatomy/toothGeometry';
+import { useSimStore } from '../../../store/useSimStore';
 import { transformToothPointMm } from './ToothSVG';
 
 interface ForceVectorHandleProps {
   input: BracketInput;
   output: BracketOutput;
+  toothFdi?: string;
   dragForceAria: string;
   dragHookAria: string;
   onUpdate: (patch: Partial<BracketInput>) => void;
@@ -46,26 +48,31 @@ function clientToSvgPoint(
 export function ForceVectorHandle({
   input,
   output,
+  toothFdi,
   dragForceAria,
   dragHookAria,
   onUpdate,
 }: ForceVectorHandleProps) {
+  const storeToothFdi = useSimStore((s) => s.selectedToothFdi);
+  const geomSpec = getBracketToothGeometrySpec(toothFdi ?? storeToothFdi);
+  const repFdi = geomSpec.fdi;
+
   const [draggingTarget, setDraggingTarget] = useState<'force' | 'hook' | null>(null);
   const anchorRef = useRef<{ bracketYMm: number; hookXMm: number; hookYMm: number } | null>(null);
 
   const bracketPtMm = transformToothPointMm(
-    TOOTH_ANATOMY.bracketXMm,
-    TOOTH_ANATOMY.bracketYMm,
+    geomSpec.bracketXMm,
+    geomSpec.bracketYMm,
     output,
   );
   const hookPtMm = transformToothPointMm(
-    TOOTH_ANATOMY.bracketXMm,
-    TOOTH_ANATOMY.bracketYMm + input.powerArmMm,
+    geomSpec.bracketXMm,
+    geomSpec.bracketYMm + input.powerArmMm,
     output,
   );
 
-  const bracketSvg = mmPointToSvg(bracketPtMm.xMm, bracketPtMm.yMm);
-  const hookSvg = mmPointToSvg(hookPtMm.xMm, hookPtMm.yMm);
+  const bracketSvg = mmPointToSvg(bracketPtMm.xMm, bracketPtMm.yMm, repFdi);
+  const hookSvg = mmPointToSvg(hookPtMm.xMm, hookPtMm.yMm, repFdi);
 
   const arrowLenMm =
     MIN_ARROW_MM + ((input.forceCN - 25) / 175) * (MAX_ARROW_MM - MIN_ARROW_MM);
@@ -77,7 +84,7 @@ export function ForceVectorHandle({
     xMm: hookPtMm.xMm - arrowLenMm * dirX,
     yMm: hookPtMm.yMm - arrowLenMm * dirY,
   };
-  const tailSvg = mmPointToSvg(tailPtMm.xMm, tailPtMm.yMm);
+  const tailSvg = mmPointToSvg(tailPtMm.xMm, tailPtMm.yMm, repFdi);
 
   // Arrowhead geometry pointing into hookSvg along (dirX, dirY)
   const tipOffsetPx = 5;
@@ -113,7 +120,7 @@ export function ForceVectorHandle({
     const svg = e.currentTarget.ownerSVGElement;
     if (!svg) return;
     const svgPt = clientToSvgPoint(svg, e.clientX, e.clientY);
-    const ptrMm = svgPointToMm(svgPt.x, svgPt.y);
+    const ptrMm = svgPointToMm(svgPt.x, svgPt.y, repFdi);
     const anchor = anchorRef.current ?? {
       bracketYMm: bracketPtMm.yMm,
       hookXMm: hookPtMm.xMm,
@@ -152,7 +159,7 @@ export function ForceVectorHandle({
     const svg = e.currentTarget.ownerSVGElement;
     if (!svg) return;
     const svgPt = clientToSvgPoint(svg, e.clientX, e.clientY);
-    const ptrMm = svgPointToMm(svgPt.x, svgPt.y);
+    const ptrMm = svgPointToMm(svgPt.x, svgPt.y, repFdi);
     const baseBracketY = anchorRef.current?.bracketYMm ?? bracketPtMm.yMm;
     const armMm = clamp(ptrMm.yMm - baseBracketY, 0, 10);
     onUpdate({
@@ -169,7 +176,7 @@ export function ForceVectorHandle({
   };
 
   return (
-    <g>
+    <g data-layer="vectors">
       {/* Power-arm vertical rigid extension wire from bracket slot to hook node */}
       {input.powerArmMm > 0.05 && (
         <line
@@ -236,9 +243,7 @@ export function ForceVectorHandle({
         }}
         className="focus-visible:outline-none"
       >
-        {/* Invisible expanded touch target */}
         <circle cx={tailSvg.x} cy={tailSvg.y} r="18" fill="transparent" />
-        {/* Outer halo ring */}
         <circle
           cx={tailSvg.x}
           cy={tailSvg.y}
@@ -253,7 +258,6 @@ export function ForceVectorHandle({
           r="4"
           fill="var(--accent-amber-bright)"
         />
-        {/* Live compact readout badge above handle */}
         <g transform={`translate(${tailSvg.x.toFixed(1)}, ${(tailSvg.y - 18).toFixed(1)})`}>
           <rect
             x="-36"

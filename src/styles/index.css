@@ -65,6 +65,90 @@
   background-size: 24px 24px;
 }
 
+/* === Stage Visual Rendering Styles === */
+.stage-style-specimen {
+  --stage-bg: #07080A;
+}
+
+.stage-style-radiograph {
+  --stage-bg: #030508;
+  --stage-grid: rgba(203, 213, 225, 0.05);
+  --stage-leader: rgba(226, 232, 240, 0.58);
+  --anat-enamel: #F1F5F9;
+  --anat-dentin: #CBD5E1;
+  --anat-pulp: #0A0E13;
+  --anat-bone-cortical: #CBD5E1;
+  --anat-bone-trabecular: #64748B;
+  --anat-disc-healthy: #E2E8F0;
+  --anat-disc-displaced: #CBD5E1;
+  --anat-disc-locked: #94A3B8;
+  --anat-muscle: #94A3B8;
+}
+
+.stage-style-radiograph [data-stage-svg="true"] {
+  filter: grayscale(1) contrast(1.16);
+}
+
+.stage-style-blueprint {
+  --stage-bg: #060A12;
+  --stage-grid: rgba(56, 189, 248, 0.07);
+  --stage-leader: rgba(229, 231, 235, 0.65);
+}
+
+.stage-style-blueprint [data-stage-svg="true"] [data-layer="anatomy"] :is(path, rect, circle, ellipse, polygon):not([fill="none"]):not([fill="transparent"]):not([stroke="transparent"]),
+.stage-style-blueprint [data-stage-svg="true"] [data-layer="bone"] :is(path, rect, circle, ellipse, polygon):not([fill="none"]):not([fill="transparent"]):not([stroke="transparent"]) {
+  fill: #E5E7EB;
+  fill-opacity: 0.04;
+  stroke: #E5E7EB;
+  stroke-opacity: 0.85;
+}
+
+.stage-style-blueprint [data-stage-svg="true"] [data-layer="anatomy"] :is(path, line, polyline)[fill="none"],
+.stage-style-blueprint [data-stage-svg="true"] [data-layer="bone"] :is(path, line, polyline)[fill="none"] {
+  stroke: #E5E7EB;
+  stroke-opacity: 0.85;
+}
+
+.stage-style-focus {
+  --stage-bg: #07080A;
+}
+
+.stage-style-focus [data-stage-svg="true"] [data-layer="anatomy"],
+.stage-style-focus [data-stage-svg="true"] [data-layer="bone"],
+.stage-style-focus [data-stage-svg="true"] [data-layer="softTissue"] {
+  opacity: 0.35;
+}
+
+/* === Stage Layer Visibility Toggles === */
+[data-stage-svg="true"] [data-layer] {
+  transition: opacity 150ms ease;
+}
+
+.stage-hide-labels [data-stage-svg="true"] [data-layer="labels"] {
+  display: none;
+}
+
+.stage-hide-bone [data-stage-svg="true"] [data-layer="bone"] {
+  display: none;
+}
+
+.stage-hide-softTissue [data-stage-svg="true"] [data-layer="softTissue"] {
+  display: none;
+}
+
+.stage-hide-vectors [data-stage-svg="true"] [data-layer="vectors"] {
+  display: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,4 +1,4 @@
-import type { ModuleId } from '../engine/types';
+import type { ModuleId, RenderStyle } from '../engine/types';
 
 export interface ExportReadoutItem {
   label: string;
@@ -10,6 +10,8 @@ export interface ExportStagePngOptions {
   title: string;
   badge?: string;
   readouts: ExportReadoutItem[];
+  renderStyle?: RenderStyle;
+  showGrid?: boolean;
 }
 
 const CANVAS_WIDTH = 2400;
@@ -17,14 +19,26 @@ const CANVAS_HEIGHT = 1500;
 const WATERMARK_TEXT =
   'Dental Biomechanics Live — Educational Teaching Model (Not for clinical diagnosis)';
 
-function resolveCssVars(value: string, rootStyle: CSSStyleDeclaration): string {
+const GRAPHIC_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+  'text',
+  'tspan',
+]);
+
+function resolveCssVars(value: string, stageStyle: CSSStyleDeclaration): string {
   if (!value.includes('var(')) return value;
   let current = value;
   for (let pass = 0; pass < 4; pass++) {
     const next = current.replace(
       /var\(\s*(--[a-zA-Z0-9_-]+)(?:\s*,\s*([^)]+))?\s*\)/g,
       (_match, varName: string, fallback?: string) => {
-        const resolved = rootStyle.getPropertyValue(varName).trim();
+        const resolved = stageStyle.getPropertyValue(varName).trim();
         if (resolved) return resolved;
         return fallback ? fallback.trim() : '';
       },
@@ -35,40 +49,116 @@ function resolveCssVars(value: string, rootStyle: CSSStyleDeclaration): string {
   return current;
 }
 
-function inlineSvgStylesAndVars(svgClone: SVGSVGElement, rootStyle: CSSStyleDeclaration): void {
+function parseRenderStyleAttr(val: string | null): RenderStyle | undefined {
+  if (val === 'specimen' || val === 'radiograph' || val === 'blueprint' || val === 'focus') {
+    return val;
+  }
+  return undefined;
+}
+
+function getBackgroundColor(renderStyle: RenderStyle): string {
+  if (renderStyle === 'radiograph') return '#030508';
+  if (renderStyle === 'blueprint') return '#060A12';
+  return '#07080A';
+}
+
+function getGridStrokeColor(renderStyle: RenderStyle): string {
+  if (renderStyle === 'blueprint') return 'rgba(56, 189, 248, 0.055)';
+  if (renderStyle === 'radiograph') return 'rgba(203, 213, 225, 0.036)';
+  return 'rgba(255, 255, 255, 0.032)';
+}
+
+function inlineSvgStylesAndVars(
+  origSvg: SVGSVGElement,
+  cloneSvg: SVGSVGElement,
+  stageStyle: CSSStyleDeclaration,
+): void {
   const fontDisplay =
-    rootStyle.getPropertyValue('--font-display').trim() || "'Source Serif 4', Georgia, serif";
+    stageStyle.getPropertyValue('--font-display').trim() || "'Source Serif 4', Georgia, serif";
   const fontSans =
-    rootStyle.getPropertyValue('--font-sans').trim() ||
+    stageStyle.getPropertyValue('--font-sans').trim() ||
     "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
   const fontMono =
-    rootStyle.getPropertyValue('--font-mono').trim() || "'JetBrains Mono', ui-monospace, monospace";
+    stageStyle.getPropertyValue('--font-mono').trim() || "'JetBrains Mono', ui-monospace, monospace";
 
-  const elements: Element[] = [svgClone, ...Array.from(svgClone.querySelectorAll('*'))];
+  const origEls: Element[] = [origSvg, ...Array.from(origSvg.querySelectorAll('*'))];
+  const cloneEls: Element[] = [cloneSvg, ...Array.from(cloneSvg.querySelectorAll('*'))];
 
-  for (const el of elements) {
-    // Resolve var(...) in all attributes
-    for (const attr of Array.from(el.attributes)) {
+  const count = Math.min(origEls.length, cloneEls.length);
+
+  for (let i = 0; i < count; i++) {
+    const origEl = origEls[i];
+    const cloneEl = cloneEls[i];
+    if (!origEl || !cloneEl) continue;
+
+    // 1. Resolve var(...) in all attributes on the cloned node
+    for (const attr of Array.from(cloneEl.attributes)) {
       if (attr.value.includes('var(')) {
-        el.setAttribute(attr.name, resolveCssVars(attr.value, rootStyle));
+        cloneEl.setAttribute(attr.name, resolveCssVars(attr.value, stageStyle));
       }
     }
 
-    // Ensure font-family fallback & tabular-nums on SVG text nodes
-    if (el.tagName.toLowerCase() === 'text' || el.tagName.toLowerCase() === 'tspan') {
-      const currentFont = el.getAttribute('font-family');
-      if (!currentFont) {
-        el.setAttribute('font-family', fontSans);
-      } else if (currentFont.includes('JetBrains Mono')) {
-        el.setAttribute('font-family', fontMono);
-      } else if (currentFont.includes('Source Serif')) {
-        el.setAttribute('font-family', fontDisplay);
+    const tag = cloneEl.tagName.toLowerCase();
+
+    // Skip computed paint/display copying on root <svg> and non-rendered <defs> descendants
+    if (i > 0 && !origEl.closest('defs')) {
+      const cs = getComputedStyle(origEl);
+
+      if (cs.display === 'none') {
+        cloneEl.setAttribute('display', 'none');
+        if (cloneEl instanceof SVGElement) {
+          cloneEl.style.display = 'none';
+        }
       }
 
-      const cls = el.getAttribute('class') ?? '';
+      if (cs.opacity && cs.opacity !== '1') {
+        cloneEl.setAttribute('opacity', cs.opacity);
+        if (cloneEl instanceof SVGElement) {
+          cloneEl.style.opacity = cs.opacity;
+        }
+      }
+
+      if (GRAPHIC_TAGS.has(tag)) {
+        const origFillAttr = origEl.getAttribute('fill') ?? '';
+        const origStrokeAttr = origEl.getAttribute('stroke') ?? '';
+
+        if (origFillAttr.trim().startsWith('url(') && cs.fill.startsWith('url(')) {
+          cloneEl.setAttribute('fill', origFillAttr);
+        } else if (cs.fill) {
+          cloneEl.setAttribute('fill', cs.fill);
+        }
+
+        if (cs.fill !== 'none' && cs.fillOpacity) {
+          cloneEl.setAttribute('fill-opacity', cs.fillOpacity);
+        }
+
+        if (origStrokeAttr.trim().startsWith('url(') && cs.stroke.startsWith('url(')) {
+          cloneEl.setAttribute('stroke', origStrokeAttr);
+        } else if (cs.stroke) {
+          cloneEl.setAttribute('stroke', cs.stroke);
+        }
+
+        if (cs.stroke !== 'none' && cs.strokeOpacity) {
+          cloneEl.setAttribute('stroke-opacity', cs.strokeOpacity);
+        }
+      }
+    }
+
+    // 2. Ensure font-family fallback & tabular-nums on SVG text nodes
+    if (tag === 'text' || tag === 'tspan') {
+      const currentFont = cloneEl.getAttribute('font-family');
+      if (!currentFont) {
+        cloneEl.setAttribute('font-family', fontSans);
+      } else if (currentFont.includes('JetBrains Mono')) {
+        cloneEl.setAttribute('font-family', fontMono);
+      } else if (currentFont.includes('Source Serif')) {
+        cloneEl.setAttribute('font-family', fontDisplay);
+      }
+
+      const cls = cloneEl.getAttribute('class') ?? '';
       if (cls.includes('tabular')) {
-        const existingStyle = el.getAttribute('style') ?? '';
-        el.setAttribute(
+        const existingStyle = cloneEl.getAttribute('style') ?? '';
+        cloneEl.setAttribute(
           'style',
           `${existingStyle}${existingStyle && !existingStyle.endsWith(';') ? ';' : ''}font-variant-numeric:tabular-nums;`,
         );
@@ -126,7 +216,19 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     }
   }
 
-  const rootStyle = getComputedStyle(document.documentElement);
+  const stageRoot = document.querySelector('[data-stage-root="true"]');
+  const stageStyle = getComputedStyle(
+    stageRoot instanceof Element ? stageRoot : document.documentElement,
+  );
+
+  const renderStyle: RenderStyle =
+    options.renderStyle ??
+    parseRenderStyleAttr(stageRoot?.getAttribute('data-render-style') ?? null) ??
+    'specimen';
+
+  const gridAttr = stageRoot?.getAttribute('data-show-grid');
+  const showGrid = options.showGrid ?? (gridAttr !== 'false');
+
   const { width: vbWidth, height: vbHeight } = parseViewBox(stageSvg);
 
   const cloned = stageSvg.cloneNode(true) as SVGSVGElement;
@@ -135,8 +237,9 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
   cloned.setAttribute('width', String(vbWidth));
   cloned.setAttribute('height', String(vbHeight));
   cloned.removeAttribute('class');
+  cloned.style.filter = '';
 
-  inlineSvgStylesAndVars(cloned, rootStyle);
+  inlineSvgStylesAndVars(stageSvg, cloned, stageStyle);
 
   const serializer = new XMLSerializer();
   const svgMarkup = serializer.serializeToString(cloned);
@@ -157,26 +260,28 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
 
-    // 1. Pitch-dark obsidian background + subtle anatomical grid
-    ctx.fillStyle = '#07080A';
+    // 1. Style-matched dark background + optional anatomical grid
+    ctx.fillStyle = getBackgroundColor(renderStyle);
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.032)';
-    ctx.lineWidth = 1;
-    for (let x = 48; x < CANVAS_WIDTH; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, CANVAS_HEIGHT);
-      ctx.stroke();
-    }
-    for (let y = 48; y < CANVAS_HEIGHT; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(CANVAS_WIDTH, y);
-      ctx.stroke();
+    if (showGrid) {
+      ctx.strokeStyle = getGridStrokeColor(renderStyle);
+      ctx.lineWidth = 1;
+      for (let x = 48; x < CANVAS_WIDTH; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, CANVAS_HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 48; y < CANVAS_HEIGHT; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(CANVAS_WIDTH, y);
+        ctx.stroke();
+      }
     }
 
-    // 2. Top editorial header & live telemetry readout strip
+    // 2. Top editorial header & live telemetry readout strip (unfiltered)
     const padX = 72;
     ctx.fillStyle = '#F5F5F7';
     ctx.font = "600 34px 'Source Serif 4', Georgia, serif";
@@ -234,7 +339,7 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     ctx.lineTo(CANVAS_WIDTH - padX, 162);
     ctx.stroke();
 
-    // 3. Center SVG preserving exact viewBox aspect ratio
+    // 3. Center SVG preserving exact viewBox aspect ratio (apply radiograph filter only to image draw)
     const stageX = padX;
     const stageY = 176;
     const stageW = CANVAS_WIDTH - padX * 2;
@@ -245,9 +350,16 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     const drawX = stageX + (stageW - drawW) / 2;
     const drawY = stageY + (stageH - drawH) / 2;
 
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    if (renderStyle === 'radiograph') {
+      ctx.save();
+      ctx.filter = 'grayscale(1) contrast(1.16)';
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    }
 
-    // 4. Bottom educational watermark strip
+    // 4. Bottom educational watermark strip (unfiltered)
     ctx.strokeStyle = '#23262E';
     ctx.lineWidth = 1.5;
     ctx.beginPath();

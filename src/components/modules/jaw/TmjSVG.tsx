@@ -228,6 +228,7 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
 
       {/* 1. Ghost Mandible at Rest (ICP reference) */}
       <g
+        data-layer="anatomy"
         transform={`translate(${restCondyleSvg.x.toFixed(2)}, ${restCondyleSvg.y.toFixed(2)})`}
         opacity="0.16"
         className="pointer-events-none"
@@ -248,8 +249,9 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
         />
       </g>
 
-      {/* 2. Temporal Bone (Glenoid Fossa + Sigmoidal Articular Eminence + Zygomatic Arch) */}
-      <g className="pointer-events-none">
+      {/* 2. Temporal, Maxillary & Mandibular Bone */}
+      <g data-layer="bone" className="pointer-events-none">
+        {/* Temporal Bone (Glenoid Fossa + Sigmoidal Articular Eminence + Zygomatic Arch) */}
         <path
           d={temporal.boneFillPath}
           fill="rgba(190,181,164,0.12)"
@@ -275,18 +277,8 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
           stroke="var(--anat-bone-trabecular)"
           strokeWidth="1.1"
         />
-        {/* Condyle center path along eminence */}
-        <path
-          d={temporal.eminenceTrackPath}
-          fill="none"
-          stroke="rgba(245,158,11,0.38)"
-          strokeWidth="1"
-          strokeDasharray="3 3"
-        />
-      </g>
 
-      {/* 3. Fixed Maxilla & Upper Teeth */}
-      <g className="pointer-events-none">
+        {/* Fixed Maxillary Bone */}
         <path
           d={maxilla.maxillaBonePath}
           fill="rgba(190,181,164,0.11)"
@@ -295,6 +287,30 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
           strokeLinejoin="round"
         />
         <path d={maxilla.maxillaBonePath} fill="url(#tmj-trabecular)" />
+
+        {/* Live Articulated Mandible Bone */}
+        <g
+          transform={`translate(${condyleSvg.x.toFixed(2)}, ${condyleSvg.y.toFixed(2)}) rotate(${(-output.effectiveRotationDeg).toFixed(2)})`}
+        >
+          <path
+            d={mandible.mandibleBodyPath}
+            fill="rgba(223,213,195,0.14)"
+            stroke="var(--anat-bone-cortical)"
+            strokeWidth="1.35"
+            strokeLinejoin="round"
+          />
+          <path d={mandible.mandibleBodyPath} fill="url(#tmj-trabecular)" />
+          <path
+            d={mandible.condyleHeadPath}
+            fill="rgba(243,239,230,0.22)"
+            stroke="var(--anat-enamel)"
+            strokeWidth="1.3"
+          />
+        </g>
+      </g>
+
+      {/* 3. Upper & Lower Dentition */}
+      <g data-layer="anatomy" className="pointer-events-none">
         <path
           d={maxilla.upperIncisorPath}
           fill="url(#tmj-tooth-grad)"
@@ -307,43 +323,26 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
           stroke="var(--anat-enamel)"
           strokeWidth="1.0"
         />
+        <g
+          transform={`translate(${condyleSvg.x.toFixed(2)}, ${condyleSvg.y.toFixed(2)}) rotate(${(-output.effectiveRotationDeg).toFixed(2)})`}
+        >
+          <path
+            d={mandible.lowerIncisorPath}
+            fill="url(#tmj-tooth-grad)"
+            stroke="var(--anat-enamel)"
+            strokeWidth="1.1"
+          />
+          <path
+            d={mandible.lowerMolarPath}
+            fill="url(#tmj-tooth-grad)"
+            stroke="var(--anat-enamel)"
+            strokeWidth="1.0"
+          />
+        </g>
       </g>
 
-      {/* 4. Live Articulated Mandible */}
-      <g
-        transform={`translate(${condyleSvg.x.toFixed(2)}, ${condyleSvg.y.toFixed(2)}) rotate(${(-output.effectiveRotationDeg).toFixed(2)})`}
-        className="pointer-events-none"
-      >
-        <path
-          d={mandible.mandibleBodyPath}
-          fill="rgba(223,213,195,0.14)"
-          stroke="var(--anat-bone-cortical)"
-          strokeWidth="1.35"
-          strokeLinejoin="round"
-        />
-        <path d={mandible.mandibleBodyPath} fill="url(#tmj-trabecular)" />
-        <path
-          d={mandible.condyleHeadPath}
-          fill="rgba(243,239,230,0.22)"
-          stroke="var(--anat-enamel)"
-          strokeWidth="1.3"
-        />
-        <path
-          d={mandible.lowerIncisorPath}
-          fill="url(#tmj-tooth-grad)"
-          stroke="var(--anat-enamel)"
-          strokeWidth="1.1"
-        />
-        <path
-          d={mandible.lowerMolarPath}
-          fill="url(#tmj-tooth-grad)"
-          stroke="var(--anat-enamel)"
-          strokeWidth="1.0"
-        />
-      </g>
-
-      {/* 5. Retrodiscal Bilaminar Zone (elastic fibers stretching with condyle & disc) */}
-      <g className="pointer-events-none">
+      {/* 4. Soft Tissue: Retrodiscal Bilaminar Zone & Biconcave Articular Disc */}
+      <g data-layer="softTissue" className="pointer-events-none">
         {dynamic.bilaminarPaths.map((d, idx) => (
           <path
             key={idx}
@@ -355,70 +354,77 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
             strokeDasharray={idx === 1 ? undefined : '2.5 2'}
           />
         ))}
-      </g>
-
-      {/* 6. Biconcave Articular Disc */}
-      <g transform={dynamic.discTransform} className="pointer-events-none">
-        <path
-          d={dynamic.discPath}
-          fill={dynamic.discColorVar}
-          fillOpacity="0.32"
-          stroke={dynamic.discColorVar}
-          strokeWidth="1.65"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      {/* 7. DDwR Click Zone Pulse & Callout */}
-      {output.isClickZone && (
-        <g className="pointer-events-none">
-          <circle
-            cx={dynamic.discCenterSvg.x}
-            cy={dynamic.discCenterSvg.y}
-            r="14"
-            fill="none"
-            stroke="var(--accent-amber-bright)"
-            strokeWidth="2"
-            className="tmj-click-pulse"
+        <g transform={dynamic.discTransform}>
+          <path
+            d={dynamic.discPath}
+            fill={dynamic.discColorVar}
+            fillOpacity="0.32"
+            stroke={dynamic.discColorVar}
+            strokeWidth="1.65"
+            strokeLinejoin="round"
           />
-          <circle
-            cx={dynamic.discCenterSvg.x}
-            cy={dynamic.discCenterSvg.y}
-            r="9"
-            fill="rgba(245,158,11,0.22)"
-            stroke="var(--accent-amber-bright)"
-            strokeWidth="1.25"
-          />
-          <g
-            transform={`translate(${(dynamic.discCenterSvg.x - 12).toFixed(1)}, ${(dynamic.discCenterSvg.y - 34).toFixed(1)})`}
-          >
-            <rect
-              x="-86"
-              y="-12"
-              width="172"
-              height="22"
-              rx="11"
-              fill="rgba(17,19,24,0.92)"
-              stroke="var(--accent-amber-bright)"
-              strokeWidth="1"
-            />
-            <text
-              x="0"
-              y="2.5"
-              textAnchor="middle"
-              fill="var(--accent-amber-bright)"
-              fontSize="10.5"
-              fontWeight="600"
-              fontFamily="var(--font-mono)"
-            >
-              {term(t.jaw.stage.clickCallout)}
-            </text>
-          </g>
         </g>
-      )}
+      </g>
 
-      {/* 8. Dynamic Masticatory Muscle Force Vectors */}
-      <g className="pointer-events-none">
+      {/* 5. Kinematic Trajectory, Click Callout, Muscle Vectors & Caliper */}
+      <g data-layer="vectors" className="pointer-events-none">
+        {/* Condyle center path along eminence */}
+        <path
+          d={temporal.eminenceTrackPath}
+          fill="none"
+          stroke="rgba(245,158,11,0.38)"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
+
+        {/* DDwR Click Zone Pulse & Callout */}
+        {output.isClickZone && (
+          <g>
+            <circle
+              cx={dynamic.discCenterSvg.x}
+              cy={dynamic.discCenterSvg.y}
+              r="14"
+              fill="none"
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="2"
+              className="tmj-click-pulse"
+            />
+            <circle
+              cx={dynamic.discCenterSvg.x}
+              cy={dynamic.discCenterSvg.y}
+              r="9"
+              fill="rgba(245,158,11,0.22)"
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="1.25"
+            />
+            <g
+              transform={`translate(${(dynamic.discCenterSvg.x - 12).toFixed(1)}, ${(dynamic.discCenterSvg.y - 34).toFixed(1)})`}
+            >
+              <rect
+                x="-86"
+                y="-12"
+                width="172"
+                height="22"
+                rx="11"
+                fill="rgba(17,19,24,0.92)"
+                stroke="var(--accent-amber-bright)"
+                strokeWidth="1"
+              />
+              <text
+                x="0"
+                y="2.5"
+                textAnchor="middle"
+                fill="var(--accent-amber-bright)"
+                fontSize="10.5"
+                fontWeight="600"
+                fontFamily="var(--font-mono)"
+              >
+                {term(t.jaw.stage.clickCallout)}
+              </text>
+            </g>
+          </g>
+        )}
+
         {/* Masseter */}
         <line
           x1={dynamic.masseterLine.from.x}
@@ -452,190 +458,193 @@ export function TmjSVG({ input, output, onUpdate, svgRef: externalRef }: TmjSVGP
           strokeOpacity={latPtOpacity}
           markerEnd="url(#tmj-muscle-arrow)"
         />
+
+        {/* Interincisal Opening Gap Caliper */}
+        {output.interincisalOpeningMm > 1.5 && (
+          <g>
+            <line
+              x1={upperIncisorTipSvg.x - 14}
+              y1={upperIncisorTipSvg.y}
+              x2={lowerIncisorTipSvg.x - 14}
+              y2={lowerIncisorTipSvg.y}
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="1"
+              strokeDasharray="2.5 2"
+            />
+            <line
+              x1={upperIncisorTipSvg.x - 18}
+              y1={upperIncisorTipSvg.y}
+              x2={upperIncisorTipSvg.x - 10}
+              y2={upperIncisorTipSvg.y}
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="1"
+            />
+            <line
+              x1={lowerIncisorTipSvg.x - 18}
+              y1={lowerIncisorTipSvg.y}
+              x2={lowerIncisorTipSvg.x - 10}
+              y2={lowerIncisorTipSvg.y}
+              stroke="var(--accent-amber-bright)"
+              strokeWidth="1"
+            />
+            <text
+              x={(upperIncisorTipSvg.x + lowerIncisorTipSvg.x) / 2 - 22}
+              y={(upperIncisorTipSvg.y + lowerIncisorTipSvg.y) / 2 + 3.5}
+              textAnchor="end"
+              fill="var(--accent-amber-bright)"
+              fontSize="11"
+              fontWeight="600"
+              fontFamily="var(--font-mono)"
+              className="tabular"
+            >
+              {output.interincisalOpeningMm.toFixed(1)} mm
+            </text>
+          </g>
+        )}
       </g>
 
-      {/* 9. Interincisal Opening Gap Caliper */}
-      {output.interincisalOpeningMm > 1.5 && (
-        <g className="pointer-events-none">
-          <line
-            x1={upperIncisorTipSvg.x - 14}
-            y1={upperIncisorTipSvg.y}
-            x2={lowerIncisorTipSvg.x - 14}
-            y2={lowerIncisorTipSvg.y}
-            stroke="var(--accent-amber-bright)"
-            strokeWidth="1"
-            strokeDasharray="2.5 2"
-          />
-          <line
-            x1={upperIncisorTipSvg.x - 18}
-            y1={upperIncisorTipSvg.y}
-            x2={upperIncisorTipSvg.x - 10}
-            y2={upperIncisorTipSvg.y}
-            stroke="var(--accent-amber-bright)"
-            strokeWidth="1"
-          />
-          <line
-            x1={lowerIncisorTipSvg.x - 18}
-            y1={lowerIncisorTipSvg.y}
-            x2={lowerIncisorTipSvg.x - 10}
-            y2={lowerIncisorTipSvg.y}
-            stroke="var(--accent-amber-bright)"
-            strokeWidth="1"
-          />
-          <text
-            x={(upperIncisorTipSvg.x + lowerIncisorTipSvg.x) / 2 - 22}
-            y={(upperIncisorTipSvg.y + lowerIncisorTipSvg.y) / 2 + 3.5}
-            textAnchor="end"
-            fill="var(--accent-amber-bright)"
-            fontSize="11"
-            fontWeight="600"
-            fontFamily="var(--font-mono)"
-            className="tabular"
+      {/* 6. Non-overlapping Anatomical Hairline Leader Lines */}
+      <g data-layer="labels" className="pointer-events-none">
+        {/* Left Column (strict top-to-bottom order matching anatomical Y) */}
+        <LeaderLine
+          landmark={mmToSvg(-20, -14)}
+          shelfX={168}
+          shelfY={104}
+          side="left"
+          label={term(t.jaw.labels.temporalis)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={temporal.eminenceLandmark}
+          shelfX={168}
+          shelfY={144}
+          side="left"
+          label={term(t.jaw.labels.articularEminence)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={dynamic.lateralPterygoidLine.mid}
+          shelfX={168}
+          shelfY={184}
+          side="left"
+          label={term(t.jaw.labels.lateralPterygoid)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={lowerIncisorTipSvg}
+          shelfX={168}
+          shelfY={lowerIncisorShelfY}
+          side="left"
+          label={term(t.jaw.labels.lowerIncisor)}
+          italic={isAcademic}
+        />
+
+        {/* Right Column (kept <= 256px so bottom-right Posselt inset never overlaps) */}
+        <LeaderLine
+          landmark={temporal.fossaRoofLandmark}
+          shelfX={636}
+          shelfY={96}
+          side="right"
+          label={term(t.jaw.labels.glenoidFossa)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={dynamic.discCenterSvg}
+          shelfX={636}
+          shelfY={136}
+          side="right"
+          label={term(t.jaw.labels.articularDisc)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={dynamic.bilaminarMidSvg}
+          shelfX={636}
+          shelfY={176}
+          side="right"
+          label={term(t.jaw.labels.retrodiscalZone)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={{ x: condyleSvg.x + 6, y: condyleSvg.y + 4 }}
+          shelfX={636}
+          shelfY={216}
+          side="right"
+          label={term(t.jaw.labels.condyle)}
+          italic={isAcademic}
+        />
+        <LeaderLine
+          landmark={dynamic.masseterLine.mid}
+          shelfX={636}
+          shelfY={256}
+          side="right"
+          label={term(t.jaw.labels.masseter)}
+          italic={isAcademic}
+        />
+      </g>
+
+      {/* 7. Direct Pointer Drag Handles */}
+      <g data-layer="vectors">
+        {!input.coupleTranslation && (
+          <g
+            role="slider"
+            aria-label={term(t.jaw.controls.translation)}
+            aria-valuemin={0}
+            aria-valuemax={15}
+            aria-valuenow={input.translationMm}
+            onPointerDown={handleCondylePointerDown}
+            onPointerMove={handleCondylePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            style={{ cursor: draggingHandle === 'condyle' ? 'grabbing' : 'grab', touchAction: 'none' }}
           >
-            {output.interincisalOpeningMm.toFixed(1)} mm
-          </text>
-        </g>
-      )}
+            <circle
+              cx={condyleSvg.x}
+              cy={condyleSvg.y}
+              r="14"
+              fill="transparent"
+            />
+            <circle
+              cx={condyleSvg.x}
+              cy={condyleSvg.y}
+              r="8.5"
+              fill="rgba(125,211,252,0.16)"
+              stroke="var(--stress-tension)"
+              strokeWidth="1.75"
+            />
+            <circle cx={condyleSvg.x} cy={condyleSvg.y} r="2.5" fill="var(--stress-tension)" />
+          </g>
+        )}
 
-      {/* 10. Non-overlapping Anatomical Hairline Leader Lines */}
-      {/* Left Column (strict top-to-bottom order matching anatomical Y) */}
-      <LeaderLine
-        landmark={mmToSvg(-20, -14)}
-        shelfX={168}
-        shelfY={104}
-        side="left"
-        label={term(t.jaw.labels.temporalis)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={temporal.eminenceLandmark}
-        shelfX={168}
-        shelfY={144}
-        side="left"
-        label={term(t.jaw.labels.articularEminence)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={dynamic.lateralPterygoidLine.mid}
-        shelfX={168}
-        shelfY={184}
-        side="left"
-        label={term(t.jaw.labels.lateralPterygoid)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={lowerIncisorTipSvg}
-        shelfX={168}
-        shelfY={lowerIncisorShelfY}
-        side="left"
-        label={term(t.jaw.labels.lowerIncisor)}
-        italic={isAcademic}
-      />
-
-      {/* Right Column (kept <= 256px so bottom-right Posselt inset never overlaps) */}
-      <LeaderLine
-        landmark={temporal.fossaRoofLandmark}
-        shelfX={636}
-        shelfY={96}
-        side="right"
-        label={term(t.jaw.labels.glenoidFossa)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={dynamic.discCenterSvg}
-        shelfX={636}
-        shelfY={136}
-        side="right"
-        label={term(t.jaw.labels.articularDisc)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={dynamic.bilaminarMidSvg}
-        shelfX={636}
-        shelfY={176}
-        side="right"
-        label={term(t.jaw.labels.retrodiscalZone)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={{ x: condyleSvg.x + 6, y: condyleSvg.y + 4 }}
-        shelfX={636}
-        shelfY={216}
-        side="right"
-        label={term(t.jaw.labels.condyle)}
-        italic={isAcademic}
-      />
-      <LeaderLine
-        landmark={dynamic.masseterLine.mid}
-        shelfX={636}
-        shelfY={256}
-        side="right"
-        label={term(t.jaw.labels.masseter)}
-        italic={isAcademic}
-      />
-
-      {/* 11. Direct Pointer Drag Handle: Condyle (when uncoupled) */}
-      {!input.coupleTranslation && (
         <g
           role="slider"
-          aria-label={term(t.jaw.controls.translation)}
+          aria-label={term(t.jaw.controls.rotation)}
           aria-valuemin={0}
-          aria-valuemax={15}
-          aria-valuenow={input.translationMm}
-          onPointerDown={handleCondylePointerDown}
-          onPointerMove={handleCondylePointerMove}
+          aria-valuemax={34}
+          aria-valuenow={input.rotationDeg}
+          onPointerDown={handleChinPointerDown}
+          onPointerMove={handleChinPointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          style={{ cursor: draggingHandle === 'condyle' ? 'grabbing' : 'grab', touchAction: 'none' }}
+          style={{ cursor: draggingHandle === 'chin' ? 'grabbing' : 'grab', touchAction: 'none' }}
         >
+          {/* Invisible 20px touch-friendly hit target */}
+          <circle cx={chinHandleSvg.x} cy={chinHandleSvg.y} r="20" fill="transparent" />
+          {/* Outer amber halo */}
           <circle
-            cx={condyleSvg.x}
-            cy={condyleSvg.y}
-            r="14"
-            fill="transparent"
-          />
-          <circle
-            cx={condyleSvg.x}
-            cy={condyleSvg.y}
-            r="8.5"
-            fill="rgba(125,211,252,0.16)"
-            stroke="var(--stress-tension)"
+            cx={chinHandleSvg.x}
+            cy={chinHandleSvg.y}
+            r={draggingHandle === 'chin' ? '12.5' : '10.5'}
+            fill="rgba(245,158,11,0.18)"
+            stroke="var(--accent-amber-bright)"
             strokeWidth="1.75"
           />
-          <circle cx={condyleSvg.x} cy={condyleSvg.y} r="2.5" fill="var(--stress-tension)" />
+          <circle
+            cx={chinHandleSvg.x}
+            cy={chinHandleSvg.y}
+            r="3.2"
+            fill="var(--accent-amber-bright)"
+          />
         </g>
-      )}
-
-      {/* 12. Direct Pointer Drag Handle: Chin / Opening Arc */}
-      <g
-        role="slider"
-        aria-label={term(t.jaw.controls.rotation)}
-        aria-valuemin={0}
-        aria-valuemax={34}
-        aria-valuenow={input.rotationDeg}
-        onPointerDown={handleChinPointerDown}
-        onPointerMove={handleChinPointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        style={{ cursor: draggingHandle === 'chin' ? 'grabbing' : 'grab', touchAction: 'none' }}
-      >
-        {/* Invisible 20px touch-friendly hit target */}
-        <circle cx={chinHandleSvg.x} cy={chinHandleSvg.y} r="20" fill="transparent" />
-        {/* Outer amber halo */}
-        <circle
-          cx={chinHandleSvg.x}
-          cy={chinHandleSvg.y}
-          r={draggingHandle === 'chin' ? '12.5' : '10.5'}
-          fill="rgba(245,158,11,0.18)"
-          stroke="var(--accent-amber-bright)"
-          strokeWidth="1.75"
-        />
-        <circle
-          cx={chinHandleSvg.x}
-          cy={chinHandleSvg.y}
-          r="3.2"
-          fill="var(--accent-amber-bright)"
-        />
       </g>
     </svg>
   );

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Award, Download, Link2 } from 'lucide-react';
+import { Award, Check, Download, Link2 } from 'lucide-react';
 import { useSimStore } from '../../store/useSimStore';
 import { useT } from '../../i18n';
 import { ModuleTabs } from './ModuleTabs';
@@ -11,24 +11,37 @@ interface HeaderProps {
   stageRef: RefObject<HTMLDivElement | null>;
   onCopyLink?: () => void;
   onExportPng?: () => void;
+  copySuccess?: boolean;
 }
 
-export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
+export function Header({ stageRef, onCopyLink, onExportPng, copySuccess = false }: HeaderProps) {
+  const activeView = useSimStore((s) => s.activeView);
+  const activeModule = useSimStore((s) => s.activeModule);
+  const setActiveView = useSimStore((s) => s.setActiveView);
   const isChallengeOpen = useSimStore((s) => s.isChallengeOpen);
   const setChallengeOpen = useSimStore((s) => s.setChallengeOpen);
   const { t } = useT();
 
+  const isHome = activeView === 'home';
+  const showQuiz = !isHome && activeModule !== 'atlas';
+
   return (
     <header className="sticky top-0 z-30 bg-[var(--bg-page)] border-b border-[var(--border-hairline)] lg:h-14">
       <div className="max-w-[1600px] mx-auto px-2 sm:px-3 lg:px-4 h-12 lg:h-full flex items-center justify-between gap-1 sm:gap-2">
-        {/* Left: Swiss brand mark */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" title={t.shell.brand}>
+        {/* Left: Clickable Swiss brand mark -> Home */}
+        <button
+          type="button"
+          onClick={() => setActiveView('home')}
+          aria-label={t.shell.home.returnHome}
+          title={t.shell.home.returnHome}
+          className="inline-flex items-center gap-1.5 sm:gap-2 shrink-0 px-1.5 py-1 -ml-1.5 rounded-[var(--radius-md)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer"
+        >
           <svg
             width="20"
             height="20"
             viewBox="0 0 24 24"
             fill="none"
-            aria-label={t.shell.brand}
+            aria-hidden="true"
             className="text-[var(--ink-primary)] shrink-0 sm:w-[22px] sm:h-[22px]"
           >
             <path
@@ -50,7 +63,7 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
           <span className="hidden min-[430px]:inline font-mono text-[12px] sm:text-[13px] font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
             {t.shell.brand}
           </span>
-        </div>
+        </button>
 
         {/* Center: Desktop Module Tabs */}
         <div className="hidden lg:flex items-center h-full">
@@ -62,35 +75,41 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
           <TerminologyToggle />
           <LanguageToggle />
 
-          <button
-            type="button"
-            onClick={() => setChallengeOpen(!isChallengeOpen)}
-            aria-pressed={isChallengeOpen}
-            aria-label={t.shell.actions.challenge}
-            title={t.shell.actions.challenge}
-            className={`inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-[var(--radius-md)] border text-[11px] font-medium transition-colors cursor-pointer ${
-              isChallengeOpen
-                ? 'border-[var(--accent-primary)] bg-[#FEF3C7] text-[#92400E]'
-                : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
-            }`}
-          >
-            <Award size={14} strokeWidth={1.5} />
-            <span className="hidden sm:inline">{t.shell.actions.challenge}</span>
-          </button>
-
-          {onCopyLink && (
+          {showQuiz && (
             <button
               type="button"
-              onClick={onCopyLink}
-              title={t.shell.actions.share}
-              aria-label={t.shell.actions.share}
-              className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              onClick={() => setChallengeOpen(!isChallengeOpen)}
+              aria-pressed={isChallengeOpen}
+              aria-label={t.shell.actions.challenge}
+              title={t.shell.actions.challenge}
+              className={`inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-[var(--radius-md)] border text-[11px] font-medium transition-colors cursor-pointer ${
+                isChallengeOpen
+                  ? 'border-[var(--accent-primary)] bg-[#FEF3C7] text-[#92400E]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+              }`}
             >
-              <Link2 size={14} strokeWidth={1.5} />
+              <Award size={14} strokeWidth={1.5} />
+              <span className="hidden sm:inline">{t.shell.actions.challenge}</span>
             </button>
           )}
 
-          {onExportPng && (
+          {!isHome && onCopyLink && (
+            <button
+              type="button"
+              onClick={onCopyLink}
+              title={copySuccess ? t.shell.actions.copied : t.shell.actions.share}
+              aria-label={copySuccess ? t.shell.actions.copied : t.shell.actions.share}
+              className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+            >
+              {copySuccess ? (
+                <Check size={14} strokeWidth={1.75} className="text-[var(--status-optimal)]" />
+              ) : (
+                <Link2 size={14} strokeWidth={1.5} />
+              )}
+            </button>
+          )}
+
+          {!isHome && onExportPng && (
             <button
               type="button"
               onClick={onExportPng}
@@ -102,11 +121,11 @@ export function Header({ stageRef, onCopyLink, onExportPng }: HeaderProps) {
             </button>
           )}
 
-          <FullscreenToggle stageRef={stageRef} />
+          {!isHome && <FullscreenToggle stageRef={stageRef} />}
         </div>
       </div>
 
-      {/* Mobile: 3-tab horizontal bar below */}
+      {/* Mobile: 4-tab horizontal bar below */}
       <div className="lg:hidden">
         <ModuleTabs compact />
       </div>

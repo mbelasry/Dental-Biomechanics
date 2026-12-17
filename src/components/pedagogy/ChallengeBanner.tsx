@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Award, CheckCircle2, RotateCcw, X } from 'lucide-react';
+import { getBracketRepresentativeFdi } from '../../anatomy/dentalNomenclature';
 import { solveBracket } from '../../engine/bracketSolver';
 import { CHALLENGES } from '../../engine/challenges';
 import { solveJaw } from '../../engine/jawKinematics';
@@ -17,6 +18,8 @@ export function ChallengeBanner() {
   const markChallengeCompleted = useSimStore((s) => s.markChallengeCompleted);
 
   const bracket = useSimStore((s) => s.bracket);
+  const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
+  const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
   const jaw = useSimStore((s) => s.jaw);
   const occlusion = useSimStore((s) => s.occlusion);
 
@@ -37,7 +40,8 @@ export function ChallengeBanner() {
   const activeChallenge: ChallengeDefinition | undefined =
     moduleChallenges.find((c) => c.id === activeChallengeId) ?? moduleChallenges[0];
 
-  const bracketOutput = useMemo(() => solveBracket(bracket), [bracket]);
+  const repFdi = getBracketRepresentativeFdi(selectedToothFdi);
+  const bracketOutput = useMemo(() => solveBracket(bracket, repFdi), [bracket, repFdi]);
   const jawOutput = useMemo(() => solveJaw(jaw), [jaw]);
   const occlusionOutput = useMemo(() => solveOcclusion(occlusion), [occlusion]);
 
@@ -69,6 +73,7 @@ export function ChallengeBanner() {
   const handleLoadStartingState = (challenge: ChallengeDefinition) => {
     setActiveChallengeId(challenge.id);
     if (challenge.module === 'bracket') {
+      setSelectedToothFdi('11');
       resetBracket();
       updateBracket(challenge.startingInput);
     } else if (challenge.module === 'jaw') {

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
+import {
+  formatToothBadge,
+  getBracketRepresentativeFdi,
+  getToothByFdi,
+} from './anatomy/dentalNomenclature';
 import { solveBracket } from './engine/bracketSolver';
 import { solveJaw } from './engine/jawKinematics';
 import { solveOcclusion } from './engine/occlusionSolver';
@@ -10,9 +15,11 @@ import { exportActiveStagePng, type ExportStagePngOptions } from './utils/export
 import { Header } from './components/shell/Header';
 import { DisclaimerFooter } from './components/shell/DisclaimerFooter';
 import { ChallengeBanner } from './components/pedagogy/ChallengeBanner';
+import { HomeView } from './components/home/HomeView';
 import { BracketModule } from './components/modules/bracket/BracketModule';
 import { JawModule } from './components/modules/jaw/JawModule';
 import { OcclusionModule } from './components/modules/occlusion/OcclusionModule';
+import { AtlasModule } from './components/modules/atlas/AtlasModule';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -41,6 +48,7 @@ async function copyTextWithFallback(text: string): Promise<boolean> {
 }
 
 export function App() {
+  const activeView = useSimStore((s) => s.activeView);
   const activeModule = useSimStore((s) => s.activeModule);
   const isChallengeOpen = useSimStore((s) => s.isChallengeOpen);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -82,12 +90,16 @@ export function App() {
     let payload: ExportStagePngOptions;
 
     if (state.activeModule === 'bracket') {
-      const out = solveBracket(state.bracket);
+      const repFdi = getBracketRepresentativeFdi(state.selectedToothFdi);
+      const repTooth = getToothByFdi(repFdi);
+      const out = solveBracket(state.bracket, repFdi);
       const shiftStr = `${out.cResShiftFromHealthyMm >= 0.005 ? '+' : ''}${out.cResShiftFromHealthyMm.toFixed(2)} mm`;
       payload = {
         moduleId: 'bracket',
         title: term(t.bracket.title),
-        badge: term(t.bracket.badge),
+        badge: `${term(t.bracket.badge)} · ${formatToothBadge(repTooth, state.nomenclature)}`,
+        renderStyle: state.renderStyle,
+        showGrid: state.layers.grid,
         readouts: [
           {
             label: term(t.bracket.readouts.mfRatio),
@@ -124,6 +136,8 @@ export function App() {
         moduleId: 'jaw',
         title: term(t.jaw.title),
         badge: term(t.jaw.badge),
+        renderStyle: state.renderStyle,
+        showGrid: state.layers.grid,
         readouts: [
           {
             label: term(t.jaw.readouts.opening),
@@ -140,6 +154,33 @@ export function App() {
           {
             label: term(t.jaw.readouts.posseltPhase),
             value: term(t.jaw.phaseLabels[out.phaseLabel]),
+          },
+        ],
+      };
+    } else if (state.activeModule === 'atlas') {
+      const tooth = getToothByFdi(state.selectedToothFdi);
+      payload = {
+        moduleId: 'atlas',
+        title: term(t.atlas.title),
+        badge: `${formatToothBadge(tooth, state.nomenclature)} · ${tooth.name[state.locale][state.terminology]}`,
+        renderStyle: state.renderStyle,
+        showGrid: state.layers.grid,
+        readouts: [
+          {
+            label: 'FDI',
+            value: tooth.fdi,
+          },
+          {
+            label: 'Universal (ADA)',
+            value: `#${tooth.universal}`,
+          },
+          {
+            label: 'Palmer',
+            value: tooth.palmer,
+          },
+          {
+            label: 'Crown / Root',
+            value: `${tooth.crownLengthMm.toFixed(1)} / ${tooth.rootLengthMm.toFixed(1)} mm`,
           },
         ],
       };
@@ -181,6 +222,8 @@ export function App() {
         moduleId: 'occlusion',
         title: term(t.occlusion.title),
         badge: term(t.occlusion.badge),
+        renderStyle: state.renderStyle,
+        showGrid: state.layers.grid,
         readouts: [
           {
             label: term(t.occlusion.readouts.clearance),
@@ -215,10 +258,19 @@ export function App() {
       <Header stageRef={stageRef} onCopyLink={handleCopyLink} onExportPng={handleExportPng} />
 
       <div className="flex-1 min-h-0">
-        {activeModule === 'bracket' && <BracketModule stageRef={stageRef} banner={bannerNode} />}
-        {activeModule === 'jaw' && <JawModule stageRef={stageRef} banner={bannerNode} />}
-        {activeModule === 'occlusion' && (
-          <OcclusionModule stageRef={stageRef} banner={bannerNode} />
+        {activeView === 'home' ? (
+          <HomeView />
+        ) : (
+          <>
+            {activeModule === 'bracket' && (
+              <BracketModule stageRef={stageRef} banner={bannerNode} />
+            )}
+            {activeModule === 'jaw' && <JawModule stageRef={stageRef} banner={bannerNode} />}
+            {activeModule === 'occlusion' && (
+              <OcclusionModule stageRef={stageRef} banner={bannerNode} />
+            )}
+            {activeModule === 'atlas' && <AtlasModule stageRef={stageRef} banner={bannerNode} />}
+          </>
         )}
       </div>
 

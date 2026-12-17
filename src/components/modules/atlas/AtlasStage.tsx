@@ -1,0 +1,103 @@
+import { useMemo, type RefObject } from 'react';
+import {
+  ATLAS_ARCH_LAYOUT,
+  ATLAS_PX_PER_MM,
+  ATLAS_STAGE_VIEWBOX,
+} from '../../../anatomy/atlasGeometry';
+import {
+  formatToothBadge,
+  getToothByFdi,
+  type NomenclatureSystem,
+} from '../../../anatomy/dentalNomenclature';
+import { useT } from '../../../i18n';
+import { useSimStore } from '../../../store/useSimStore';
+import { StateSwitch } from '../../controls/StateSwitch';
+import { Stage, type StageBookmark } from '../../shell/Stage';
+import { AtlasSVG } from './AtlasSVG';
+
+interface AtlasStageProps {
+  stageRef: RefObject<HTMLDivElement | null>;
+}
+
+export function AtlasStage({ stageRef }: AtlasStageProps) {
+  const { t } = useT();
+  const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
+  const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
+  const nomenclature = useSimStore((s) => s.nomenclature);
+  const setNomenclature = useSimStore((s) => s.setNomenclature);
+
+  const selectedTooth = getToothByFdi(selectedToothFdi);
+  const selectedLayout = ATLAS_ARCH_LAYOUT[selectedTooth.fdi] ?? ATLAS_ARCH_LAYOUT['11'];
+  const selectedX = selectedLayout?.x ?? 400;
+  const selectedY = selectedLayout?.y ?? 152;
+
+  const bookmarks = useMemo<StageBookmark[]>(
+    () => [
+      {
+        id: 'full',
+        label: t.atlas.bookmarks.fullArch,
+        targetX: 400,
+        targetY: 250,
+        zoom: 1.0,
+      },
+      {
+        id: 'upper',
+        label: t.atlas.bookmarks.upper,
+        targetX: 400,
+        targetY: 152,
+        zoom: 1.55,
+      },
+      {
+        id: 'lower',
+        label: t.atlas.bookmarks.lower,
+        targetX: 400,
+        targetY: 348,
+        zoom: 1.55,
+      },
+      {
+        id: 'selected',
+        label: t.atlas.bookmarks.selected,
+        targetX: selectedX,
+        targetY: selectedY,
+        zoom: 2.3,
+      },
+    ],
+    [t.atlas.bookmarks, selectedX, selectedY],
+  );
+
+  const nomenclatureOptions: Array<{ value: NomenclatureSystem; label: string }> = [
+    { value: 'fdi', label: t.atlas.systems.fdi },
+    { value: 'universal', label: t.atlas.systems.universal },
+    { value: 'palmer', label: t.atlas.systems.palmer },
+  ];
+
+  return (
+    <Stage
+      stageRef={stageRef}
+      viewBoxWidth={ATLAS_STAGE_VIEWBOX.width}
+      viewBoxHeight={ATLAS_STAGE_VIEWBOX.height}
+      pxPerMm={ATLAS_PX_PER_MM}
+      title={t.shell.modules.atlas.label}
+      badge={formatToothBadge(selectedTooth, nomenclature)}
+      bookmarks={bookmarks}
+      bottomRight={
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-[204px] sm:w-[228px]"
+        >
+          <StateSwitch
+            value={nomenclature}
+            onChange={setNomenclature}
+            options={nomenclatureOptions}
+          />
+        </div>
+      }
+    >
+      <AtlasSVG
+        selectedFdi={selectedTooth.fdi}
+        nomenclature={nomenclature}
+        onSelectTooth={setSelectedToothFdi}
+      />
+    </Stage>
+  );
+}

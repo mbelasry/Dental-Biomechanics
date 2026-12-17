@@ -1,5 +1,11 @@
+import {
+  BRACKET_REPRESENTATIVE_FDIS,
+  formatToothCode,
+  getBracketRepresentativeFdi,
+  getToothByFdi,
+} from '../../../anatomy/dentalNomenclature';
 import type { BracketInput, BracketOutput } from '../../../engine/types';
-import { DEFAULT_BRACKET_INPUT } from '../../../store/useSimStore';
+import { DEFAULT_BRACKET_INPUT, useSimStore } from '../../../store/useSimStore';
 import { useT } from '../../../i18n';
 import { Dock } from '../../shell/Dock';
 import { ReadoutTile, type ReadoutStatus } from '../../controls/ReadoutTile';
@@ -29,6 +35,17 @@ const MOVEMENT_STATUS: Record<BracketOutput['movementType'], ReadoutStatus> = {
 
 export function BracketPanel({ input, output, onUpdate }: BracketPanelProps) {
   const { t, term } = useT();
+  const selectedToothFdi = useSimStore((s) => s.selectedToothFdi);
+  const setSelectedToothFdi = useSimStore((s) => s.setSelectedToothFdi);
+  const nomenclature = useSimStore((s) => s.nomenclature);
+
+  const repFdi = getBracketRepresentativeFdi(selectedToothFdi);
+  const selectedToothLabel = term(t.bracket.toothOptions[repFdi]);
+
+  const toothOptions = BRACKET_REPRESENTATIVE_FDIS.map((fdi) => ({
+    value: fdi,
+    label: formatToothCode(getToothByFdi(fdi), nomenclature),
+  }));
 
   const shiftStatus: ReadoutStatus =
     input.boneHeightPct < 65
@@ -74,6 +91,14 @@ export function BracketPanel({ input, output, onUpdate }: BracketPanelProps) {
           status={STRESS_STATUS[output.stressZone]}
         />
       </div>
+
+      {/* Representative Tooth Selector (11–14) */}
+      <StateSwitch
+        label={`${term(t.bracket.toothSelectorLabel)} · ${selectedToothLabel}`}
+        value={repFdi}
+        onChange={(fdi) => setSelectedToothFdi(fdi)}
+        options={toothOptions}
+      />
 
       {/* Periodontal Status Switch */}
       <StateSwitch

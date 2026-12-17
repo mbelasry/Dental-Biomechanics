@@ -6,7 +6,7 @@ import { useT } from '../../../i18n';
 import { OCCLUSION_PRESETS } from '../../../store/presets.occlusion';
 import { useSimStore } from '../../../store/useSimStore';
 import { ScenarioBar } from '../../controls/ScenarioBar';
-import { Stage } from '../../shell/Stage';
+import { Stage, type StageBookmark } from '../../shell/Stage';
 import { ArticulatorSVG } from './ArticulatorSVG';
 
 interface OcclusionStageProps {
@@ -103,6 +103,7 @@ export function OcclusionStage({ stageRef, input, output }: OcclusionStageProps)
   };
 
   const handleArchPointerDown = (e: PointerEvent<SVGGElement>) => {
+    e.stopPropagation();
     const svgX = toSvgX(e.clientX, e.clientY);
     if (svgX === null) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -139,11 +140,39 @@ export function OcclusionStage({ stageRef, input, output }: OcclusionStageProps)
     label: term(p.label[locale]),
   }));
 
+  const bookmarks: StageBookmark[] = [
+    {
+      id: 'full',
+      label: t.shell.viewport.bookmarks.occlusion.full,
+      targetX: 400,
+      targetY: 250,
+      zoom: 1.0,
+    },
+    {
+      id: 'condyle',
+      label: t.shell.viewport.bookmarks.occlusion.condyle,
+      targetX: 562,
+      targetY: 164,
+      zoom: 2.2,
+    },
+    {
+      id: 'molars',
+      label: t.shell.viewport.bookmarks.occlusion.molars,
+      targetX: 415,
+      targetY: 255,
+      zoom: 2.2,
+    },
+  ];
+
   return (
     <Stage
       stageRef={stageRef}
       title={term(t.occlusion.title)}
       badge={term(t.occlusion.badge)}
+      viewBoxWidth={800}
+      viewBoxHeight={500}
+      pxPerMm={OCCLUSION_PX_PER_MM}
+      bookmarks={bookmarks}
       presets={
         <ScenarioBar
           presets={presetItems}
@@ -160,14 +189,7 @@ export function OcclusionStage({ stageRef, input, output }: OcclusionStageProps)
         />
       }
       bottomLeft={
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
-          <div className="flex items-center gap-1.5">
-            <span
-              className="inline-block h-[1.5px] bg-[var(--stage-ink)]"
-              style={{ width: `${Math.round(10 * OCCLUSION_PX_PER_MM)}px` }}
-            />
-            <span>{t.shell.stage.scaleLabel}</span>
-          </div>
+        <div className="hidden sm:flex flex-wrap items-center gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[var(--stress-tension)]" />
             <span className="font-sans">{term(t.occlusion.stageLabels.legendClearance)}</span>
@@ -179,7 +201,10 @@ export function OcclusionStage({ stageRef, input, output }: OcclusionStageProps)
         </div>
       }
       bottomRight={
-        <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] px-2.5 py-1">
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] px-2.5 py-1"
+        >
           <button
             type="button"
             disabled={reducedMotion}

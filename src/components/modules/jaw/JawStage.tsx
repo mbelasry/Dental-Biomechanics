@@ -1,8 +1,9 @@
 import type { RefObject } from 'react';
+import { TMJ_VIEWBOX } from '../../../anatomy/tmjGeometry';
 import { JAW_PRESETS } from '../../../store/presets.jaw';
 import { useT } from '../../../i18n';
 import type { JawInput, JawOutput } from '../../../engine/types';
-import { Stage } from '../../shell/Stage';
+import { Stage, type StageBookmark } from '../../shell/Stage';
 import { ScenarioBar } from '../../controls/ScenarioBar';
 import { TmjSVG } from './TmjSVG';
 import { PosseltInset } from './PosseltInset';
@@ -47,11 +48,39 @@ export function JawStage({
         ? term(t.jaw.stage.legend.discDisplaced)
         : term(t.jaw.stage.legend.discHealthy);
 
+  const bookmarks: StageBookmark[] = [
+    {
+      id: 'full',
+      label: t.shell.viewport.bookmarks.jaw.full,
+      targetX: 400,
+      targetY: 250,
+      zoom: 1.0,
+    },
+    {
+      id: 'tmj',
+      label: t.shell.viewport.bookmarks.jaw.tmj,
+      targetX: 515,
+      targetY: 155,
+      zoom: 2.3,
+    },
+    {
+      id: 'incisors',
+      label: t.shell.viewport.bookmarks.jaw.incisors,
+      targetX: 305,
+      targetY: 270,
+      zoom: 2.0,
+    },
+  ];
+
   return (
     <Stage
       stageRef={stageRef}
       title={term(t.jaw.title)}
       badge={term(t.jaw.badge)}
+      viewBoxWidth={TMJ_VIEWBOX.width}
+      viewBoxHeight={TMJ_VIEWBOX.height}
+      pxPerMm={TMJ_VIEWBOX.pxPerMm}
+      bookmarks={bookmarks}
       presets={
         <ScenarioBar
           presets={presetItems}
@@ -64,13 +93,8 @@ export function JawStage({
         />
       }
       bottomLeft={
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)]">
-            <span className="inline-block w-[24.5px] h-[1.5px] bg-[var(--stage-ink)]" />
-            <span>{t.shell.stage.scaleLabel}</span>
-          </div>
-
-          <div className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
+        <div className="hidden sm:flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] font-mono text-[var(--stage-ink-muted)]">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.82)] font-sans">
             <span
               className="inline-block w-2 h-2 rounded-full"
               style={{ backgroundColor: discLegendColor }}
@@ -88,7 +112,11 @@ export function JawStage({
           </div>
         </div>
       }
-      bottomRight={<PosseltInset output={output} discState={input.discState} />}
+      bottomRight={
+        <div onPointerDown={(e) => e.stopPropagation()}>
+          <PosseltInset output={output} discState={input.discState} />
+        </div>
+      }
     >
       <TmjSVG input={input} output={output} onUpdate={onUpdate} />
     </Stage>

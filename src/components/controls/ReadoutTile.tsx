@@ -28,7 +28,7 @@ export function ReadoutTile({ label, value, unit, status = 'neutral' }: ReadoutT
       </div>
 
       <div className="flex items-baseline gap-1 min-w-0">
-        <span className="font-mono tabular text-[20px] lg:text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] leading-tight truncate">
+        <span className="font-mono tabular text-[16.5px] sm:text-[20px] lg:text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] leading-tight truncate">
           {value}
         </span>
         {unit && (
