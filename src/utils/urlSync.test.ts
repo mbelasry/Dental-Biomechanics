@@ -124,4 +124,73 @@ describe('urlSync', () => {
       scheme: 'canine_guided',
     });
   });
+
+  it('roundtrips atlas module with nomenclature and selected tooth FDI', () => {
+    const state = makeBaseState({
+      activeModule: 'atlas',
+      terminology: 'patient',
+      locale: 'fr',
+      nomenclature: 'universal',
+      selectedToothFdi: '36',
+    });
+    const query = serializeSimUrl(state);
+    const parsed = parseSimUrl(query);
+
+    expect(parsed.activeModule).toBe('atlas');
+    expect(parsed.terminology).toBe('patient');
+    expect(parsed.locale).toBe('fr');
+    expect(parsed.nomenclature).toBe('universal');
+    expect(parsed.selectedToothFdi).toBe('36');
+  });
+
+  it('roundtrips nomenclature and selected tooth FDI for bracket module', () => {
+    const state = makeBaseState({
+      activeModule: 'bracket',
+      nomenclature: 'palmer',
+      selectedToothFdi: '13',
+    });
+    const query = serializeSimUrl(state);
+    const parsed = parseSimUrl(query);
+
+    expect(parsed.activeModule).toBe('bracket');
+    expect(parsed.nomenclature).toBe('palmer');
+    expect(parsed.selectedToothFdi).toBe('13');
+    expect(parsed.bracket).toEqual(state.bracket);
+  });
+
+  it('rejects invalid or empty tooth FDI codes without falling back to 11', () => {
+    const invalidTooth = parseSimUrl('?m=atlas&nm=universal&tooth=99');
+    expect(invalidTooth.activeModule).toBe('atlas');
+    expect(invalidTooth.nomenclature).toBe('universal');
+    expect(invalidTooth.selectedToothFdi).toBeUndefined();
+
+    const emptyTooth = parseSimUrl('?m=atlas&tooth=');
+    expect(emptyTooth.selectedToothFdi).toBeUndefined();
+
+    const whitespaceTooth = parseSimUrl('?m=bracket&tooth=%20%20&nm=invalid');
+    expect(whitespaceTooth.selectedToothFdi).toBeUndefined();
+    expect(whitespaceTooth.nomenclature).toBeUndefined();
+
+    const bogusAll = parseSimUrl('?m=invalid&nm=bogus&tooth=19');
+    expect(bogusAll.activeModule).toBeUndefined();
+    expect(bogusAll.nomenclature).toBeUndefined();
+    expect(bogusAll.selectedToothFdi).toBeUndefined();
+
+    const decimalTooth = parseSimUrl('?m=atlas&tooth=11.0');
+    expect(decimalTooth.selectedToothFdi).toBeUndefined();
+  });
+
+  it('omits invalid selectedToothFdi when serializing atlas or bracket URLs', () => {
+    const query = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'atlas',
+        nomenclature: 'fdi',
+        selectedToothFdi: '99',
+      }),
+    );
+    expect(query).not.toContain('tooth=');
+    const parsed = parseSimUrl(query);
+    expect(parsed.activeModule).toBe('atlas');
+    expect(parsed.selectedToothFdi).toBeUndefined();
+  });
 });

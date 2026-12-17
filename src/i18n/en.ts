@@ -2,6 +2,7 @@ import type { DualTerm } from '../engine/types';
 import { bracketEn } from './bracket.en';
 import { jawEn } from './jaw.en';
 import { occlusionEn } from './occlusion.en';
+import { atlasEn } from './atlas.en';
 
 export const en = {
   shell: {
@@ -27,6 +28,99 @@ export const en = {
           academic: "Hanau's Quint",
           patient: 'Bite Balance',
         } satisfies DualTerm,
+      },
+      atlas: {
+        label: 'Atlas Live',
+        subtitle: {
+          academic: '32-Tooth Nomenclature',
+          patient: 'Tooth Map',
+        } satisfies DualTerm,
+      },
+    },
+    home: {
+      eyebrow: 'Interactive Dental Biomechanics',
+      headline: {
+        academic: 'Tactile 2D specimens for dental biomechanics & clinical intuition.',
+        patient: 'Understand how teeth move, how your jaw glides, and how your bite balances.',
+      } satisfies DualTerm,
+      lead: {
+        academic:
+          'Four precision sagittal and occlusal models built for dental students, residents, lecturers, and chairside communication. Drag vectors directly, inspect radiographs, and switch numbering standards — 100% locally in your browser.',
+        patient:
+          'Explore clear, interactive cross-sections of teeth, jaw joints, and biting mechanics. Zoom in like a map, switch views, and see cause-and-effect in real time — completely private on your device.',
+      } satisfies DualTerm,
+      specs: ['100% Client-Side', 'Pure Biomechanics Engine', 'Pan & Zoom · X-Ray Mode', 'FDI · Universal · Palmer'],
+      openSpecimen: 'Open Specimen',
+      returnHome: 'Return to Home',
+      cards: {
+        bracket: {
+          meta: '01 · ORTHODONTICS',
+          summary: {
+            academic: 'Force systems, apical C_res migration with bone loss, M/F ratio, C_rot, and colorblind-safe PDL stress profiles.',
+            patient: 'See how braces move teeth, why bone height matters, and how pressure is balanced around the root.',
+          } satisfies DualTerm,
+        },
+        jaw: {
+          meta: '02 · TMJ KINEMATICS',
+          summary: {
+            academic: 'Two-phase hinge & condylar translation, DDwR click recapture, Closed Lock limits, Posselt envelope, and optional on-device webcam.',
+            patient: 'Watch how the jaw hinge and cushion disc work during opening, clicking, or locking — even with your camera.',
+          } satisfies DualTerm,
+        },
+        occlusion: {
+          meta: '03 · PROSTHODONTICS',
+          summary: {
+            academic: "Hanau's Quint articulator, protrusive sweep, Christensen's phenomenon wedge, and posterior interference detection.",
+            patient: 'See how front and back teeth guide your bite forward and prevent clashing back cusps.',
+          } satisfies DualTerm,
+        },
+        atlas: {
+          meta: '04 · DENTAL ATLAS',
+          summary: {
+            academic: 'Google-Maps-style 32-tooth permanent odontogram with live FDI, Universal (ADA), and Palmer conversion plus root morphology.',
+            patient: 'Zoom into all 32 upper and lower teeth, learn their numbers and shapes, and inspect each tooth up close.',
+          } satisfies DualTerm,
+        },
+      },
+    },
+    viewport: {
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      zoomReset: '100%',
+      resetView: 'Fit view',
+      panHint: 'Drag background to pan · Scroll to zoom',
+      styleLabel: 'View Style',
+      layersLabel: 'Layers',
+      styles: {
+        specimen: 'Specimen',
+        radiograph: 'X-Ray',
+        blueprint: 'Blueprint',
+        focus: 'Vectors',
+      },
+      layers: {
+        labels: 'Labels & Leaders',
+        bone: 'Alveolar Bone',
+        softTissue: 'Pulp / Soft Tissue',
+        vectors: 'Vectors & Stress',
+        grid: 'Millimeter Grid',
+        reset: 'Show All',
+      },
+      bookmarks: {
+        bracket: {
+          full: 'Full Tooth',
+          bracket: 'Bracket',
+          apex: 'Apex & PDL',
+        },
+        jaw: {
+          full: 'Full Jaw',
+          tmj: 'TMJ Disc',
+          incisors: 'Incisors',
+        },
+        occlusion: {
+          full: 'Articulator',
+          condyle: 'Condyle',
+          molars: 'Molar Wedge',
+        },
       },
     },
     terminology: {
@@ -79,6 +173,7 @@ export const en = {
   bracket: bracketEn,
   jaw: jawEn,
   occlusion: occlusionEn,
+  atlas: atlasEn,
 };
 
 export type AppDictionary = typeof en;

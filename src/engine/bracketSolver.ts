@@ -8,13 +8,71 @@ import type {
 } from './types';
 
 const EPS = 1e-4;
-
-const ROOT_LENGTH_MM = 13.0;
-const BRACKET_Y_MM = -4.5;
-const HEALTHY_EMBEDDED_ROOT_MM = 11.5;
-const HEALTHY_PDL_AREA_CM2 = 1.2;
-const HEALTHY_CRES_Y_MM = 5.87;
 const PDL_SAMPLE_COUNT = 16;
+
+export type BracketRepresentativeFdi = '11' | '12' | '13' | '14';
+
+export interface BracketToothSpec {
+  fdi: BracketRepresentativeFdi;
+  crownHeightMm: number;
+  rootLengthMm: number;
+  bracketYMm: number;
+  healthyCrestYMm: number;
+  healthyPdlAreaCm2: number;
+  rootCount: 1 | 2;
+  healthyEmbeddedRootMm: number;
+  healthyCResYMm: number;
+}
+
+function makeBracketToothSpec(
+  fdi: BracketRepresentativeFdi,
+  crownHeightMm: number,
+  rootLengthMm: number,
+  bracketYMm: number,
+  healthyCrestYMm: number,
+  healthyPdlAreaCm2: number,
+  rootCount: 1 | 2,
+): BracketToothSpec {
+  const healthyEmbeddedRootMm = rootLengthMm - healthyCrestYMm;
+  const healthyCResYMm = healthyCrestYMm + 0.38 * healthyEmbeddedRootMm;
+  return {
+    fdi,
+    crownHeightMm,
+    rootLengthMm,
+    bracketYMm,
+    healthyCrestYMm,
+    healthyPdlAreaCm2,
+    rootCount,
+    healthyEmbeddedRootMm,
+    healthyCResYMm,
+  };
+}
+
+export const BRACKET_TOOTH_SPECS: Record<BracketRepresentativeFdi, BracketToothSpec> = {
+  '11': makeBracketToothSpec('11', 10.5, 13.0, -4.5, 1.5, 1.2, 1),
+  '12': makeBracketToothSpec('12', 9.0, 13.0, -3.9, 1.5, 0.95, 1),
+  '13': makeBracketToothSpec('13', 10.0, 17.0, -4.3, 1.5, 1.55, 1),
+  '14': makeBracketToothSpec('14', 8.5, 14.0, -3.7, 1.5, 1.45, 2),
+};
+
+export function getBracketToothSpec(fdi?: string): BracketToothSpec {
+  switch (fdi) {
+    case '11':
+    case '21':
+      return BRACKET_TOOTH_SPECS['11'];
+    case '12':
+    case '22':
+      return BRACKET_TOOTH_SPECS['12'];
+    case '13':
+    case '23':
+      return BRACKET_TOOTH_SPECS['13'];
+    case '14':
+    case '24':
+      return BRACKET_TOOTH_SPECS['14'];
+    default:
+      return BRACKET_TOOTH_SPECS['11'];
+  }
+}
 
 export const BRACKET_DEFAULTS: BracketInput = {
   forceCN: 100,
@@ -71,20 +129,21 @@ function classifyStressZone(peakCompressiveStress: number): PdlStressZone {
   return 'hyalinization';
 }
 
-export function solveBracket(rawInput: BracketInput): BracketOutput {
+export function solveBracket(rawInput: BracketInput, toothFdi: string = '11'): BracketOutput {
   const input = clampBracketInput(rawInput);
+  const spec = getBracketToothSpec(toothFdi);
 
   const boneRatio = input.boneHeightPct / 100;
-  const embeddedRootMm = HEALTHY_EMBEDDED_ROOT_MM * boneRatio;
-  const alveolarCrestYMm = ROOT_LENGTH_MM - embeddedRootMm;
+  const embeddedRootMm = spec.healthyEmbeddedRootMm * boneRatio;
+  const alveolarCrestYMm = spec.rootLengthMm - embeddedRootMm;
   const cResYMm = alveolarCrestYMm + 0.38 * embeddedRootMm;
-  const cResShiftFromHealthyMm = cResYMm - HEALTHY_CRES_Y_MM;
+  const cResShiftFromHealthyMm = cResYMm - spec.healthyCResYMm;
 
   const thetaRad = (input.angleDeg * Math.PI) / 180;
   const fxCN = input.forceCN * Math.cos(thetaRad);
   const fyApicalCN = -input.forceCN * Math.sin(thetaRad);
 
-  const translationThresholdMm = cResYMm - BRACKET_Y_MM;
+  const translationThresholdMm = cResYMm - spec.bracketYMm;
   const appliedMomentCNmm = input.counterMomentCNmm + fxCN * input.powerArmMm;
   const safeFxCN = Math.max(fxCN, EPS);
   const effectiveMFRatioMm = appliedMomentCNmm / safeFxCN;
@@ -101,7 +160,7 @@ export function solveBracket(rawInput: BracketInput): BracketOutput {
       ? null
       : cResYMm + (radiusOfGyrationMm * radiusOfGyrationMm) / netMomentPerForceMm;
 
-  const pdlAreaCm2 = HEALTHY_PDL_AREA_CM2 * Math.pow(boneRatio, 1.2);
+  const pdlAreaCm2 = spec.healthyPdlAreaCm2 * Math.pow(boneRatio, 1.2);
   const pdlMomentOfInertia = Math.max(
     pdlAreaCm2 * radiusOfGyrationMm * radiusOfGyrationMm,
     EPS,
@@ -110,7 +169,7 @@ export function solveBracket(rawInput: BracketInput): BracketOutput {
   const pdlProfile: PdlStressSample[] = [];
   for (let i = 0; i < PDL_SAMPLE_COUNT; i++) {
     const yMm =
-      alveolarCrestYMm + (i / (PDL_SAMPLE_COUNT - 1)) * (ROOT_LENGTH_MM - alveolarCrestYMm);
+      alveolarCrestYMm + (i / (PDL_SAMPLE_COUNT - 1)) * (spec.rootLengthMm - alveolarCrestYMm);
     const lingualStress =
       fxCN / pdlAreaCm2 + (netMomentCNmm * (cResYMm - yMm)) / pdlMomentOfInertia;
     const labialStress = -lingualStress;

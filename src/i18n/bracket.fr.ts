@@ -9,6 +9,32 @@ export const bracketFr = {
     academic: 'Modèle sagittal incisif',
     patient: 'Vue du mouvement dentaire',
   },
+  toothSelectorLabel: {
+    academic: 'Dent représentative',
+    patient: 'Type de dent',
+  },
+  nomenclatureLabel: {
+    academic: 'Numérotation',
+    patient: 'Code dentaire',
+  },
+  toothOptions: {
+    '11': {
+      academic: 'Incisive centrale',
+      patient: 'Centrale avant',
+    },
+    '12': {
+      academic: 'Incisive latérale',
+      patient: 'Latérale avant',
+    },
+    '13': {
+      academic: 'Canine',
+      patient: 'Canine',
+    },
+    '14': {
+      academic: '1re prémolaire',
+      patient: '1re petite molaire',
+    },
+  },
   controls: {
     force: {
       academic: 'Intensité de la force',

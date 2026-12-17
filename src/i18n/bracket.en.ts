@@ -9,6 +9,32 @@ export const bracketEn = {
     academic: 'Sagittal Incisor Model',
     patient: 'Tooth Movement View',
   } satisfies DualTerm,
+  toothSelectorLabel: {
+    academic: 'Representative Tooth',
+    patient: 'Tooth Type',
+  } satisfies DualTerm,
+  nomenclatureLabel: {
+    academic: 'Numbering',
+    patient: 'Tooth Code',
+  } satisfies DualTerm,
+  toothOptions: {
+    '11': {
+      academic: 'Central Incisor',
+      patient: 'Front Central',
+    } satisfies DualTerm,
+    '12': {
+      academic: 'Lateral Incisor',
+      patient: 'Side Front',
+    } satisfies DualTerm,
+    '13': {
+      academic: 'Canine',
+      patient: 'Eye Tooth',
+    } satisfies DualTerm,
+    '14': {
+      academic: '1st Premolar',
+      patient: '1st Small Back',
+    } satisfies DualTerm,
+  },
   controls: {
     force: {
       academic: 'Force Magnitude',

@@ -2,6 +2,7 @@ import type { AppDictionary } from './en';
 import { bracketFr } from './bracket.fr';
 import { jawFr } from './jaw.fr';
 import { occlusionFr } from './occlusion.fr';
+import { atlasFr } from './atlas.fr';
 
 export const fr = {
   shell: {
@@ -26,6 +27,99 @@ export const fr = {
         subtitle: {
           academic: 'Quint de Hanau',
           patient: 'Équilibre occlusal',
+        },
+      },
+      atlas: {
+        label: 'Atlas Live',
+        subtitle: {
+          academic: 'Nomenclature 32 dents',
+          patient: 'Carte dentaire',
+        },
+      },
+    },
+    home: {
+      eyebrow: 'Biomécanique dentaire interactive',
+      headline: {
+        academic: 'Spécimens 2D tactiles pour la biomécanique dentaire et l’intuition clinique.',
+        patient: 'Comprenez comment les dents bougent, comment la mâchoire glisse et comment votre occlusion s’équilibre.',
+      },
+      lead: {
+        academic:
+          'Quatre modèles sagittaux et occlusaux de précision pour étudiants, internes, enseignants et explications au fauteuil. Manipulez les vecteurs, passez en vue radio et comparez les nomenclatures — 100 % localement.',
+        patient:
+          'Explorez des coupes claires et interactives des dents, de l’articulation de la mâchoire et de l’occlusion. Zoomez comme sur une carte et observez chaque effet en temps réel — en toute confidentialité.',
+      },
+      specs: ['100 % local', 'Moteur biomécanique pur', 'Zoom & Radio X', 'FDI · Universel · Palmer'],
+      openSpecimen: 'Ouvrir le spécimen',
+      returnHome: 'Retour à l’accueil',
+      cards: {
+        bracket: {
+          meta: '01 · ORTHODONTIE',
+          summary: {
+            academic: 'Systèmes de forces, migration apicale du C_res avec perte osseuse, rapport M/F, C_rot et contraintes du LPD.',
+            patient: 'Voyez comment les bagues déplacent les dents et comment l’os répartit la pression autour de la racine.',
+          },
+        },
+        jaw: {
+          meta: '02 · CINÉMATIQUE ATM',
+          summary: {
+            academic: 'Rotation puis translation condylienne, claquement réductible, blocage fermé, enveloppe de Posselt et suivi webcam local.',
+            patient: 'Observez la charnière de la mâchoire et son disque lors de l’ouverture, d’un clic ou d’un blocage.',
+          },
+        },
+        occlusion: {
+          meta: '03 · PROTHÈSE & OCCLUSION',
+          summary: {
+            academic: 'Quint de Hanau sur articulateur, propulsion, phénomène de Christensen et détection d’interférences postérieures.',
+            patient: 'Comprenez comment les dents de devant guident la mâchoire et évitent les contacts parasites à l’arrière.',
+          },
+        },
+        atlas: {
+          meta: '04 · ATLAS DENTAIRE',
+          summary: {
+            academic: 'Odontogramme interactif 32 dents façon carte avec conversion FDI, Universel (ADA) et Palmer et morphologie radiculaire.',
+            patient: 'Zoomez sur les 32 dents du haut et du bas, découvrez leur numérotation et la forme de leurs racines.',
+          },
+        },
+      },
+    },
+    viewport: {
+      zoomIn: 'Zoom avant',
+      zoomOut: 'Zoom arrière',
+      zoomReset: '100%',
+      resetView: 'Réinitialiser la vue',
+      panHint: 'Glisser le fond pour déplacer · Molette pour zoomer',
+      styleLabel: 'Style visuel',
+      layersLabel: 'Calques',
+      styles: {
+        specimen: 'Spécimen',
+        radiograph: 'Radio X',
+        blueprint: 'Schéma',
+        focus: 'Vecteurs',
+      },
+      layers: {
+        labels: 'Légendes & repères',
+        bone: 'Os alvéolaire',
+        softTissue: 'Pulpe / Tissus mous',
+        vectors: 'Vecteurs & contraintes',
+        grid: 'Grille millimétrée',
+        reset: 'Tout afficher',
+      },
+      bookmarks: {
+        bracket: {
+          full: 'Dent entière',
+          bracket: 'Bracket',
+          apex: 'Apex & LPD',
+        },
+        jaw: {
+          full: 'Mâchoire',
+          tmj: 'Disque ATM',
+          incisors: 'Incisives',
+        },
+        occlusion: {
+          full: 'Articulateur',
+          condyle: 'Condyle',
+          molars: 'Cale molaire',
         },
       },
     },
@@ -79,4 +173,5 @@ export const fr = {
   bracket: bracketFr,
   jaw: jawFr,
   occlusion: occlusionFr,
+  atlas: atlasFr,
 } satisfies AppDictionary;

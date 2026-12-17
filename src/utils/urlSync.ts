@@ -1,3 +1,4 @@
+import { PERMANENT_TEETH, type NomenclatureSystem } from '../anatomy/dentalNomenclature';
 import { BRACKET_DEFAULTS, clampBracketInput } from '../engine/bracketSolver';
 import { JAW_DEFAULTS, clampJawInput } from '../engine/jawKinematics';
 import { OCCLUSION_DEFAULTS, clampOcclusionInput } from '../engine/occlusionSolver';
@@ -13,10 +14,14 @@ import type {
   TerminologyMode,
 } from '../engine/types';
 
+const VALID_FDI_SET = new Set(PERMANENT_TEETH.map((t) => t.fdi));
+
 export interface SimUrlState {
   activeModule: ModuleId;
   terminology: TerminologyMode;
   locale: Locale;
+  nomenclature?: NomenclatureSystem;
+  selectedToothFdi?: string;
   bracket: BracketInput;
   jaw: JawInput;
   occlusion: OcclusionInput;
@@ -26,6 +31,8 @@ export interface ParsedSimUrl {
   activeModule?: ModuleId;
   terminology?: TerminologyMode;
   locale?: Locale;
+  nomenclature?: NomenclatureSystem;
+  selectedToothFdi?: string;
   bracket?: BracketInput;
   jaw?: JawInput;
   occlusion?: OcclusionInput;
@@ -78,6 +85,12 @@ export function serializeSimUrl(state: SimUrlState): string {
     params.set('mc', formatNum(b.counterMomentCNmm, 1));
     params.set('bone', formatNum(b.boneHeightPct, 1));
     params.set('perio', b.perioState);
+    if (state.nomenclature) {
+      params.set('nm', state.nomenclature);
+    }
+    if (state.selectedToothFdi && VALID_FDI_SET.has(state.selectedToothFdi)) {
+      params.set('tooth', state.selectedToothFdi);
+    }
   } else if (state.activeModule === 'jaw') {
     const j = clampJawInput(state.jaw);
     params.set('rot', formatNum(j.rotationDeg, 2));
@@ -88,6 +101,13 @@ export function serializeSimUrl(state: SimUrlState): string {
     params.set('et', formatNum(j.temporalisPct, 0));
     params.set('elp', formatNum(j.lateralPterygoidPct, 0));
     params.set('disc', j.discState);
+  } else if (state.activeModule === 'atlas') {
+    if (state.nomenclature) {
+      params.set('nm', state.nomenclature);
+    }
+    if (state.selectedToothFdi && VALID_FDI_SET.has(state.selectedToothFdi)) {
+      params.set('tooth', state.selectedToothFdi);
+    }
   } else {
     const o = clampOcclusionInput(state.occlusion);
     params.set('p', formatNum(o.protrusionPct, 1));
@@ -109,7 +129,12 @@ export function parseSimUrl(search: string): ParsedSimUrl {
   const params = new URLSearchParams(cleanSearch);
   const result: ParsedSimUrl = {};
 
-  const activeModule = parseEnumParam<ModuleId>(params, 'm', ['bracket', 'jaw', 'occlusion']);
+  const activeModule = parseEnumParam<ModuleId>(params, 'm', [
+    'bracket',
+    'jaw',
+    'occlusion',
+    'atlas',
+  ]);
   if (activeModule) result.activeModule = activeModule;
 
   const terminology = parseEnumParam<TerminologyMode>(params, 't', ['academic', 'patient']);
@@ -117,6 +142,18 @@ export function parseSimUrl(search: string): ParsedSimUrl {
 
   const locale = parseEnumParam<Locale>(params, 'l', ['en', 'fr']);
   if (locale) result.locale = locale;
+
+  const nomenclature = parseEnumParam<NomenclatureSystem>(params, 'nm', [
+    'fdi',
+    'universal',
+    'palmer',
+  ]);
+  if (nomenclature) result.nomenclature = nomenclature;
+
+  const rawTooth = params.get('tooth')?.trim();
+  if (rawTooth && VALID_FDI_SET.has(rawTooth)) {
+    result.selectedToothFdi = rawTooth;
+  }
 
   const hasBracketParam = ['f', 'ang', 'arm', 'mc', 'bone', 'perio'].some((k) => params.has(k));
   if (activeModule === 'bracket' || hasBracketParam) {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  AppView,
   BracketInput,
   DiscState,
   JawInput,
@@ -8,8 +9,11 @@ import type {
   OcclusionInput,
   OcclusionScheme,
   PeriodontalState,
+  RenderStyle,
+  StageLayers,
   TerminologyMode,
 } from '../engine/types';
+import type { NomenclatureSystem } from '../anatomy/dentalNomenclature';
 import { parseSimUrl, serializeSimUrl } from '../utils/urlSync';
 
 function finiteOr(val: number | undefined, fallback: number): number {
@@ -127,10 +131,23 @@ function clampOcclusion(input: OcclusionInput): OcclusionInput {
   };
 }
 
-export interface SimStoreState {
+export const DEFAULT_STAGE_LAYERS: StageLayers = {
+  labels: true,
+  bone: true,
+  softTissue: true,
+  vectors: true,
+  grid: true,
+};
+
+interface SimStoreState {
+  activeView: AppView;
   activeModule: ModuleId;
   terminology: TerminologyMode;
   locale: Locale;
+  renderStyle: RenderStyle;
+  layers: StageLayers;
+  nomenclature: NomenclatureSystem;
+  selectedToothFdi: string;
   isFullscreen: boolean;
   isChallengeOpen: boolean;
   activeChallengeId: string | null;
@@ -145,9 +162,15 @@ export interface SimStoreState {
   occlusion: OcclusionInput;
   activeOcclusionPresetId: string | null;
 
+  setActiveView: (v: AppView) => void;
   setActiveModule: (m: ModuleId) => void;
   setTerminology: (t: TerminologyMode) => void;
   setLocale: (l: Locale) => void;
+  setRenderStyle: (s: RenderStyle) => void;
+  toggleLayer: (key: keyof StageLayers) => void;
+  resetLayers: () => void;
+  setNomenclature: (n: NomenclatureSystem) => void;
+  setSelectedToothFdi: (fdi: string) => void;
   setIsFullscreen: (v: boolean) => void;
   setChallengeOpen: (v: boolean) => void;
   setActiveChallengeId: (id: string | null) => void;
@@ -169,10 +192,17 @@ export interface SimStoreState {
 const initialFromUrl =
   typeof window !== 'undefined' ? parseSimUrl(window.location.search) : {};
 
+const hasInitialModuleInUrl = Boolean(initialFromUrl.activeModule);
+
 export const useSimStore = create<SimStoreState>((set) => ({
+  activeView: hasInitialModuleInUrl ? initialFromUrl.activeModule! : 'home',
   activeModule: initialFromUrl.activeModule ?? 'bracket',
   terminology: initialFromUrl.terminology ?? 'academic',
   locale: initialFromUrl.locale ?? 'en',
+  renderStyle: 'specimen',
+  layers: { ...DEFAULT_STAGE_LAYERS },
+  nomenclature: initialFromUrl.nomenclature ?? 'fdi',
+  selectedToothFdi: initialFromUrl.selectedToothFdi ?? '11',
   isFullscreen: false,
   isChallengeOpen: false,
   activeChallengeId: null,
@@ -189,9 +219,22 @@ export const useSimStore = create<SimStoreState>((set) => ({
     : { ...DEFAULT_OCCLUSION_INPUT },
   activeOcclusionPresetId: null,
 
-  setActiveModule: (m) => set({ activeModule: m }),
+  setActiveView: (v) =>
+    set((state) => ({
+      activeView: v,
+      activeModule: v === 'home' ? state.activeModule : v,
+    })),
+  setActiveModule: (m) => set({ activeModule: m, activeView: m }),
   setTerminology: (t) => set({ terminology: t }),
   setLocale: (l) => set({ locale: l }),
+  setRenderStyle: (s) => set({ renderStyle: s }),
+  toggleLayer: (key) =>
+    set((state) => ({
+      layers: { ...state.layers, [key]: !state.layers[key] },
+    })),
+  resetLayers: () => set({ layers: { ...DEFAULT_STAGE_LAYERS } }),
+  setNomenclature: (n) => set({ nomenclature: n }),
+  setSelectedToothFdi: (fdi) => set({ selectedToothFdi: fdi }),
   setIsFullscreen: (v) => set({ isFullscreen: v }),
   setChallengeOpen: (v) => set({ isChallengeOpen: v }),
   setActiveChallengeId: (id) => set({ activeChallengeId: id }),
@@ -267,12 +310,28 @@ export const useSimStore = create<SimStoreState>((set) => ({
     }),
 }));
 
+function toSimUrlState(state: SimStoreState) {
+  return {
+    activeModule: state.activeModule,
+    terminology: state.terminology,
+    locale: state.locale,
+    nomenclature: state.nomenclature,
+    selectedToothFdi: state.selectedToothFdi,
+    bracket: state.bracket,
+    jaw: state.jaw,
+    occlusion: state.occlusion,
+  };
+}
+
 if (typeof window !== 'undefined') {
   let urlSyncTimer: number | undefined;
-  let lastSerialized = serializeSimUrl(useSimStore.getState());
+  let lastSerialized =
+    useSimStore.getState().activeView === 'home'
+      ? ''
+      : serializeSimUrl(toSimUrlState(useSimStore.getState()));
 
   useSimStore.subscribe((state) => {
-    const nextSerialized = serializeSimUrl(state);
+    const nextSerialized = state.activeView === 'home' ? '' : serializeSimUrl(toSimUrlState(state));
     if (nextSerialized === lastSerialized) return;
     lastSerialized = nextSerialized;
 

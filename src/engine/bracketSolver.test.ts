@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BRACKET_DEFAULTS,
+  BRACKET_TOOTH_SPECS,
   clampBracketInput,
+  getBracketToothSpec,
   solveBracket,
 } from './bracketSolver';
 import type { BracketInput } from './types';
@@ -205,5 +207,120 @@ describe('bracketSolver', () => {
       expect(Number.isFinite(sample.lingualStress)).toBe(true);
       expect(Number.isFinite(sample.labialStress)).toBe(true);
     }
+  });
+
+  it('supports representative bracket teeth (11, 12, 13, 14) while preserving 11 baseline', () => {
+    const baseline1Arg = solveBracket(BRACKET_DEFAULTS);
+    const explicit11 = solveBracket(BRACKET_DEFAULTS, '11');
+    const mirrored21 = solveBracket(BRACKET_DEFAULTS, '21');
+    expect(explicit11).toEqual(baseline1Arg);
+    expect(mirrored21).toEqual(baseline1Arg);
+
+    const canineSpec = getBracketToothSpec('23');
+    expect(canineSpec.fdi).toBe('13');
+    expect(canineSpec.rootLengthMm).toBe(17.0);
+    expect(canineSpec.healthyCResYMm).toBeCloseTo(1.5 + 0.38 * 15.5, 5);
+
+    const canineHealthy = solveBracket(BRACKET_DEFAULTS, '13');
+    expect(canineHealthy.cResYMm).toBeCloseTo(7.39, 4);
+    expect(canineHealthy.cResShiftFromHealthyMm).toBeCloseTo(0, 6);
+    expect(canineHealthy.translationThresholdMm).toBeCloseTo(7.39 - -4.3, 4);
+    expect(canineHealthy.pdlProfile[0]!.yMm).toBeCloseTo(1.5, 5);
+    expect(canineHealthy.pdlProfile[15]!.yMm).toBeCloseTo(17.0, 5);
+    expect(canineHealthy.peakCompressiveStress).toBeLessThan(baseline1Arg.peakCompressiveStress);
+
+    const caninePerio = solveBracket({ ...BRACKET_DEFAULTS, boneHeightPct: 60 }, '13');
+    expect(caninePerio.cResShiftFromHealthyMm).toBeGreaterThan(0);
+
+    const premolarSpec = BRACKET_TOOTH_SPECS['14'];
+    expect(premolarSpec.rootCount).toBe(2);
+    const premolarOut = solveBracket({ ...BRACKET_DEFAULTS, boneHeightPct: 80 }, '24');
+    expect(premolarOut.pdlProfile).toHaveLength(16);
+    expect(premolarOut.pdlProfile[0]!.yMm).toBeCloseTo(premolarOut.alveolarCrestYMm, 6);
+    expect(premolarOut.pdlProfile[15]!.yMm).toBeCloseTo(14.0, 6);
+
+    expect(getBracketToothSpec('46').fdi).toBe('11');
+    expect(solveBracket(BRACKET_DEFAULTS, '46')).toEqual(baseline1Arg);
+  });
+
+  it('produces finite outputs across extreme inputs for all representative and contralateral teeth', () => {
+    const teeth = ['11', '12', '13', '14', '21', '22', '23', '24'] as const;
+    const boneValues = [25, 40, 70, 100];
+    const forceValues = [0, 25, 200, 300];
+    const angleValues = [-90, -45, 0, 45, 90];
+    const armValues = [0, 10, 12];
+    const momentValues = [-100, 0, 1500, 2500];
+
+    let checked = 0;
+    for (const fdi of teeth) {
+      // At 100% bone, cResShiftFromHealthyMm is strictly 0 for every tooth
+      const healthy = solveBracket({ ...BRACKET_DEFAULTS, boneHeightPct: 100 }, fdi);
+      expect(healthy.cResShiftFromHealthyMm).toBeCloseTo(0, 6);
+
+      for (const boneHeightPct of boneValues) {
+        for (const forceCN of forceValues) {
+          for (const angleDeg of angleValues) {
+            for (const powerArmMm of armValues) {
+              for (const counterMomentCNmm of momentValues) {
+                const out = solveBracket(
+                  {
+                    forceCN,
+                    angleDeg,
+                    powerArmMm,
+                    counterMomentCNmm,
+                    boneHeightPct,
+                    perioState: boneHeightPct < 90 ? 'perio' : 'healthy',
+                  },
+                  fdi,
+                );
+                const scalars = [
+                  out.embeddedRootMm,
+                  out.alveolarCrestYMm,
+                  out.cResYMm,
+                  out.cResShiftFromHealthyMm,
+                  out.fxCN,
+                  out.fyApicalCN,
+                  out.effectiveMFRatioMm,
+                  out.translationThresholdMm,
+                  out.netMomentCNmm,
+                  out.peakCompressiveStress,
+                  out.previewDisplacementDeg,
+                  out.previewTranslationMm,
+                ];
+                if (out.cRotYMm !== null) scalars.push(out.cRotYMm);
+                if (!scalars.every(Number.isFinite) || out.pdlProfile.length !== 16) {
+                  throw new Error(`Non-finite scalar or invalid PDL length for ${fdi}`);
+                }
+                for (const s of out.pdlProfile) {
+                  if (
+                    !Number.isFinite(s.yMm) ||
+                    !Number.isFinite(s.lingualStress) ||
+                    !Number.isFinite(s.labialStress)
+                  ) {
+                    throw new Error(`Non-finite PDL sample for ${fdi}`);
+                  }
+                }
+                checked += 1;
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(checked).toBe(7680);
+
+    // Contralateral symmetry invariants
+    const extremeInput: BracketInput = {
+      forceCN: 175,
+      angleDeg: -22,
+      powerArmMm: 6.5,
+      counterMomentCNmm: 520,
+      boneHeightPct: 62,
+      perioState: 'perio',
+    };
+    expect(solveBracket(extremeInput, '21')).toEqual(solveBracket(extremeInput, '11'));
+    expect(solveBracket(extremeInput, '22')).toEqual(solveBracket(extremeInput, '12'));
+    expect(solveBracket(extremeInput, '23')).toEqual(solveBracket(extremeInput, '13'));
+    expect(solveBracket(extremeInput, '24')).toEqual(solveBracket(extremeInput, '14'));
   });
 });
