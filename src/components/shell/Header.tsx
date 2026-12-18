@@ -6,6 +6,7 @@ import { ModuleTabs } from './ModuleTabs';
 import { TerminologyToggle } from './TerminologyToggle';
 import { LanguageToggle } from './LanguageToggle';
 import { FullscreenToggle } from './FullscreenToggle';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   stageRef: RefObject<HTMLDivElement | null>;
@@ -20,6 +21,7 @@ const HOME_ANCHORS = [
   { id: 'platform', key: 'platform' },
   { id: 'modules', key: 'modules' },
   { id: 'audience', key: 'about' },
+  { id: 'contact', key: 'contact' },
 ] as const;
 
 function scrollToSection(sectionId: string): void {
@@ -51,7 +53,7 @@ export function Header({
   const showQuiz = !isHome;
 
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeAnchor, setActiveAnchor] = useState<'platform' | 'modules' | 'audience' | null>(null);
+  const [activeAnchor, setActiveAnchor] = useState<'platform' | 'modules' | 'audience' | 'contact' | null>(null);
 
   useEffect(() => {
     if (!isHome || typeof window === 'undefined') {
@@ -77,7 +79,7 @@ export function Header({
               entry.isIntersecting ? entry.intersectionRatio : 0,
             );
           }
-          let bestId: 'platform' | 'modules' | 'audience' | null = null;
+          let bestId: 'platform' | 'modules' | 'audience' | 'contact' | null = null;
           let bestRatio = 0.05;
           for (const anchor of HOME_ANCHORS) {
             const ratio = visibleRatios.get(anchor.id) ?? 0;
@@ -118,30 +120,9 @@ export function Header({
           onClick={() => setActiveView('home')}
           aria-label={t.shell.home.returnHome}
           title={t.shell.home.returnHome}
-          className="inline-flex items-center gap-1 sm:gap-2 shrink-0 px-1 sm:px-1.5 py-1 -ml-1 sm:-ml-1.5 rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)] cursor-pointer"
+          className="inline-flex items-center shrink-0 px-1 sm:px-1.5 py-1 -ml-1 sm:-ml-1.5 rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)] cursor-pointer"
         >
-          <span
-            aria-hidden="true"
-            className="w-2 h-2 bg-[var(--champagne-bronze)] rounded-[1px] shrink-0"
-          />
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="hidden sm:block text-[var(--ink-primary)] shrink-0"
-          >
-            <path
-              d="M8.2 4.5C6.4 4.5 5 6 5 8.1c0 2.4 1.1 4.1 1.7 6.8.4 1.9.7 4.6 1.7 4.6.9 0 1.3-2.6 2.1-4.3.4-.8.9-1.2 1.5-1.2s1.1.4 1.5 1.2c.8 1.7 1.2 4.3 2.1 4.3 1 0 1.3-2.7 1.7-4.6.6-2.7 1.7-4.4 1.7-6.8 0-2.1-1.4-3.6-3.2-3.6-1.4 0-2.6.8-3.8.8s-2.4-.8-3.8-.8Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="font-headline text-[13px] sm:text-[16px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] whitespace-nowrap">
-            {t.shell.brand}
-          </span>
+          <BrandLogo variant="light" size="sm" />
         </button>
 
         {/* Center: Editorial Anchor Links (Home) OR Desktop Module Tabs (Workspace) */}

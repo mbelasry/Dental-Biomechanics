@@ -9,6 +9,7 @@ const landingFr: LandingDictionary = {
     platform: 'Plateforme',
     modules: 'Modules',
     about: 'À propos',
+    contact: 'Contact',
     openPlatform: 'Ouvrir la plateforme ↗',
   },
   hero: {
@@ -387,6 +388,8 @@ const landingFr: LandingDictionary = {
     title: 'FAQ',
     lead: 'Informations essentielles sur les modèles 3D DentaMotion, le moteur de simulation et son usage pédagogique.',
     cta: 'Explorer la plateforme',
+    contactHeading: 'CONTACT DIRECT',
+    contactBody: 'Échanges académiques, retours cliniques ou collaborations de recherche.',
     items: [
       {
         q: 'Quels modules dentaires sont inclus dans DentaMotion ?',
@@ -418,6 +421,10 @@ const landingFr: LandingDictionary = {
     modulesHeading: 'MODULES',
     platformHeading: 'PLATEFORME',
     aboutHeading: 'À PROPOS',
+    contactHeading: 'CONTACT',
+    contactEmail: 'MadBelasry@gmail.com',
+    contactLinkedinUrl: 'https://www.linkedin.com/in/mbelasry',
+    contactLinkedinLabel: 'LinkedIn · mbelasry',
     links: {
       visualization3d: 'Visualisation 3D',
       forceEngine: 'Moteur de forces',

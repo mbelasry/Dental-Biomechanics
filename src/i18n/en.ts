@@ -20,6 +20,7 @@ export interface LandingDictionary {
     platform: string;
     modules: string;
     about: string;
+    contact: string;
     openPlatform: string;
   };
   hero: {
@@ -115,6 +116,8 @@ export interface LandingDictionary {
     title: string;
     lead: string;
     cta: string;
+    contactHeading: string;
+    contactBody: string;
     items: Array<{ q: string; a: string }>;
   };
   finalCta: {
@@ -129,6 +132,10 @@ export interface LandingDictionary {
     modulesHeading: string;
     platformHeading: string;
     aboutHeading: string;
+    contactHeading: string;
+    contactEmail: string;
+    contactLinkedinUrl: string;
+    contactLinkedinLabel: string;
     links: {
       visualization3d: string;
       forceEngine: string;
@@ -147,6 +154,7 @@ const landingEn: LandingDictionary = {
     platform: 'Platform',
     modules: 'Modules',
     about: 'About',
+    contact: 'Contact',
     openPlatform: 'Open Platform ↗',
   },
   hero: {
@@ -525,6 +533,8 @@ const landingEn: LandingDictionary = {
     title: 'FAQ',
     lead: 'Key details about DentaMotion’s 3D anatomical models, simulation engine, and educational focus.',
     cta: 'Explore Platform',
+    contactHeading: 'DIRECT CONTACT',
+    contactBody: 'Academic questions, clinical feedback, or research collaboration.',
     items: [
       {
         q: 'What dental modules does DentaMotion include?',
@@ -556,6 +566,10 @@ const landingEn: LandingDictionary = {
     modulesHeading: 'MODULES',
     platformHeading: 'PLATFORM',
     aboutHeading: 'ABOUT',
+    contactHeading: 'CONTACT',
+    contactEmail: 'MadBelasry@gmail.com',
+    contactLinkedinUrl: 'https://www.linkedin.com/in/mbelasry',
+    contactLinkedinLabel: 'LinkedIn · mbelasry',
     links: {
       visualization3d: '3D Visualization',
       forceEngine: 'Force Engine',

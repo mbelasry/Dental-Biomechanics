@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Linkedin, Mail } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
 import { Reveal } from './landingMotion';
@@ -34,6 +35,40 @@ export function FaqAccordion() {
           >
             {faq.cta}
           </button>
+
+          {/* Editorial Direct Contact */}
+          <div className="border-t border-soft-limestone pt-5 mt-2 flex flex-col gap-2.5">
+            <span className="font-mono text-[10.5px] leading-4 tracking-[0.08em] uppercase text-bronze-ink">
+              {faq.contactHeading}
+            </span>
+            <p className="font-body text-[13px] leading-[20px] text-obsidian-muted text-pretty">
+              {faq.contactBody}
+            </p>
+            <div className="flex flex-col items-start gap-2 pt-0.5">
+              <a
+                href={`mailto:${t.shell.landing.footer.contactEmail}`}
+                className="group dm-link-underline inline-flex items-center gap-2 font-mono text-[12px] leading-5 text-deep-graphite hover:text-bronze-ink transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze-ink"
+              >
+                <Mail size={14} strokeWidth={1.5} className="text-bronze-ink shrink-0" aria-hidden="true" />
+                <span>{t.shell.landing.footer.contactEmail}</span>
+              </a>
+              <a
+                href={t.shell.landing.footer.contactLinkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group dm-link-underline inline-flex items-center gap-2 font-mono text-[12px] leading-5 text-deep-graphite hover:text-bronze-ink transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze-ink"
+              >
+                <Linkedin size={14} strokeWidth={1.5} className="text-bronze-ink shrink-0" aria-hidden="true" />
+                <span>{t.shell.landing.footer.contactLinkedinLabel}</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block text-[11px] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                >
+                  ↗
+                </span>
+              </a>
+            </div>
+          </div>
         </Reveal>
 
         {/* Right 8 Columns: Accessible Architectural Accordion */}

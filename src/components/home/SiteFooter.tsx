@@ -1,6 +1,8 @@
+import { Linkedin, Mail } from 'lucide-react';
 import type { ModuleId } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
+import { BrandLogo } from '../shell/BrandLogo';
 import { ArchitecturalRule, Reveal } from './landingMotion';
 
 const FOOTER_MODULE_LINKS: ReadonlyArray<{ id: ModuleId; label: string }> = [
@@ -62,23 +64,18 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
       </section>
 
       {/* 09 — Architectural Multi-Column Footer */}
-      <footer className="bg-deep-graphite text-warm-porcelain">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-2 md:grid-cols-5 gap-8 border-b border-graphite-surface">
-          {/* Brand Column (2 cols) */}
-          <div className="col-span-2 flex flex-col gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-champagne-bronze shrink-0" aria-hidden="true" />
-              <span className="font-headline text-[19px] leading-[26px] font-semibold tracking-tight text-warm-porcelain">
-                {t.shell.brand}
-              </span>
-            </div>
+      <footer id="contact" className="bg-deep-graphite text-warm-porcelain scroll-mt-14">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-2 md:grid-cols-12 gap-8 border-b border-graphite-surface">
+          {/* Brand Column */}
+          <div className="col-span-2 md:col-span-4 flex flex-col gap-3">
+            <BrandLogo variant="dark" size="md" showSubtitle />
             <p className="font-body text-[14px] leading-[22px] text-soft-limestone max-w-xs">
               {footer.tagline}
             </p>
           </div>
 
           {/* Modules Column */}
-          <div className="flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
+          <div className="md:col-span-2 flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
             <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze mb-1">
               {footer.modulesHeading}
             </span>
@@ -95,7 +92,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
           </div>
 
           {/* Platform Anchors Column */}
-          <div className="flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
+          <div className="md:col-span-2 flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
             <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze mb-1">
               {footer.platformHeading}
             </span>
@@ -132,7 +129,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
           </div>
 
           {/* About & Asset Credits Column */}
-          <div className="flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
+          <div className="md:col-span-2 flex flex-col items-start gap-2 font-body text-[14px] leading-[22px] text-soft-limestone">
             <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze mb-1">
               {footer.aboutHeading}
             </span>
@@ -154,6 +151,47 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
               className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.assetCredits}
+            </a>
+          </div>
+
+          {/* Contact Column */}
+          <div className="col-span-2 md:col-span-2 flex flex-col items-start gap-2.5 font-body text-[13px] leading-[20px] text-soft-limestone">
+            <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze mb-1">
+              {footer.contactHeading}
+            </span>
+            <a
+              href={`mailto:${footer.contactEmail}`}
+              data-testid="footer-contact-email"
+              className="group dm-link-underline inline-flex items-center gap-2 hover:text-warm-porcelain transition-colors duration-150 break-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
+            >
+              <Mail
+                size={14}
+                strokeWidth={1.5}
+                className="text-champagne-bronze shrink-0"
+                aria-hidden="true"
+              />
+              <span>{footer.contactEmail}</span>
+            </a>
+            <a
+              href={footer.contactLinkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-contact-linkedin"
+              className="group dm-link-underline inline-flex items-center gap-2 hover:text-warm-porcelain transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
+            >
+              <Linkedin
+                size={14}
+                strokeWidth={1.5}
+                className="text-champagne-bronze shrink-0"
+                aria-hidden="true"
+              />
+              <span>{footer.contactLinkedinLabel}</span>
+              <span
+                aria-hidden="true"
+                className="inline-block text-[11px] text-champagne-bronze transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              >
+                ↗
+              </span>
             </a>
           </div>
         </div>
