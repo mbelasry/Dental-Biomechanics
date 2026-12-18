@@ -19,7 +19,7 @@ export function AudienceSection({ onNavigateAnchor }: AudienceSectionProps) {
       {/* 05 — Warm Porcelain Audience Section */}
       <section
         id="audience"
-        className="bg-warm-porcelain text-obsidian border-b border-soft-limestone"
+        className="scroll-mt-12 lg:scroll-mt-14 bg-warm-porcelain text-obsidian border-b border-soft-limestone"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 flex flex-col gap-8">
           <Reveal className="flex flex-col gap-1.5 max-w-2xl">

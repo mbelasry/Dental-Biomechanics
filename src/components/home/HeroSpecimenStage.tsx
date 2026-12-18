@@ -576,9 +576,9 @@ export function HeroSpecimenStage() {
                 className="inline-flex items-center justify-center w-6 h-6 rounded-[2px] text-deep-graphite hover:bg-limestone-tint transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze-ink cursor-pointer"
               >
                 {isUserPaused ? (
-                  <Play size={11} strokeWidth={1.6} aria-hidden="true" />
+                  <Play size={11} strokeWidth={1.5} aria-hidden="true" />
                 ) : (
-                  <Pause size={11} strokeWidth={1.6} aria-hidden="true" />
+                  <Pause size={11} strokeWidth={1.5} aria-hidden="true" />
                 )}
               </button>
             )}
@@ -591,7 +591,7 @@ export function HeroSpecimenStage() {
               <span>{specimen.open3d}</span>
               <ArrowRight
                 size={11}
-                strokeWidth={1.6}
+                strokeWidth={1.5}
                 aria-hidden="true"
                 className="transition-transform duration-200 group-hover:translate-x-0.5"
               />

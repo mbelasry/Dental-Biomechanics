@@ -16,55 +16,61 @@ export interface SiteFooterProps {
   onNavigateAnchor: (id: string) => void;
 }
 
-export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
+export function SiteCtaSection() {
   const setActiveModule = useSimStore((s) => s.setActiveModule);
   const { t } = useT();
   const finalCta = t.shell.landing.finalCta;
+
+  return (
+    /* 08 — Deep Graphite Final CTA */
+    <section
+      id="cta"
+      className="bg-deep-graphite text-warm-porcelain border-b border-graphite-surface"
+    >
+      <Reveal
+        y={14}
+        className="max-w-4xl mx-auto px-5 sm:px-8 py-14 md:py-16 text-center flex flex-col items-center gap-4"
+      >
+        <div className="w-16">
+          <ArchitecturalRule center className="bg-champagne-bronze/75" />
+        </div>
+        <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze">
+          {finalCta.eyebrow}
+        </span>
+        <h2 className="font-editorial text-[36px] leading-[42px] md:text-[54px] md:leading-[58px] tracking-[-0.015em] font-medium text-warm-porcelain text-balance">
+          {finalCta.titleStart}
+          <em className="italic text-champagne-bronze">{finalCta.titleAccent}</em>
+        </h2>
+        <p className="font-body text-[16px] leading-[26px] text-soft-limestone max-w-prose">
+          {finalCta.body}
+        </p>
+        <button
+          type="button"
+          data-testid="footer-primary-cta"
+          onClick={() => setActiveModule('atlas')}
+          className="group mt-2 inline-flex items-center gap-1.5 px-7 py-3 rounded-[2px] bg-champagne-bronze text-deep-graphite font-headline font-medium text-[14px] leading-5 hover:bg-warm-porcelain transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
+        >
+          <span>{finalCta.cta.replace(/\s*↗$/, '')}</span>
+          <span
+            aria-hidden="true"
+            className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          >
+            ↗
+          </span>
+        </button>
+      </Reveal>
+    </section>
+  );
+}
+
+export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
+  const setActiveModule = useSimStore((s) => s.setActiveModule);
+  const { t } = useT();
   const footer = t.shell.landing.footer;
 
   return (
-    <>
-      {/* 08 — Deep Graphite Final CTA */}
-      <section
-        id="cta"
-        className="bg-deep-graphite text-warm-porcelain border-b border-graphite-surface"
-      >
-        <Reveal
-          y={14}
-          className="max-w-4xl mx-auto px-5 sm:px-8 py-14 md:py-16 text-center flex flex-col items-center gap-4"
-        >
-          <div className="w-16">
-            <ArchitecturalRule center className="bg-champagne-bronze/75" />
-          </div>
-          <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze">
-            {finalCta.eyebrow}
-          </span>
-          <h2 className="font-editorial text-[36px] leading-[42px] md:text-[54px] md:leading-[58px] tracking-[-0.015em] font-medium text-warm-porcelain text-balance">
-            {finalCta.titleStart}
-            <em className="italic text-champagne-bronze">{finalCta.titleAccent}</em>
-          </h2>
-          <p className="font-body text-[16px] leading-[26px] text-soft-limestone max-w-prose">
-            {finalCta.body}
-          </p>
-          <button
-            type="button"
-            data-testid="footer-primary-cta"
-            onClick={() => setActiveModule('atlas')}
-            className="group mt-2 inline-flex items-center gap-1.5 px-7 py-3 rounded-[2px] bg-champagne-bronze text-deep-graphite font-headline font-medium text-[14px] leading-5 hover:bg-warm-porcelain transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
-          >
-            <span>{finalCta.cta.replace(/\s*↗$/, '')}</span>
-            <span
-              aria-hidden="true"
-              className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            >
-              ↗
-            </span>
-          </button>
-        </Reveal>
-      </section>
-
-      {/* 09 — Architectural Multi-Column Footer */}
-      <footer id="contact" className="bg-deep-graphite text-warm-porcelain scroll-mt-14">
+    /* 09 — Architectural Multi-Column Footer */
+    <footer id="contact" className="scroll-mt-12 lg:scroll-mt-14 bg-deep-graphite text-warm-porcelain font-body overflow-x-clip">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-2 md:grid-cols-12 gap-8 border-b border-graphite-surface">
           {/* Brand Column */}
           <div className="col-span-2 md:col-span-4 flex flex-col gap-3">
@@ -102,7 +108,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('platform');
               }}
-              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline rounded-[2px] hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
             >
               {footer.links.visualization3d}
             </a>
@@ -112,7 +118,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('modules');
               }}
-              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline rounded-[2px] hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
             >
               {footer.links.forceEngine}
             </a>
@@ -122,7 +128,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('audience');
               }}
-              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline rounded-[2px] hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
             >
               {footer.links.forEducators}
             </a>
@@ -139,7 +145,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('faq');
               }}
-              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline rounded-[2px] hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
             >
               {footer.links.faq}
             </a>
@@ -148,7 +154,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
               target="_blank"
               rel="noopener noreferrer"
               data-testid="footer-asset-credits-link"
-              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline rounded-[2px] hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze"
             >
               {footer.links.assetCredits}
             </a>
@@ -206,12 +212,11 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
           </div>
         </div>
 
-        {/* Legal & Brand Signature Bar */}
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-muted-sage">
-          <span>{footer.copyright}</span>
-          <span>{footer.signature}</span>
-        </div>
-      </footer>
-    </>
+      {/* Legal & Brand Signature Bar */}
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-muted-sage">
+        <span>{footer.copyright}</span>
+        <span>{footer.signature}</span>
+      </div>
+    </footer>
   );
 }

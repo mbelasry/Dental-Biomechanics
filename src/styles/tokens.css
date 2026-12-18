@@ -54,11 +54,11 @@
   --status-danger: #EF4444;        /* Hyalinization risk / closed lock / interference */
 
   /* === Typography === */
-  --font-editorial: 'Cormorant Garamond', Georgia, serif;
-  --font-headline: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-editorial: 'Cormorant Garamond', 'Cormorant Garamond Fallback', Georgia, serif;
+  --font-headline: 'Manrope', 'Manrope Fallback', 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: var(--font-headline); /* Keeps compact 13-22px workspace headings & drawers crisp */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, monospace;
 
   /* === Architectural Radii === */
   --radius-sm: 2px;

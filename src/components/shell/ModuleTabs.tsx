@@ -34,7 +34,7 @@ export function ModuleTabs({ compact = false }: { compact?: boolean }) {
   return (
     <div
       role="tablist"
-      aria-label="Biomechanics modules"
+      aria-label={t.shell.landing.platform.tablistLabel}
       className={
         compact
           ? 'flex items-center justify-between w-full h-10 border-t border-[var(--border-hairline)] px-1 sm:px-2'
@@ -81,7 +81,7 @@ export function ModuleTabs({ compact = false }: { compact?: boolean }) {
             <span
               aria-hidden="true"
               className={`absolute bottom-0 left-0 right-0 h-[2px] transition-opacity ${
-                isActive ? 'bg-[var(--champagne-bronze)] opacity-100' : 'opacity-0'
+                isActive ? 'bg-[var(--bronze-ink)] opacity-100' : 'opacity-0'
               }`}
             />
           </button>

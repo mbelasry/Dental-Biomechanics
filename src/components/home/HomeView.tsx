@@ -5,7 +5,7 @@ import { FaqAccordion } from './FaqAccordion';
 import { HeroSection } from './HeroSection';
 import { LandingScrollProgress } from './landingMotion';
 import { PlatformShowcase } from './PlatformShowcase';
-import { SiteFooter } from './SiteFooter';
+import { SiteCtaSection, SiteFooter } from './SiteFooter';
 
 export function HomeView() {
   const handleNavigateAnchor = useCallback((id: string) => {
@@ -25,17 +25,20 @@ export function HomeView() {
   }, []);
 
   return (
-    <main
-      id="top"
-      className="bg-warm-porcelain text-obsidian font-body overflow-x-clip relative"
-    >
-      <LandingScrollProgress />
-      <HeroSection onNavigateAnchor={handleNavigateAnchor} />
-      <PlatformShowcase />
-      <EditorialModuleGrid />
-      <AudienceSection onNavigateAnchor={handleNavigateAnchor} />
-      <FaqAccordion />
+    <>
+      <main
+        id="top"
+        className="bg-warm-porcelain text-obsidian font-body overflow-x-clip relative"
+      >
+        <LandingScrollProgress />
+        <HeroSection onNavigateAnchor={handleNavigateAnchor} />
+        <PlatformShowcase />
+        <EditorialModuleGrid />
+        <AudienceSection onNavigateAnchor={handleNavigateAnchor} />
+        <FaqAccordion />
+        <SiteCtaSection />
+      </main>
       <SiteFooter onNavigateAnchor={handleNavigateAnchor} />
-    </main>
+    </>
   );
 }

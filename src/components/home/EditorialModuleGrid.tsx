@@ -13,7 +13,7 @@ export function EditorialModuleGrid() {
   return (
     <section
       id="modules"
-      className="bg-deep-graphite text-warm-porcelain border-b border-graphite-surface"
+      className="scroll-mt-12 lg:scroll-mt-14 bg-deep-graphite text-warm-porcelain border-b border-graphite-surface"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 flex flex-col gap-8">
         {/* Section Header */}

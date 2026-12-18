@@ -253,7 +253,7 @@ export function ExamModeDrawer() {
                 key={c.id}
                 type="button"
                 onClick={() => handleLoadCase(c)}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border text-[11px] font-medium transition-colors cursor-pointer ${
                   selected
                     ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
@@ -402,7 +402,7 @@ export function ExamModeDrawer() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[10.5px] font-medium ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border text-[10.5px] font-medium ${
                 isResident
                   ? 'border-[#D97706]/35 bg-[#FEF3C7] text-[#92400E]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
@@ -440,7 +440,7 @@ export function ExamModeDrawer() {
 
             <span
               data-testid="exam-case-status-badge"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border text-[11px] font-medium ${
                 isPassed
                   ? 'border-[#10B981]/40 bg-[#ECFDF5] text-[#065F46]'
                   : 'border-[#D97706]/35 bg-[#FEF3C7] text-[#92400E]'

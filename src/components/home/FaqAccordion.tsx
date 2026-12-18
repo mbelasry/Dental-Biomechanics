@@ -14,7 +14,7 @@ export function FaqAccordion() {
   return (
     <section
       id="faq"
-      className="bg-warm-porcelain text-obsidian border-b border-soft-limestone"
+      className="scroll-mt-12 lg:scroll-mt-14 bg-warm-porcelain text-obsidian border-b border-soft-limestone"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left 4 Columns */}
