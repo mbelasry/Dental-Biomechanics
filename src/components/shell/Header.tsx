@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Award, Check, Download, HelpCircle, Link2, QrCode } from 'lucide-react';
 import { useSimStore } from '../../store/useSimStore';
 import { useT } from '../../i18n';
@@ -50,8 +50,67 @@ export function Header({
   const isHome = activeView === 'home';
   const showQuiz = !isHome;
 
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeAnchor, setActiveAnchor] = useState<'platform' | 'modules' | 'audience' | null>(null);
+
+  useEffect(() => {
+    if (!isHome || typeof window === 'undefined') {
+      setIsScrolled(false);
+      setActiveAnchor(null);
+      return;
+    }
+
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      const visibleRatios = new Map<string, number>();
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            visibleRatios.set(
+              entry.target.id,
+              entry.isIntersecting ? entry.intersectionRatio : 0,
+            );
+          }
+          let bestId: 'platform' | 'modules' | 'audience' | null = null;
+          let bestRatio = 0.05;
+          for (const anchor of HOME_ANCHORS) {
+            const ratio = visibleRatios.get(anchor.id) ?? 0;
+            if (ratio > bestRatio) {
+              bestRatio = ratio;
+              bestId = anchor.id;
+            }
+          }
+          setActiveAnchor(bestId);
+        },
+        { threshold: [0, 0.15, 0.35, 0.6], rootMargin: '-18% 0px -30% 0px' },
+      );
+
+      for (const anchor of HOME_ANCHORS) {
+        const el = document.getElementById(anchor.id);
+        if (el) observer.observe(el);
+      }
+    }
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      observer?.disconnect();
+    };
+  }, [isHome]);
+
   return (
-    <header className="sticky top-0 z-30 bg-[var(--bg-page)] border-b border-[var(--border-hairline)] lg:h-14">
+    <header
+      className={`sticky top-0 z-30 border-b border-[var(--border-hairline)] lg:h-14 transition-colors duration-200 ${
+        isHome && isScrolled
+          ? 'bg-[var(--bg-page)]/94 backdrop-blur-[6px]'
+          : 'bg-[var(--bg-page)]'
+      }`}
+    >
       <div className="max-w-[1600px] mx-auto px-2 sm:px-3 lg:px-4 h-12 lg:h-full flex items-center justify-between gap-1 sm:gap-2">
         {/* Left: DentaMotion brand mark -> Home */}
         <button
@@ -59,7 +118,7 @@ export function Header({
           onClick={() => setActiveView('home')}
           aria-label={t.shell.home.returnHome}
           title={t.shell.home.returnHome}
-          className="inline-flex items-center gap-1.5 sm:gap-2 shrink-0 px-1.5 py-1 -ml-1.5 rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)] cursor-pointer"
+          className="inline-flex items-center gap-1 sm:gap-2 shrink-0 px-1 sm:px-1.5 py-1 -ml-1 sm:-ml-1.5 rounded-[var(--radius-sm)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)] cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -99,7 +158,12 @@ export function Header({
                   e.preventDefault();
                   scrollToSection(anchor.id);
                 }}
-                className="hover:text-[var(--ink-primary)] transition-colors rounded-[var(--radius-sm)] px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)]"
+                className={`dm-link-underline transition-colors duration-150 rounded-[var(--radius-sm)] px-1 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)] ${
+                  activeAnchor === anchor.id
+                    ? 'text-[var(--ink-primary)]'
+                    : 'hover:text-[var(--ink-primary)]'
+                }`}
+                data-active={activeAnchor === anchor.id ? 'true' : 'false'}
               >
                 {t.shell.landing.nav[anchor.key]}
               </a>
@@ -112,7 +176,11 @@ export function Header({
         )}
 
         {/* Right: Utility Controls */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div
+          className={`flex items-center shrink-0 ${
+            isHome ? 'gap-1 sm:gap-2' : 'gap-0.5 min-[420px]:gap-1 sm:gap-2'
+          }`}
+        >
           {isHome ? (
             <>
               <div className="hidden sm:inline-flex">
@@ -123,12 +191,26 @@ export function Header({
                 type="button"
                 data-testid="header-open-platform"
                 onClick={() => setActiveModule('atlas')}
-                className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--deep-graphite)] text-[var(--warm-porcelain)] hover:bg-[var(--obsidian)] font-headline text-[11.5px] sm:text-[12px] font-semibold px-2.5 sm:px-3.5 py-1.5 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)]"
+                className="group inline-flex items-center justify-center gap-1 rounded-[var(--radius-sm)] bg-[var(--deep-graphite)] text-[var(--warm-porcelain)] hover:bg-[var(--obsidian)] font-headline text-[11.5px] sm:text-[12px] font-semibold px-2.5 sm:px-3.5 py-1.5 transition-colors duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--bronze-ink)]"
               >
                 <span className="sm:hidden">
-                  {t.shell.landing.nav.openPlatform.split(' ')[0]} ↗
+                  {t.shell.landing.nav.openPlatform.split(' ')[0]}{' '}
+                  <span
+                    aria-hidden="true"
+                    className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    ↗
+                  </span>
                 </span>
-                <span className="hidden sm:inline">{t.shell.landing.nav.openPlatform}</span>
+                <span className="hidden sm:inline-flex items-center gap-1">
+                  <span>{t.shell.landing.nav.openPlatform.replace(/\s*↗$/, '')}</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    ↗
+                  </span>
+                </span>
               </button>
             </>
           ) : (
@@ -143,7 +225,7 @@ export function Header({
                   aria-pressed={isChallengeOpen}
                   aria-label={t.shell.actions.challenge}
                   title={t.shell.actions.challenge}
-                  className={`inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-[var(--radius-sm)] border text-[11px] font-headline font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)] ${
+                  className={`inline-flex items-center justify-center gap-1.5 w-6 h-6 min-[420px]:w-7 min-[420px]:h-7 sm:w-auto sm:h-8 sm:px-2.5 rounded-[var(--radius-sm)] border text-[11px] font-headline font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)] ${
                     isChallengeOpen
                       ? 'border-[var(--bronze-ink)] bg-[var(--limestone-tint)] text-[var(--bronze-ink)]'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)]'
@@ -160,7 +242,7 @@ export function Header({
                   onClick={onCopyLink}
                   title={copySuccess ? t.shell.actions.copied : t.shell.actions.share}
                   aria-label={copySuccess ? t.shell.actions.copied : t.shell.actions.share}
-                  className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
+                  className="inline-flex items-center justify-center w-6 h-6 min-[420px]:w-7 min-[420px]:h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
                 >
                   {copySuccess ? (
                     <Check size={14} strokeWidth={1.75} className="text-[var(--status-optimal)]" />
@@ -177,7 +259,7 @@ export function Header({
                   onClick={onOpenQr}
                   title={t.shell.actions.qrCode}
                   aria-label={t.shell.actions.qrCode}
-                  className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
+                  className="inline-flex items-center justify-center w-6 h-6 min-[420px]:w-7 min-[420px]:h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
                 >
                   <QrCode size={14} strokeWidth={1.5} />
                 </button>
@@ -189,7 +271,7 @@ export function Header({
                   onClick={onExportPng}
                   title={t.shell.actions.exportPng}
                   aria-label={t.shell.actions.exportPng}
-                  className="hidden min-[430px]:inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
+                  className="hidden min-[430px]:inline-flex items-center justify-center w-6 h-6 min-[420px]:w-7 min-[420px]:h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--limestone-tint)] hover:border-[var(--border-strong)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)]"
                 >
                   <Download size={14} strokeWidth={1.5} />
                 </button>

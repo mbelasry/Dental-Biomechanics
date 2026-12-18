@@ -1,6 +1,7 @@
 import type { ModuleId } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
+import { ArchitecturalRule, Reveal } from './landingMotion';
 
 const FOOTER_MODULE_LINKS: ReadonlyArray<{ id: ModuleId; label: string }> = [
   { id: 'atlas', label: 'DentaAtlas' },
@@ -26,7 +27,13 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
         id="cta"
         className="bg-deep-graphite text-warm-porcelain border-b border-graphite-surface"
       >
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 py-14 md:py-16 text-center flex flex-col items-center gap-4">
+        <Reveal
+          y={14}
+          className="max-w-4xl mx-auto px-5 sm:px-8 py-14 md:py-16 text-center flex flex-col items-center gap-4"
+        >
+          <div className="w-16">
+            <ArchitecturalRule center className="bg-champagne-bronze/75" />
+          </div>
           <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-champagne-bronze">
             {finalCta.eyebrow}
           </span>
@@ -41,11 +48,17 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
             type="button"
             data-testid="footer-primary-cta"
             onClick={() => setActiveModule('atlas')}
-            className="mt-2 px-7 py-3 rounded-[2px] bg-champagne-bronze text-deep-graphite font-headline font-medium text-[14px] leading-5 hover:bg-warm-porcelain transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
+            className="group mt-2 inline-flex items-center gap-1.5 px-7 py-3 rounded-[2px] bg-champagne-bronze text-deep-graphite font-headline font-medium text-[14px] leading-5 hover:bg-warm-porcelain transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
           >
-            {finalCta.cta}
+            <span>{finalCta.cta.replace(/\s*↗$/, '')}</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            >
+              ↗
+            </span>
           </button>
-        </div>
+        </Reveal>
       </section>
 
       {/* 09 — Architectural Multi-Column Footer */}
@@ -74,7 +87,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveModule(item.id)}
-                className="text-left hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
+                className="dm-link-underline text-left hover:text-warm-porcelain transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne-bronze cursor-pointer"
               >
                 {item.label}
               </button>
@@ -92,7 +105,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('platform');
               }}
-              className="hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.visualization3d}
             </a>
@@ -102,7 +115,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('modules');
               }}
-              className="hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.forceEngine}
             </a>
@@ -112,7 +125,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('audience');
               }}
-              className="hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.forEducators}
             </a>
@@ -129,7 +142,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
                 e.preventDefault();
                 onNavigateAnchor('faq');
               }}
-              className="hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.faq}
             </a>
@@ -138,7 +151,7 @@ export function SiteFooter({ onNavigateAnchor }: SiteFooterProps) {
               target="_blank"
               rel="noopener noreferrer"
               data-testid="footer-asset-credits-link"
-              className="hover:text-warm-porcelain transition-colors duration-150"
+              className="dm-link-underline hover:text-warm-porcelain transition-colors duration-150"
             >
               {footer.links.assetCredits}
             </a>

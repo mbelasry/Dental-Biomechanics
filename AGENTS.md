@@ -108,7 +108,7 @@ DentalSoul/
 │   │   ├── atlas.en.ts
 │   │   └── atlas.fr.ts
 │   ├── components/
-│   │   ├── home/             # DentaMotion editorial homepage + isolated HeroDentalScene
+│   │   ├── home/             # DentaMotion editorial homepage + interactive HeroSpecimenStage
 │   │   ├── shell/            # Header, ModuleTabs, DisclaimerFooter, FullscreenToggle, Modals
 │   │   ├── controls/         # PrecisionSlider, StateSwitch, ScenarioBar, ReadoutTile
 │   │   ├── pedagogy/         # ClinicalPearlDrawer, ChallengeBanner

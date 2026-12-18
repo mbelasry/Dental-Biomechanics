@@ -39,6 +39,22 @@ export interface LandingDictionary {
       resetView: string;
       loading3d: string;
     };
+    specimen: {
+      caption: string;
+      dragHint: string;
+      pauseMotion: string;
+      resumeMotion: string;
+      open3d: string;
+      hotspots: Array<{
+        id: ModuleId;
+        x: number;
+        y: number;
+        align: 'left' | 'right';
+        code: string;
+        label: DualTerm;
+        moduleLabel: string;
+      }>;
+    };
     metrics: Array<{
       index: string;
       value: string;
@@ -154,6 +170,51 @@ const landingEn: LandingDictionary = {
       interactive3d: 'Interactive 3D',
       resetView: 'Reset view',
       loading3d: 'Loading 3D specimen…',
+    },
+    specimen: {
+      caption: 'DentaMotion study specimen',
+      dragHint: 'Tilt or drag to inspect',
+      pauseMotion: 'Pause ambient motion',
+      resumeMotion: 'Resume ambient motion',
+      open3d: 'DentaAtlas 3D',
+      hotspots: [
+        {
+          id: 'atlas',
+          x: 37,
+          y: 52,
+          align: 'left',
+          code: '01 · CROWNS',
+          label: {
+            academic: 'Enamel & maxillary morphology',
+            patient: 'Tooth shape & enamel',
+          },
+          moduleLabel: 'DentaAtlas',
+        },
+        {
+          id: 'bracket',
+          x: 52,
+          y: 78,
+          align: 'left',
+          code: '02 · BONE SUPPORT',
+          label: {
+            academic: 'Alveolar bone & roots',
+            patient: 'Supporting bone & roots',
+          },
+          moduleLabel: 'OrthoMotion',
+        },
+        {
+          id: 'jaw',
+          x: 84,
+          y: 36,
+          align: 'right',
+          code: '03 · TMJ',
+          label: {
+            academic: 'Mandibular condyle',
+            patient: 'Jaw joint hinge',
+          },
+          moduleLabel: 'JawMotion',
+        },
+      ],
     },
     metrics: [
       {

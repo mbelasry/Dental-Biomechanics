@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
+import { Reveal } from './landingMotion';
 
 export function FaqAccordion() {
   const setActiveModule = useSimStore((s) => s.setActiveModule);
@@ -16,7 +17,7 @@ export function FaqAccordion() {
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left 4 Columns */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
+        <Reveal className="lg:col-span-4 flex flex-col gap-4">
           <span className="font-mono text-[11px] leading-4 tracking-[0.08em] uppercase text-bronze-ink">
             {faq.eyebrow}
           </span>
@@ -33,17 +34,25 @@ export function FaqAccordion() {
           >
             {faq.cta}
           </button>
-        </div>
+        </Reveal>
 
-        {/* Right 8 Columns: Accessible Accordion */}
-        <div className="lg:col-span-8 flex flex-col divide-y divide-soft-limestone border-t border-b border-soft-limestone">
+        {/* Right 8 Columns: Accessible Architectural Accordion */}
+        <Reveal
+          delayMs={80}
+          className="lg:col-span-8 flex flex-col divide-y divide-soft-limestone border-t border-b border-soft-limestone"
+        >
           {faq.items.map((item, idx) => {
             const isOpen = openIndex === idx;
             const buttonId = `faq-trigger-${idx}`;
             const panelId = `faq-panel-${idx}`;
 
             return (
-              <div key={idx} className="py-4 sm:py-5">
+              <div
+                key={idx}
+                className={`py-4 sm:py-5 pl-3 sm:pl-4 border-l-2 transition-colors duration-250 ${
+                  isOpen ? 'border-l-champagne-bronze' : 'border-l-transparent'
+                }`}
+              >
                 <h3 className="m-0">
                   <button
                     id={buttonId}
@@ -55,11 +64,17 @@ export function FaqAccordion() {
                     className="w-full flex items-center justify-between gap-4 text-left font-headline text-[16px] leading-[22px] font-semibold tracking-[-0.01em] text-deep-graphite hover:text-bronze-ink transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze-ink cursor-pointer"
                   >
                     <span>{item.q}</span>
+                    {/* 2-hairline architectural +/- indicator */}
                     <span
-                      className="font-mono text-[16px] leading-none text-bronze-ink shrink-0 w-5 text-center select-none"
+                      className="relative w-3.5 h-3.5 shrink-0 flex items-center justify-center"
                       aria-hidden="true"
                     >
-                      {isOpen ? '−' : '+'}
+                      <span className="absolute w-3.5 h-[1.5px] bg-bronze-ink" />
+                      <span
+                        className={`absolute h-3.5 w-[1.5px] bg-bronze-ink transition-transform duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isOpen ? 'scale-y-0 rotate-90' : 'scale-y-100 rotate-0'
+                        }`}
+                      />
                     </span>
                   </button>
                 </h3>
@@ -69,7 +84,7 @@ export function FaqAccordion() {
                   role="region"
                   aria-labelledby={buttonId}
                   aria-hidden={!isOpen}
-                  className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                   }`}
                 >
@@ -82,7 +97,7 @@ export function FaqAccordion() {
               </div>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

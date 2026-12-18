@@ -33,6 +33,51 @@ const landingFr: LandingDictionary = {
       resetView: 'Réinitialiser',
       loading3d: 'Chargement 3D…',
     },
+    specimen: {
+      caption: 'Spécimen d’étude DentaMotion',
+      dragHint: 'Incliner ou glisser pour inspecter',
+      pauseMotion: 'Mettre l’animation en pause',
+      resumeMotion: 'Reprendre l’animation',
+      open3d: 'DentaAtlas 3D',
+      hotspots: [
+        {
+          id: 'atlas',
+          x: 37,
+          y: 52,
+          align: 'left',
+          code: '01 · COURONNES',
+          label: {
+            academic: 'Émail & morphologie maxillaire',
+            patient: 'Forme des dents & émail',
+          },
+          moduleLabel: 'DentaAtlas',
+        },
+        {
+          id: 'bracket',
+          x: 52,
+          y: 78,
+          align: 'left',
+          code: '02 · SUPPORT OSSEUX',
+          label: {
+            academic: 'Os alvéolaire & racines',
+            patient: 'Os & racines dentaires',
+          },
+          moduleLabel: 'OrthoMotion',
+        },
+        {
+          id: 'jaw',
+          x: 84,
+          y: 36,
+          align: 'right',
+          code: '03 · ATM',
+          label: {
+            academic: 'Condyle mandibulaire',
+            patient: 'Articulation mâchoire',
+          },
+          moduleLabel: 'JawMotion',
+        },
+      ],
+    },
     metrics: [
       {
         index: '01 · MORPHOLOGIE',
