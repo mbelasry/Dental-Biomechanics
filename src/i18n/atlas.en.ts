@@ -101,11 +101,11 @@ export const atlasEn = {
     } satisfies DualTerm,
     yearsSuffix: 'yrs',
     simulateInBracket: {
-      academic: 'Simulate in Bracket Live',
+      academic: 'Simulate in OrthoMotion',
       patient: 'Test Forces on This Tooth',
     } satisfies DualTerm,
     notBracketCompatible: {
-      academic: 'Bracket Live currently models maxillary anterior and first premolar teeth (11–14, 21–24).',
+      academic: 'OrthoMotion currently models maxillary anterior and first premolar teeth (11–14, 21–24).',
       patient: 'Force simulation is currently available for upper front and first small back teeth.',
     } satisfies DualTerm,
     functionLabel: {

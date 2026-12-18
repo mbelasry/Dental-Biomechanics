@@ -4,7 +4,7 @@ import { useT } from '../../i18n';
 
 const MODES: TerminologyMode[] = ['academic', 'patient'];
 
-export function TerminologyToggle() {
+export function TerminologyToggle({ compactMobile = false }: { compactMobile?: boolean }) {
   const terminology = useSimStore((s) => s.terminology);
   const setTerminology = useSimStore((s) => s.setTerminology);
   const { t } = useT();
@@ -13,7 +13,7 @@ export function TerminologyToggle() {
     <div
       role="radiogroup"
       aria-label={t.shell.terminology.ariaLabel}
-      className="inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5"
+      className="inline-flex items-center rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--limestone-tint)] p-0.5"
     >
       {MODES.map((mode) => {
         const active = terminology === mode;
@@ -24,10 +24,12 @@ export function TerminologyToggle() {
             role="radio"
             aria-checked={active}
             onClick={() => setTerminology(mode)}
-            className={`px-1.5 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-medium rounded-[var(--radius-pill)] transition-colors cursor-pointer whitespace-nowrap ${
+            className={`${
+              compactMobile ? 'px-1.5 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-[11px]' : 'px-1.5 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px]'
+            } font-headline font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--bronze-ink)] ${
               active
-                ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(17,19,24,0.06)]'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                ? 'bg-[var(--deep-graphite)] text-[var(--warm-porcelain)]'
+                : 'text-[var(--ink-secondary)] hover:text-[var(--deep-graphite)]'
             }`}
           >
             {t.shell.terminology[mode]}

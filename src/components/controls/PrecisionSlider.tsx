@@ -157,11 +157,11 @@ export function PrecisionSlider({
       {/* Top row: Label + symbol badge | Tabular value + unit + reset dot */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-[12px] font-medium text-[var(--ink-primary)] truncate">
+          <span className="text-[12px] font-medium text-[var(--deep-graphite)] truncate">
             {label}
           </span>
           {symbol && (
-            <span className="shrink-0 font-mono text-[10px] font-medium px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)]">
+            <span className="shrink-0 font-mono text-[10px] font-medium px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--limestone-tint)] text-[var(--obsidian)]">
               {symbol}
             </span>
           )}
@@ -177,9 +177,9 @@ export function PrecisionSlider({
               }}
               title={t.shell.actions.resetSlider}
               aria-label={`${t.shell.actions.resetSlider}: ${label}`}
-              className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-[var(--limestone-tint)] cursor-pointer"
             >
-              <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
+              <span className="w-2 h-2 rounded-full bg-[var(--bronze-ink)]" />
             </button>
           )}
           {isEditing ? (
@@ -201,10 +201,10 @@ export function PrecisionSlider({
                     setIsEditing(false);
                   }
                 }}
-                className="w-16 px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[var(--accent-primary)] bg-[var(--bg-surface)] font-mono tabular text-[12.5px] font-medium text-[var(--ink-primary)] text-right focus:outline-none"
+                className="w-16 px-1.5 py-0.5 rounded-[var(--radius-sm)] border border-[var(--bronze-ink)] bg-[var(--porcelain-pure)] font-mono tabular text-[12.5px] font-medium text-[var(--deep-graphite)] text-right focus:outline-none"
               />
               {unit && (
-                <span className="text-[11px] font-normal text-[var(--ink-muted)] ml-0.5">
+                <span className="text-[11px] font-normal text-[var(--obsidian-muted)] ml-0.5">
                   {unit}
                 </span>
               )}
@@ -217,11 +217,11 @@ export function PrecisionSlider({
                 startEditing();
               }}
               title="Click to type exact value"
-              className="font-mono tabular text-[13px] font-medium text-[var(--ink-primary)] whitespace-nowrap px-1 -mr-1 rounded-[var(--radius-sm)] hover:bg-[var(--bg-subtle)] transition-colors cursor-text"
+              className="font-mono tabular text-[13px] font-medium text-[var(--deep-graphite)] whitespace-nowrap px-1 -mr-1 rounded-[var(--radius-sm)] hover:bg-[var(--limestone-tint)] transition-colors cursor-text"
             >
               {formattedValue}
               {unit && (
-                <span className="text-[11px] font-normal text-[var(--ink-muted)] ml-0.5">
+                <span className="text-[11px] font-normal text-[var(--obsidian-muted)] ml-0.5">
                   {unit}
                 </span>
               )}
@@ -248,7 +248,7 @@ export function PrecisionSlider({
         className="group relative h-8 flex items-center cursor-pointer touch-none focus-visible:outline-none"
       >
         {/* 3px track */}
-        <div className="relative w-full h-[3px] rounded-full bg-[var(--border-hairline)]">
+        <div className="relative w-full h-[3px] rounded-full bg-[var(--soft-limestone)]">
           {/* Center zero marker for bipolar sliders */}
           {isBipolar && (
             <span
@@ -258,7 +258,7 @@ export function PrecisionSlider({
             />
           )}
 
-          {/* Active amber fill */}
+          {/* Active fill */}
           <div
             style={{ left: `${fillLeft}%`, width: `${fillWidth}%` }}
             className="absolute top-0 bottom-0 rounded-full bg-[var(--accent-primary)]"
@@ -267,10 +267,10 @@ export function PrecisionSlider({
           {/* Thumb (14px -> 16px on hover/drag/focus) */}
           <div
             style={{ left: `${pct}%` }}
-            className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--bg-surface)] border-2 border-[var(--ink-primary)] transition-[width,height,box-shadow] duration-100 ${
+            className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--porcelain-pure)] border-2 border-[var(--deep-graphite)] transition-[width,height,box-shadow] duration-100 ${
               isDragging
-                ? 'w-4 h-4 ring-4 ring-[rgba(217,119,6,0.22)]'
-                : 'w-[14px] h-[14px] group-hover:w-4 group-hover:h-4 group-hover:ring-4 group-hover:ring-[rgba(217,119,6,0.16)] group-focus-visible:w-4 group-focus-visible:h-4 group-focus-visible:ring-4 group-focus-visible:ring-[rgba(217,119,6,0.24)]'
+                ? 'w-4 h-4 ring-4 ring-[rgba(181,139,89,0.28)]'
+                : 'w-[14px] h-[14px] group-hover:w-4 group-hover:h-4 group-hover:ring-4 group-hover:ring-[rgba(181,139,89,0.22)] group-focus-visible:w-4 group-focus-visible:h-4 group-focus-visible:ring-4 group-focus-visible:ring-[rgba(124,90,50,0.28)]'
             }`}
           />
         </div>

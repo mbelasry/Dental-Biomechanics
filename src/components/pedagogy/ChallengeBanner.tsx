@@ -106,20 +106,20 @@ export function ChallengeBanner() {
   return (
     <section
       aria-label={term(t.shell.challenges.bannerTitle)}
-      className="rounded-[var(--radius-lg)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 flex flex-col gap-2.5"
+      className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--porcelain-pure)] px-3.5 py-2.5 flex flex-col gap-2.5"
     >
       {/* Editorial Top Bar: Title + Tabs (Quick Challenges | Clinical Cases) + Close */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ink-primary)] shrink-0">
-            <Award size={15} strokeWidth={1.5} className="text-[var(--accent-primary)]" />
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-headline font-semibold text-[var(--deep-graphite)] shrink-0">
+            <Award size={15} strokeWidth={1.5} className="text-[var(--bronze-ink)]" />
             <span>{term(t.shell.challenges.bannerTitle)}</span>
           </div>
 
           <div
             role="tablist"
             aria-label={term(t.shell.challenges.bannerTitle)}
-            className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5"
+            className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--limestone-tint)] p-0.5"
           >
             <button
               type="button"
@@ -127,12 +127,12 @@ export function ChallengeBanner() {
               aria-selected={effectiveTab === 'quick'}
               disabled={!hasQuickChallenges}
               onClick={() => setChallengeTab('quick')}
-              className={`px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-headline font-medium transition-colors ${
                 !hasQuickChallenges
-                  ? 'text-[var(--ink-muted)] opacity-50 cursor-not-allowed'
+                  ? 'text-[var(--obsidian-muted)] opacity-50 cursor-not-allowed'
                   : effectiveTab === 'quick'
-                    ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(17,19,24,0.06)] cursor-pointer'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer'
+                    ? 'bg-[var(--deep-graphite)] text-[var(--warm-porcelain)] cursor-pointer'
+                    : 'text-[var(--obsidian)] hover:text-[var(--deep-graphite)] cursor-pointer'
               }`}
             >
               {t.shell.challenges.tabQuick}
@@ -143,10 +143,10 @@ export function ChallengeBanner() {
               role="tab"
               aria-selected={effectiveTab === 'exam'}
               onClick={() => setChallengeTab('exam')}
-              className={`px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-[var(--radius-sm)] text-[11px] font-headline font-medium transition-colors cursor-pointer ${
                 effectiveTab === 'exam'
-                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[0_1px_2px_rgba(17,19,24,0.06)]'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'bg-[var(--deep-graphite)] text-[var(--warm-porcelain)]'
+                  : 'text-[var(--obsidian)] hover:text-[var(--deep-graphite)]'
               }`}
             >
               {t.shell.challenges.tabExam}
@@ -159,7 +159,7 @@ export function ChallengeBanner() {
           onClick={() => setChallengeOpen(false)}
           aria-label={t.shell.challenges.close}
           title={t.shell.challenges.close}
-          className="inline-flex items-center justify-center w-6 h-6 rounded-[var(--radius-sm)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center w-6 h-6 rounded-[var(--radius-sm)] text-[var(--obsidian-muted)] hover:text-[var(--deep-graphite)] hover:bg-[var(--limestone-tint)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--bronze-ink)]"
         >
           <X size={14} strokeWidth={1.5} />
         </button>
@@ -182,10 +182,10 @@ export function ChallengeBanner() {
                       key={c.id}
                       type="button"
                       onClick={() => setActiveChallengeId(c.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border text-[11px] font-medium transition-colors cursor-pointer ${
                         selected
-                          ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                          ? 'border-[var(--deep-graphite)] bg-[var(--deep-graphite)] text-[var(--warm-porcelain)]'
+                          : 'border-[var(--border-hairline)] bg-[var(--limestone-tint)] text-[var(--obsidian)] hover:text-[var(--deep-graphite)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       {done && (
@@ -205,7 +205,7 @@ export function ChallengeBanner() {
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
-                <span className="px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono tabular text-[10.5px] text-[var(--ink-secondary)]">
+                <span className="px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--limestone-tint)] font-mono tabular text-[10.5px] text-[var(--obsidian)]">
                   {t.shell.challenges.moduleProgress} {moduleCompletedCount}/3 ·{' '}
                   {t.shell.challenges.totalProgress} {totalCompletedCount}/9
                 </span>
@@ -213,7 +213,7 @@ export function ChallengeBanner() {
                 <button
                   type="button"
                   onClick={() => handleLoadStartingState(activeChallenge)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--porcelain-pure)] text-[11px] font-medium text-[var(--deep-graphite)] hover:border-[var(--border-strong)] hover:bg-[var(--limestone-tint)] transition-colors cursor-pointer"
                 >
                   <RotateCcw size={12} strokeWidth={1.5} />
                   <span>{t.shell.challenges.loadStart}</span>
@@ -221,15 +221,15 @@ export function ChallengeBanner() {
 
                 <span
                   data-testid="challenge-status-badge"
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-pill)] border text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] border text-[11px] font-medium ${
                     isPassed
                       ? 'border-[#10B981]/40 bg-[#ECFDF5] text-[#065F46]'
-                      : 'border-[#D97706]/35 bg-[#FEF3C7] text-[#92400E]'
+                      : 'border-[var(--champagne-bronze)]/45 bg-[var(--limestone-tint)] text-[var(--bronze-ink)]'
                   }`}
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      isPassed ? 'bg-[var(--status-optimal)]' : 'bg-[var(--accent-primary)]'
+                      isPassed ? 'bg-[var(--status-optimal)]' : 'bg-[var(--champagne-bronze)]'
                     }`}
                   />
                   {isPassed ? t.shell.challenges.statusPass : t.shell.challenges.statusInProgress}
@@ -239,12 +239,12 @@ export function ChallengeBanner() {
 
             {/* Prompt & Live Biomechanical Feedback */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] leading-snug">
-              <p className="m-0 text-[var(--ink-secondary)]">
+              <p className="m-0 text-[var(--obsidian)]">
                 {term(activeChallenge.prompt[locale])}
               </p>
 
               {isPassed && (
-                <div className="shrink-0 sm:max-w-[46%] rounded-[var(--radius-md)] border border-[#10B981]/35 bg-[#ECFDF5] px-2.5 py-1 text-[11.5px] text-[#065F46] flex items-start gap-1.5">
+                <div className="shrink-0 sm:max-w-[46%] rounded-[var(--radius-sm)] border border-[#10B981]/35 bg-[#ECFDF5] px-2.5 py-1 text-[11.5px] text-[#065F46] flex items-start gap-1.5">
                   <CheckCircle2
                     size={14}
                     strokeWidth={1.75}

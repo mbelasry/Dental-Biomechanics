@@ -50,7 +50,7 @@ export function Stage({
   const effectiveMode = has3d ? viewMode : '2d';
 
   const stageClassNames = [
-    'relative w-full h-full rounded-[var(--radius-lg)] border border-[var(--stage-border)] bg-[var(--stage-bg)] overflow-hidden select-none',
+    'relative w-full h-full rounded-[var(--radius-md)] border border-[var(--stage-border)] bg-[var(--stage-bg)] overflow-hidden select-none',
     effectiveMode !== '2d' ? 'flex flex-col' : '',
     `stage-style-${renderStyle}`,
     layers.grid ? 'stage-grid-bg' : '',
@@ -75,7 +75,7 @@ export function Stage({
           : 'max-w-[155px] sm:max-w-[260px] lg:max-w-[44%]'
       }`}
     >
-      <h1 className="font-display text-[13px] sm:text-[15px] lg:text-[22px] font-semibold tracking-[-0.015em] text-[var(--stage-ink)] leading-snug sm:leading-tight">
+      <h1 className="font-headline text-[13px] sm:text-[15px] lg:text-[22px] font-semibold tracking-[-0.015em] text-[var(--stage-ink)] leading-snug sm:leading-tight">
         {title}
       </h1>
       {(badge || secondaryBadge) && (

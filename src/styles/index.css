@@ -2,6 +2,7 @@
 @import "./tokens.css";
 
 @theme {
+  /* === Legacy Semantic Shell & Stage Colors === */
   --color-page: var(--bg-page);
   --color-surface: var(--bg-surface);
   --color-subtle: var(--bg-subtle);
@@ -18,6 +19,21 @@
   --color-stage-ink: var(--stage-ink);
   --color-stage-ink-muted: var(--stage-ink-muted);
 
+  /* === Official DentaMotion Brand Colors === */
+  --color-warm-porcelain: var(--warm-porcelain);
+  --color-porcelain-pure: var(--porcelain-pure);
+  --color-deep-graphite: var(--deep-graphite);
+  --color-graphite-surface: var(--graphite-surface);
+  --color-champagne-bronze: var(--champagne-bronze);
+  --color-bronze-ink: var(--bronze-ink);
+  --color-soft-limestone: var(--soft-limestone);
+  --color-limestone-tint: var(--limestone-tint);
+  --color-muted-sage: var(--muted-sage);
+  --color-sage-ink: var(--sage-ink);
+  --color-obsidian: var(--obsidian);
+  --color-obsidian-muted: var(--obsidian-muted);
+
+  /* === Scientific Vector & Stress Accents === */
   --color-amber-clinical: var(--accent-primary);
   --color-amber-bright: var(--accent-amber-bright);
   --color-compression: var(--stress-compression);
@@ -26,10 +42,15 @@
   --color-caution: var(--status-caution);
   --color-danger: var(--status-danger);
 
-  --font-display: 'Source Serif 4', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* === Typography Families === */
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+  --font-headline: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-headline);
+  --font-sans: var(--font-body);
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
+  /* === Architectural Radii === */
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);

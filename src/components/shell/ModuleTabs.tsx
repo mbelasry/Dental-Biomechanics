@@ -53,21 +53,22 @@ export function ModuleTabs({ compact = false }: { compact?: boolean }) {
             }}
             type="button"
             role="tab"
+            data-testid={`module-tab-${id}`}
             aria-selected={isActive}
             tabIndex={isFocusable ? 0 : -1}
             onClick={() => setActiveModule(id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative flex flex-col items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] ${
-              compact ? 'px-1 sm:px-2 py-1 flex-1 min-w-0' : 'px-1 h-full'
+            className={`relative flex flex-col items-center justify-center transition-colors cursor-pointer rounded-t-[var(--radius-sm)] hover:bg-[var(--limestone-tint)]/55 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--bronze-ink)] ${
+              compact ? 'px-1 sm:px-2 py-1 flex-1 min-w-0' : 'px-2 h-full'
             }`}
           >
             <span
-              className={`font-medium tracking-[-0.01em] whitespace-nowrap ${
+              className={`font-headline font-medium tracking-[-0.01em] whitespace-nowrap ${
                 compact ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'
               } ${
                 isActive
-                  ? 'text-[var(--ink-primary)] font-semibold'
-                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                  ? 'text-[var(--deep-graphite)] font-semibold'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--deep-graphite)]'
               }`}
             >
               {meta.label}
@@ -80,7 +81,7 @@ export function ModuleTabs({ compact = false }: { compact?: boolean }) {
             <span
               aria-hidden="true"
               className={`absolute bottom-0 left-0 right-0 h-[2px] transition-opacity ${
-                isActive ? 'bg-[var(--ink-primary)] opacity-100' : 'opacity-0'
+                isActive ? 'bg-[var(--champagne-bronze)] opacity-100' : 'opacity-0'
               }`}
             />
           </button>

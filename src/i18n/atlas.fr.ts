@@ -101,11 +101,11 @@ export const atlasFr: AtlasDictionary = {
     },
     yearsSuffix: 'ans',
     simulateInBracket: {
-      academic: 'Simuler dans Bracket Live',
+      academic: 'Simuler dans OrthoMotion',
       patient: 'Tester les forces sur cette dent',
     },
     notBracketCompatible: {
-      academic: 'Bracket Live modélise actuellement les dents maxillaires antérieures et 1res prémolaires (11–14, 21–24).',
+      academic: 'OrthoMotion modélise actuellement les dents maxillaires antérieures et 1res prémolaires (11–14, 21–24).',
       patient: 'La simulation de forces est disponible pour les dents supérieures de devant et 1res prémolaires.',
     },
     functionLabel: {

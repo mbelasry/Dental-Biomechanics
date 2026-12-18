@@ -1,44 +1,427 @@
-import type { AppDictionary } from './en';
+import type { AppDictionary, LandingDictionary } from './en';
 import { bracketFr } from './bracket.fr';
 import { jawFr } from './jaw.fr';
 import { occlusionFr } from './occlusion.fr';
 import { atlasFr } from './atlas.fr';
 
+const landingFr: LandingDictionary = {
+  nav: {
+    platform: 'Plateforme',
+    modules: 'Modules',
+    about: 'À propos',
+    openPlatform: 'Ouvrir la plateforme ↗',
+  },
+  hero: {
+    eyebrow: 'SCIENCE DENTAIRE 3D & SIMULATION',
+    headlineStart: 'Explorer l’anatomie et ',
+    headlineAccent: 'le mouvement dentaire',
+    headlineEnd: ' en 3D',
+    supportingCopy: {
+      academic:
+        'Explorez la morphologie dentaire, les vecteurs de force orthodontiques, la cinématique de l’ATM et l’articulation occlusale dans un environnement scientifique unifié.',
+      patient:
+        'Explorez l’anatomie dentaire, la façon dont les dents répondent aux forces, le glissement de la mâchoire et l’équilibre occlusal dans un espace interactif clair.',
+    },
+    primaryCta: 'Explorer la plateforme →',
+    secondaryCta: 'Découvrir les modules',
+    supportingLine: 'EXPLORER · VISUALISER · COMPRENDRE',
+    posterImage: '/images/landing/hero-dental-arch.jpeg',
+    posterAlt: 'Arcades dentaires humaines maxillaire et mandibulaire en 3D sur fond porcelaine',
+    modes: {
+      studio: 'Vue Studio',
+      interactive3d: '3D Interactif',
+      resetView: 'Réinitialiser',
+      loading3d: 'Chargement 3D…',
+    },
+    metrics: [
+      {
+        index: '01 · MORPHOLOGIE',
+        value: '52 dents anatomiques',
+        sub: '32 permanentes & 20 temporaires',
+      },
+      {
+        index: '02 · ARCHITECTURE',
+        value: '4 modules spécialisés',
+        sub: 'Anatomie, ortho, ATM & occlusion',
+      },
+      {
+        index: '03 · MÉCANIQUE',
+        value: 'Vecteurs & cinématique',
+        sub: 'Modèles pédagogiques 2D & 3D',
+      },
+      {
+        index: '04 · ACCÈS',
+        value: '100 % navigateur',
+        sub: 'Calcul local, sans compte requis',
+      },
+    ],
+  },
+  platform: {
+    eyebrow: 'PLATEFORME UNIFIÉE',
+    title: 'Tout l’essentiel, réuni dans une seule plateforme',
+    tablistLabel: 'Modules de la plateforme',
+    modules: {
+      atlas: {
+        id: 'atlas',
+        tabLabel: 'DentaAtlas',
+        badge: 'DENTAATLAS · ANATOMIE',
+        title: {
+          academic: 'Explorer la morphologie & la nomenclature en 3D',
+          patient: 'Explorer chaque dent de l’extérieur vers l’intérieur',
+        },
+        bullets: [
+          {
+            academic: 'Inspecter 32 dents permanentes et 20 temporaires : émail, dentine, pulpe et racines',
+            patient: 'Découvrir les 32 dents adultes et 20 dents de lait, de l’émail jusqu’aux racines',
+          },
+          {
+            academic: 'Basculer instantanément entre les notations FDI (ISO 3950), Universelle (ADA) et Palmer',
+            patient: 'Comprendre la numérotation des dents du haut et du bas sans confusion',
+          },
+          {
+            academic: 'Observer cuspides, fosses, canaux radiculaires et âges d’éruption en 3D ou odontogramme',
+            patient: 'Visualiser les reliefs de mastication, la forme des racines et l’âge d’apparition',
+          },
+          {
+            academic: 'Couper les couches internes et lancer les dents compatibles dans OrthoMotion',
+            patient: 'Regarder à l’intérieur d’une dent et tester les forces sur les dents correspondantes',
+          },
+        ],
+        cta: 'Ouvrir DentaAtlas →',
+        image: '/images/landing/dentaatlas-preview.jpeg',
+        imageAlt: 'Coupe anatomique DentaAtlas montrant émail, dentine, pulpe et racines',
+      },
+      bracket: {
+        id: 'bracket',
+        tabLabel: 'OrthoMotion',
+        badge: 'ORTHOMOTION · BIOMÉCANIQUE',
+        title: {
+          academic: 'Visualiser les vecteurs de force & moments orthodontiques',
+          patient: 'Voir comment bagues & aligneurs guident le déplacement dentaire',
+        },
+        bullets: [
+          {
+            academic: 'Simuler les systèmes de forces par bracket, minivis (TAD) et aligneur transparent',
+            patient: 'Observer comment bagues, minivis et gouttières appliquent une force orientée',
+          },
+          {
+            academic: 'Observer la migration apicale du Centre de Résistance (C_res) selon la hauteur osseuse',
+            patient: 'Comprendre pourquoi la hauteur d’os influence la réaction d’une dent',
+          },
+          {
+            academic: 'Comparer version, gression corporelle et torque radiculaire selon le rapport M/F',
+            patient: 'Voir comment force et couple équilibrent l’inclinaison et le glissement',
+          },
+          {
+            academic: 'Visualiser les profils pédagogiques de compression et tension du LPD en 2D et 3D',
+            patient: 'Repérer les zones de pression et d’étirement autour de la racine',
+          },
+        ],
+        cta: 'Ouvrir OrthoMotion →',
+        image: '/images/landing/orthomotion-preview.jpeg',
+        imageAlt: 'Modèle orthodontique OrthoMotion avec bracket et vecteurs de force',
+      },
+      jaw: {
+        id: 'jaw',
+        tabLabel: 'JawMotion',
+        badge: 'JAWMOTION · CINÉMATIQUE',
+        title: {
+          academic: 'Analyser l’ATM & les trajectoires mandibulaires',
+          patient: 'Observer comment l’articulation de la mâchoire pivote et glisse',
+        },
+        bullets: [
+          {
+            academic: 'Observer la rotation condylienne pure puis la translation le long de l’éminence articulaire',
+            patient: 'Suivre d’abord la charnière puis le glissement vers l’avant à l’ouverture',
+          },
+          {
+            academic: 'Comparer disque sain, luxation réductible (DDwR) et blocage fermé (Closed Lock)',
+            patient: 'Explorer un disque normal, un claquement articulaire ou une ouverture limitée',
+          },
+          {
+            academic: 'Suivre le point interincisif sur l’enveloppe sagittale de Posselt',
+            patient: 'Visualiser toute l’amplitude d’ouverture et d’avancée de la mâchoire',
+          },
+          {
+            academic: 'Piloter l’ouverture en direct par suivi webcam local sur l’appareil (optionnel)',
+            patient: 'Tester l’ouverture de mâchoire avec votre caméra — strictement en local',
+          },
+        ],
+        cta: 'Ouvrir JawMotion →',
+        image: '/images/landing/jawmotion-preview.jpeg',
+        imageAlt: 'Anatomie du condyle et du disque articulaire de l’ATM dans JawMotion',
+      },
+      occlusion: {
+        id: 'occlusion',
+        tabLabel: 'OccluSim',
+        badge: 'OCCLUSIM · OCCLUSION',
+        title: {
+          academic: 'Étudier le guidage occlusal & l’articulation',
+          patient: 'Comprendre l’équilibre entre dents du haut et du bas',
+        },
+        bullets: [
+          {
+            academic: 'Ajuster les cinq déterminants du quint de Hanau sur articulateur virtuel',
+            patient: 'Voir comment dents antérieures, cuspides et articulation s’équilibrent ensemble',
+          },
+          {
+            academic: 'Balayer la propulsion et les diductions latérales en vue sagittale et frontale',
+            patient: 'Faire glisser la mâchoire vers l’avant et sur les côtés pour observer le guidage',
+          },
+          {
+            academic: 'Comparer guidage canin, fonction de groupe et occlusion bilatérale équilibrée',
+            patient: 'Comparer les schémas qui protègent les molaires lors des mouvements',
+          },
+          {
+            academic: 'Visualiser la cale de Christensen et les alertes d’interférences postérieures',
+            patient: 'Repérer quand les dents du fond se séparent proprement ou s’entrechoquent',
+          },
+        ],
+        cta: 'Ouvrir OccluSim →',
+        image: '/images/landing/occlusim-preview.jpeg',
+        imageAlt: 'Arcades antagonistes OccluSim illustrant les contacts et le guidage occlusal',
+      },
+    },
+    capabilities: [
+      {
+        eyebrow: 'MOTEUR DE FORCES',
+        title: 'Vecteurs biomécaniques déterministes',
+        body: 'Ajustez intensité, angulation, bras de levier et hauteur osseuse pour observer version, torque et gression.',
+        icon: 'vector',
+      },
+      {
+        eyebrow: 'COUPES & CALQUES',
+        title: 'Morphologie interne & couches tissulaires',
+        body: 'Inspectez émail, dentine, pulpe, os alvéolaire et disque articulaire en vues 2D et 3D synchronisées.',
+        icon: 'layers',
+      },
+    ],
+  },
+  editorialGrid: {
+    eyebrow: 'ENVIRONNEMENT DE VISUALISATION SCIENTIFIQUE',
+    title: 'Modules d’anatomie dentaire & de biomécanique',
+    lead: 'De la morphologie unitaire à la cinématique mandibulaire : chaque domaine représenté avec clarté pédagogique.',
+    exploreCta: 'EXPLORER →',
+    bottomNote: 'TOUS LES MODULES INCLUS DANS LA PLATEFORME',
+    launchStudioCta: 'Lancer le studio interactif →',
+    cards: [
+      {
+        key: 'dentaatlas',
+        targetModule: 'atlas',
+        span: 'lg:col-span-7',
+        heightClass: 'h-72',
+        meta: 'MODULE 01 · MORPHOLOGIE',
+        title: 'DentaAtlas',
+        body: {
+          academic: '52 dents permanentes et temporaires, morphologie radiculaire et coupes en 3D et odontogramme.',
+          patient: 'Explorez dents adultes et de lait, numérotation et anatomie des racines en 3D.',
+        },
+        image: '/images/landing/dentaatlas-preview.jpeg',
+        imageAlt: 'Coupe anatomique DentaAtlas montrant couronne, racines et chambre pulpaire',
+      },
+      {
+        key: 'orthomotion',
+        targetModule: 'bracket',
+        span: 'lg:col-span-5',
+        heightClass: 'h-72',
+        meta: 'MODULE 02 · BIOMÉCANIQUE',
+        title: 'OrthoMotion',
+        body: {
+          academic: 'Vecteurs de force sur bracket, TAD et aligneur, Centre de Résistance, rapport M/F et torque.',
+          patient: 'Visualisez comment les forces inclinent, déplacent ou redressent une dent.',
+        },
+        image: '/images/landing/orthomotion-preview.jpeg',
+        imageAlt: 'Brackets OrthoMotion et vecteurs de force orthodontiques',
+      },
+      {
+        key: 'jawmotion',
+        targetModule: 'jaw',
+        span: 'lg:col-span-5',
+        heightClass: 'h-64',
+        meta: 'MODULE 03 · CINÉMATIQUE',
+        title: 'JawMotion',
+        body: {
+          academic: 'Rotation et translation condyliennes de l’ATM, dynamique discale et enveloppe de Posselt.',
+          patient: 'Observez la charnière et le disque articulaire à l’ouverture et à la fermeture.',
+        },
+        image: '/images/landing/jawmotion-preview.jpeg',
+        imageAlt: 'Condyle et disque articulaire de l’ATM dans JawMotion',
+      },
+      {
+        key: 'occlusim',
+        targetModule: 'occlusion',
+        span: 'lg:col-span-7',
+        heightClass: 'h-64',
+        meta: 'MODULE 04 · OCCLUSION',
+        title: 'OccluSim',
+        body: {
+          academic: 'Déterminants du quint de Hanau, propulsion, diductions et détection d’interférences postérieures.',
+          patient: 'Voyez comment les dents guident et protègent l’occlusion lors des mouvements.',
+        },
+        image: '/images/landing/occlusim-preview.jpeg',
+        imageAlt: 'Contacts et articulation des arcades dans OccluSim',
+      },
+      {
+        key: 'alveolarBone',
+        targetModule: 'bracket',
+        span: 'lg:col-span-6',
+        heightClass: 'h-56',
+        meta: 'ZOOM ANATOMIQUE · OS ALVÉOLAIRE',
+        title: 'Os trabéculaire & support parodontal',
+        body: {
+          academic: 'Corticale osseuse, mécanique de perte osseuse trabéculaire et répartition des contraintes du LPD.',
+          patient: 'Comprenez comment l’os de soutien influence la transmission des forces sur la racine.',
+        },
+        image: '/images/landing/alveolar-bone-preview.jpeg',
+        imageAlt: 'Coupe de l’os alvéolaire et trabéculaire autour des racines dentaires',
+      },
+      {
+        key: 'forceEngine',
+        targetModule: 'occlusion',
+        span: 'lg:col-span-6',
+        heightClass: 'h-56',
+        meta: 'TECHNOLOGIE · VECTEURS DE FORCE',
+        title: 'Moteur de forces biomécaniques',
+        body: {
+          academic: 'Cinématique déterministe pure, axes de charge mandibulaires et calques 2D/3D synchronisés.',
+          patient: 'Physique de cause à effet recalculée instantanément au fil de votre exploration.',
+        },
+        image: '/images/landing/force-vectors-preview.jpeg',
+        imageAlt: 'Mandibule et molaire avec anneaux et vecteurs de force biomécaniques',
+      },
+    ],
+  },
+  audience: {
+    eyebrow: 'CONÇU POUR L’ENSEIGNEMENT DES SCIENCES DENTAIRES',
+    title: 'Pensé pour étudiants, enseignants et praticiens',
+    lead: 'Apprendre, enseigner ou expliquer les principes biomécaniques avec clarté.',
+    columns: [
+      {
+        index: '01 · APPRENDRE',
+        title: 'Étudiants en odontologie',
+        bullets: [
+          'Explorer dents, racines et ATM en 3D et 2D interactives',
+          'Comprendre visuellement les vecteurs de force et le rapport M/F',
+          'S’entraîner avec 24 cas cliniques et 9 défis d’intuition',
+        ],
+        cta: 'Pour les étudiants →',
+        targetModule: 'atlas',
+      },
+      {
+        index: '02 · ENSEIGNER',
+        title: 'Enseignants & facultés',
+        bullets: [
+          'Démontrer la biomécanique en direct pendant les cours',
+          'Isoler couches dentaires, niveaux osseux et phases articulaires',
+          'Partager un scénario exact par QR code ou lien direct',
+        ],
+        cta: 'Pour les enseignants →',
+        targetModule: 'bracket',
+      },
+      {
+        index: '03 · PRATIQUER',
+        title: 'Praticiens & chercheurs',
+        bullets: [
+          'Expliquer l’occlusion et l’ATM clairement en mode Patient',
+          'Illustrer la mécanique orthodontique au fauteuil sans installation',
+          'Présenter la morphologie dentaire et occlusale en 3D multi-notations',
+        ],
+        cta: 'Pour les praticiens →',
+        targetModule: 'occlusion',
+      },
+    ],
+  },
+  guidance: {
+    eyebrow: 'SUITE DE SIMULATION SCIENTIFIQUE',
+    title: 'Vous hésitez sur le premier module à ouvrir ?',
+    body: 'Commencez par DentaAtlas pour la morphologie ou ouvrez directement OrthoMotion pour les vecteurs de force.',
+    cta: 'Comparer les 4 modules →',
+  },
+  faq: {
+    eyebrow: 'DOCUMENTATION',
+    title: 'FAQ',
+    lead: 'Informations essentielles sur les modèles 3D DentaMotion, le moteur de simulation et son usage pédagogique.',
+    cta: 'Explorer la plateforme',
+    items: [
+      {
+        q: 'Quels modules dentaires sont inclus dans DentaMotion ?',
+        a: 'DentaMotion réunit quatre modules spécialisés : DentaAtlas pour l’anatomie et la nomenclature (52 dents permanentes et temporaires), OrthoMotion pour la biomécanique orthodontique, JawMotion pour la cinématique de l’ATM et OccluSim pour l’occlusion et l’articulation.',
+      },
+      {
+        q: 'Comment OrthoMotion visualise-t-il les forces biomécaniques ?',
+        a: 'OrthoMotion calcule de manière déterministe les vecteurs de force, moments, déplacements du Centre de Résistance et profils pédagogiques du LPD à partir de vos réglages afin d’observer version, gression et torque.',
+      },
+      {
+        q: 'À qui s’adresse DentaMotion ?',
+        a: 'La plateforme est conçue pour les étudiants en odontologie, les enseignants universitaires, les chercheurs et les praticiens recherchant un complément 3D et 2D interactif aux manuels statiques, avec un mode Patient en langage clair pour le fauteuil.',
+      },
+      {
+        q: 'Fonctionne-t-elle directement dans le navigateur sans envoi de données ?',
+        a: 'Oui. DentaMotion fonctionne 100 % localement sur navigateur ordinateur et mobile, sans création de compte ni serveur distant. Même le suivi webcam optionnel de JawMotion reste strictement sur votre appareil.',
+      },
+    ],
+  },
+  finalCta: {
+    eyebrow: 'PLATEFORME DENTAMOTION',
+    titleStart: 'Explorez une nouvelle dimension des ',
+    titleAccent: 'sciences dentaires.',
+    body: 'Anatomie, biomécanique orthodontique, cinématique de l’ATM et occlusion dans un environnement 3D unifié.',
+    cta: 'Explorer DentaMotion ↗',
+  },
+  footer: {
+    tagline: 'Plateforme 3D de sciences dentaires et de simulation. See Anatomy. Understand Motion.',
+    modulesHeading: 'MODULES',
+    platformHeading: 'PLATEFORME',
+    aboutHeading: 'À PROPOS',
+    links: {
+      visualization3d: 'Visualisation 3D',
+      forceEngine: 'Moteur de forces',
+      forEducators: 'Pour les enseignants',
+      faq: 'FAQ',
+      assetCredits: 'Crédits 3D (CC BY / SA)',
+    },
+    disclaimer:
+      'DentaMotion est une plateforme pédagogique et de visualisation. Elle ne vise pas à fournir un diagnostic médical ni à remplacer le jugement clinique professionnel.',
+    copyright: '© 2026 DENTAMOTION. TOUS DROITS RÉSERVÉS.',
+    signature: 'SEE ANATOMY. UNDERSTAND MOTION.',
+  },
+};
+
 export const fr = {
   shell: {
-    brand: 'dental.biomech',
+    brand: 'DentaMotion',
     modules: {
       bracket: {
-        label: 'Bracket Live',
+        label: 'OrthoMotion',
         subtitle: {
           academic: 'Mécanique orthodontique',
           patient: 'Bagues & os',
         },
       },
       jaw: {
-        label: 'Jaw Live',
+        label: 'JawMotion',
         subtitle: {
           academic: 'Cinématique ATM',
           patient: 'Articulation mâchoire',
         },
       },
       occlusion: {
-        label: 'Occlusion Live',
+        label: 'OccluSim',
         subtitle: {
           academic: 'Quint de Hanau',
           patient: 'Équilibre occlusal',
         },
       },
       atlas: {
-        label: 'Atlas Live',
+        label: 'DentaAtlas',
         subtitle: {
-          academic: 'Nomenclature 32 dents',
+          academic: 'Nomenclature 52 dents',
           patient: 'Carte dentaire',
         },
       },
     },
     home: {
-      eyebrow: 'Biomécanique dentaire interactive',
+      eyebrow: 'Science dentaire 3D & simulation',
       headline: {
         academic: 'Spécimens 3D & 2D tactiles pour la biomécanique dentaire et l’intuition clinique.',
         patient: 'Comprenez comment les dents bougent, comment la mâchoire glisse et comment votre occlusion s’équilibre.',
@@ -77,13 +460,13 @@ export const fr = {
         atlas: {
           meta: '04 · ATLAS DENTAIRE',
           summary: {
-            academic: 'Odontogramme interactif 32 dents façon carte avec conversion FDI, Universel (ADA) et Palmer et morphologie radiculaire.',
-            patient: 'Zoomez sur les 32 dents du haut et du bas, découvrez leur numérotation et la forme de leurs racines.',
+            academic: 'Odontogramme interactif 52 dents (32 permanentes + 20 temporaires) avec conversion FDI, Universel (ADA) et Palmer.',
+            patient: 'Zoomez sur les 32 dents adultes et 20 dents de lait, découvrez leur numérotation et leurs racines.',
           },
         },
       },
       footerAbout: {
-        eyebrow: 'À propos de cet atlas',
+        eyebrow: 'À propos de DentaMotion',
         title: {
           academic: 'Conçu pour la clarté spatiale en formation dentaire et au fauteuil.',
           patient: 'Pensé pour rendre la mécanique dentaire claire, visuelle et intuitive.',
@@ -120,7 +503,7 @@ export const fr = {
             },
             body: {
               academic:
-                'Aucune inscription, aucun serveur et aucune télémétrie. Le suivi webcam optionnel de Jaw Live s’exécute intégralement dans votre navigateur.',
+                'Aucune inscription, aucun serveur et aucune télémétrie. Le suivi webcam optionnel de JawMotion s’exécute intégralement dans votre navigateur.',
               patient:
                 'Aucun compte requis et aucune donnée envoyée. Même le mode caméra optionnel reste strictement local dans votre navigateur.',
             },
@@ -141,6 +524,7 @@ export const fr = {
         viewCredits: 'Voir le registre des licences et crédits',
       },
     },
+    landing: landingFr,
     viewport: {
       zoomIn: 'Zoom avant',
       zoomOut: 'Zoom arrière',
@@ -305,7 +689,7 @@ export const fr = {
       title: 'Raccourcis clavier',
       subtitle: 'Navigation rapide et contrôle de précision',
       items: [
-        { keys: '1 – 4', desc: 'Changer de module (Bracket, Jaw, Occlusion, Atlas)' },
+        { keys: '1 – 4', desc: 'Changer de module (OrthoMotion, JawMotion, OccluSim, DentaAtlas)' },
         { keys: 'H', desc: 'Retour à l’accueil' },
         { keys: '+ / −', desc: 'Zoom avant / arrière sur le spécimen' },
         { keys: '0', desc: 'Recentrer / réinitialiser la caméra' },
@@ -316,7 +700,7 @@ export const fr = {
       ],
     },
     disclaimer:
-      'Dental Biomechanics Live — Modèle pédagogique interactif pour l’intuition biomécanique — ne constitue pas un dispositif médical de diagnostic ou de mesure. Fonctionne 100 % localement dans votre navigateur.',
+      'DentaMotion — Modèle pédagogique interactif pour l’intuition biomécanique — ne constitue pas un dispositif médical de diagnostic ou de mesure. Fonctionne 100 % localement dans votre navigateur.',
   },
   bracket: bracketFr,
   jaw: jawFr,

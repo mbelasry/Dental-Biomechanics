@@ -17,7 +17,7 @@ export interface ExportStagePngOptions {
 const CANVAS_WIDTH = 2400;
 const CANVAS_HEIGHT = 1500;
 const WATERMARK_TEXT =
-  'Dental Biomechanics Live — Educational Teaching Model (Not for clinical diagnosis)';
+  'DentaMotion — Interactive Educational Model (Not for clinical diagnosis)';
 
 const GRAPHIC_TAGS = new Set([
   'path',
@@ -74,12 +74,15 @@ function inlineSvgStylesAndVars(
   stageStyle: CSSStyleDeclaration,
 ): void {
   const fontDisplay =
-    stageStyle.getPropertyValue('--font-display').trim() || "'Source Serif 4', Georgia, serif";
+    stageStyle.getPropertyValue('--font-headline').trim() ||
+    stageStyle.getPropertyValue('--font-display').trim() ||
+    "'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
   const fontSans =
     stageStyle.getPropertyValue('--font-sans').trim() ||
     "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
   const fontMono =
-    stageStyle.getPropertyValue('--font-mono').trim() || "'JetBrains Mono', ui-monospace, monospace";
+    stageStyle.getPropertyValue('--font-mono').trim() ||
+    "'IBM Plex Mono', ui-monospace, monospace";
 
   const origEls: Element[] = [origSvg, ...Array.from(origSvg.querySelectorAll('*'))];
   const cloneEls: Element[] = [cloneSvg, ...Array.from(cloneSvg.querySelectorAll('*'))];
@@ -149,9 +152,16 @@ function inlineSvgStylesAndVars(
       const currentFont = cloneEl.getAttribute('font-family');
       if (!currentFont) {
         cloneEl.setAttribute('font-family', fontSans);
-      } else if (currentFont.includes('JetBrains Mono')) {
+      } else if (
+        currentFont.includes('JetBrains Mono') ||
+        currentFont.includes('IBM Plex Mono')
+      ) {
         cloneEl.setAttribute('font-family', fontMono);
-      } else if (currentFont.includes('Source Serif')) {
+      } else if (
+        currentFont.includes('Source Serif') ||
+        currentFont.includes('Cormorant') ||
+        currentFont.includes('Manrope')
+      ) {
         cloneEl.setAttribute('font-family', fontDisplay);
       }
 
@@ -334,7 +344,7 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     // 2. Top editorial header & live telemetry readout strip (unfiltered)
     const padX = 72;
     ctx.fillStyle = '#F5F5F7';
-    ctx.font = "600 34px 'Source Serif 4', Georgia, serif";
+    ctx.font = "600 34px 'Manrope', 'Inter', -apple-system, sans-serif";
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
     ctx.fillText(options.title, padX, 34);
@@ -345,10 +355,10 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
       ctx.fillText(options.badge.toUpperCase(), padX, 76);
     }
 
-    ctx.fillStyle = '#D97706';
-    ctx.font = "500 20px 'JetBrains Mono', ui-monospace, monospace";
+    ctx.fillStyle = '#B58B59';
+    ctx.font = "500 20px 'IBM Plex Mono', ui-monospace, monospace";
     ctx.textAlign = 'right';
-    ctx.fillText('dental.biomech', CANVAS_WIDTH - padX, 40);
+    ctx.fillText('DentaMotion', CANVAS_WIDTH - padX, 40);
 
     // Telemetry strip pills
     const pills = options.readouts.slice(0, 4);
@@ -362,7 +372,7 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
       pills.forEach((item, idx) => {
         const px = padX + idx * (pillW + pillGap);
         ctx.fillStyle = '#111318';
-        drawRoundedRect(ctx, px, stripY, pillW, pillH, 8);
+        drawRoundedRect(ctx, px, stripY, pillW, pillH, 4);
         ctx.fill();
         ctx.strokeStyle = '#23262E';
         ctx.lineWidth = 1.5;
@@ -376,7 +386,7 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#F5F5F7';
-        ctx.font = "600 17px 'JetBrains Mono', ui-monospace, monospace";
+        ctx.font = "600 17px 'IBM Plex Mono', ui-monospace, monospace";
         ctx.fillText(item.value, px + pillW - 14, stripY + pillH / 2);
       });
     }
@@ -468,7 +478,7 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     try {
       const link = document.createElement('a');
       link.href = pngUrl;
-      link.download = `dental-biomech-${options.moduleId}.png`;
+      link.download = `dentamotion-${options.moduleId}.png`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
