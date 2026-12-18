@@ -17,7 +17,7 @@ export function ScenarioBar({ presets, activeId, onSelect, onReset }: ScenarioBa
   const { t } = useT();
 
   return (
-    <div className="flex items-center justify-end gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto max-w-[185px] sm:max-w-none sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex items-center justify-start sm:justify-end gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto max-w-[185px] sm:max-w-none sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {presets.map((preset) => {
         const active = preset.id === activeId;
         return (

@@ -395,4 +395,30 @@ export const bracketFr = {
     },
     boneLossNote: 'Le soutien osseux étant réduit, une force plus douce protège mieux la racine.',
   },
+  viewer3d: {
+    simulatedNotice: {
+      academic: 'Déplacement 3D illustratif — modèle pédagogique, non prédictif en clinique',
+      patient: 'Aperçu 3D illustratif — montre le sens du mouvement, sans valeur prédictive médicale',
+    },
+    applianceLayer: {
+      academic: 'Appareillage & arc',
+      patient: 'Bagues / Gouttière',
+    },
+    boneLayer: {
+      academic: 'Coupe d’os alvéolaire',
+      patient: 'Os de soutien',
+    },
+    pdlLayer: {
+      academic: 'Collier de contraintes LAD',
+      patient: 'Pression du ligament',
+    },
+    vectorsLayer: {
+      academic: 'Vecteurs F/M, C_res & C_rot',
+      patient: 'Forces & points d’équilibre',
+    },
+    togglePreview: {
+      academic: 'Aperçu illustratif du mouvement',
+      patient: 'Aperçu du mouvement',
+    },
+  },
 } satisfies BracketI18n;

@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react';
+import { Suspense, lazy, useMemo, type RefObject } from 'react';
 import { getBracketToothSpec, solveBracket } from '../../../engine/bracketSolver';
 import type { BracketInput, BracketOutput } from '../../../engine/types';
 import { formatToothBadge, getToothByFdi } from '../../../anatomy/dentalNomenclature';
@@ -19,6 +19,8 @@ import { PinReferenceButton, type PinReferenceDelta } from '../../stage/PinRefer
 import { ScenarioBar } from '../../controls/ScenarioBar';
 import { ToothSVG, transformToothPointMm } from './ToothSVG';
 import { ForceVectorHandle } from './ForceVectorHandle';
+
+const Bracket3DStage = lazy(() => import('../../three/Bracket3DStage'));
 
 interface BracketStageProps {
   stageRef: RefObject<HTMLDivElement | null>;
@@ -56,6 +58,7 @@ export function BracketStage({
   const pinnedBracket = useSimStore((s) => s.pinnedBracket);
   const pinModuleRef = useSimStore((s) => s.pinModuleRef);
   const clearModuleRef = useSimStore((s) => s.clearModuleRef);
+  const setWebglFallback = useSimStore((s) => s.setWebglFallback);
 
   const solverSpec = getBracketToothSpec(toothFdi ?? storeToothFdi);
   const repFdi = solverSpec.fdi;
@@ -305,6 +308,26 @@ export function BracketStage({
     },
   ];
 
+  const stage3dNode = (
+    <Suspense
+      fallback={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-[#07080A] text-[var(--stage-ink-muted)] px-4">
+          <div className="w-5 h-5 rounded-full border-2 border-[var(--stage-border)] border-t-[var(--accent-amber-bright)] animate-spin" />
+          <span className="text-[11.5px] font-medium text-center">
+            {t.shell.viewer3d.loading}
+          </span>
+        </div>
+      }
+    >
+      <Bracket3DStage
+        input={input}
+        output={output}
+        toothFdi={repFdi}
+        onWebGLError={() => setWebglFallback(true)}
+      />
+    </Suspense>
+  );
+
   return (
     <Stage
       stageRef={stageRef}
@@ -315,6 +338,7 @@ export function BracketStage({
       viewBoxHeight={BRACKET_STAGE_VIEWBOX.height}
       pxPerMm={viewTransform.pxPerMm}
       bookmarks={bookmarks}
+      stage3d={stage3dNode}
       presets={
         <ScenarioBar
           presets={presetItems}

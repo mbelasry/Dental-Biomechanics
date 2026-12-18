@@ -179,6 +179,68 @@ export const atlasEn = {
     lower: 'Mandibular',
     selected: 'Selected',
   },
+  viewer3d: {
+    archMode: {
+      academic: 'Full Arch',
+      patient: 'All Teeth',
+    } satisfies DualTerm,
+    singleMode: {
+      academic: 'Isolated Tooth',
+      patient: 'Single Tooth',
+    } satisfies DualTerm,
+    crossSection: {
+      academic: 'Cross-Section',
+      patient: 'Inside View',
+    } satisfies DualTerm,
+    layersLabel: {
+      academic: '3D Layers',
+      patient: '3D Parts',
+    } satisfies DualTerm,
+    layers: {
+      maxilla: {
+        academic: 'Maxilla & Palatine',
+        patient: 'Upper Jaw Bone',
+      } satisfies DualTerm,
+      mandible: {
+        academic: 'Mandible Bone',
+        patient: 'Lower Jaw Bone',
+      } satisfies DualTerm,
+      gingiva: {
+        academic: 'Gingiva (Procedural)',
+        patient: 'Gums (Outline)',
+      } satisfies DualTerm,
+      enamel: {
+        academic: 'Enamel Shell',
+        patient: 'Outer Enamel',
+      } satisfies DualTerm,
+      dentinPulp: {
+        academic: 'Dentin & Pulp (Procedural)',
+        patient: 'Inner Dentin & Nerve',
+      } satisfies DualTerm,
+    },
+    molarVariantLabel: {
+      academic: '16 / 26 Variant',
+      patient: '1st Molar Variant',
+    } satisfies DualTerm,
+    variants: {
+      standard: {
+        academic: 'Standard',
+        patient: 'Typical Shape',
+      } satisfies DualTerm,
+      carabelli: {
+        academic: 'Cusp of Carabelli',
+        patient: 'Extra Cusp',
+      } satisfies DualTerm,
+      two_canals: {
+        academic: 'Two Root Canals',
+        patient: '2 Nerve Canals',
+      } satisfies DualTerm,
+    },
+    selectHint: {
+      academic: 'Click any 3D tooth to inspect · Drag to orbit · Scroll to zoom',
+      patient: 'Click any tooth to inspect · Drag to rotate · Scroll to zoom',
+    } satisfies DualTerm,
+  },
 };
 
 export type AtlasDictionary = typeof atlasEn;

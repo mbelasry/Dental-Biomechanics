@@ -346,4 +346,26 @@ export const jawFr = {
     phase1Note: 'Phase 1 charnière',
     manualNote: 'Manuel',
   },
+  viewer3d: {
+    simulatedNotice: {
+      academic: 'Simulation cinématique 3D · Rotation-translation & disque ATM',
+      patient: 'Simulation 3D de la mâchoire · Coussinet & glissement',
+    },
+    maxillaLayer: {
+      academic: 'Maxillaire & base crânienne',
+      patient: 'Mâchoire supérieure',
+    },
+    mandibleLayer: {
+      academic: 'Mandibule articulée',
+      patient: 'Mâchoire inférieure',
+    },
+    discLayer: {
+      academic: 'Disques articulaires (procéduraux)',
+      patient: 'Coussinets articulaires',
+    },
+    pathLayer: {
+      academic: 'Trajet condylien & éminence',
+      patient: 'Trajectoire de glissement',
+    },
+  },
 } satisfies JawI18n;

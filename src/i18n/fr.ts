@@ -40,7 +40,7 @@ export const fr = {
     home: {
       eyebrow: 'Biomécanique dentaire interactive',
       headline: {
-        academic: 'Spécimens 2D tactiles pour la biomécanique dentaire et l’intuition clinique.',
+        academic: 'Spécimens 3D & 2D tactiles pour la biomécanique dentaire et l’intuition clinique.',
         patient: 'Comprenez comment les dents bougent, comment la mâchoire glisse et comment votre occlusion s’équilibre.',
       },
       lead: {
@@ -49,7 +49,7 @@ export const fr = {
         patient:
           'Explorez des coupes claires et interactives des dents, de l’articulation de la mâchoire et de l’occlusion. Zoomez comme sur une carte et observez chaque effet en temps réel — en toute confidentialité.',
       },
-      specs: ['100 % local', 'Moteur biomécanique pur', 'Zoom & Radio X', 'FDI · Universel · Palmer'],
+      specs: ['100 % local', 'Vues 3D CC BY & 2D', 'Moteur biomécanique pur', 'FDI · Universel · Palmer'],
       openSpecimen: 'Ouvrir le spécimen',
       returnHome: 'Retour à l’accueil',
       cards: {
@@ -127,6 +127,17 @@ export const fr = {
           },
         ],
       },
+      credits: {
+        eyebrow: 'Ressources anatomiques libres',
+        title: 'Modèles dentaires 3D vérifiés CC BY',
+        attribution:
+          '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY).',
+        mandibleAttribution:
+          'Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+        licenseNote:
+          'Les 30 fichiers .glb embarqués sont sous licence Creative Commons Attribution (CC BY). Aucun actif CC BY-NC, CC BY-NC-SA ou NoAI.',
+        viewCredits: 'Voir le registre des licences et crédits',
+      },
     },
     viewport: {
       zoomIn: 'Zoom avant',
@@ -138,6 +149,20 @@ export const fr = {
       dismissHint: 'Masquer l’astuce',
       styleLabel: 'Style visuel',
       layersLabel: 'Calques',
+      viewModes: {
+        label: 'Mode d’affichage',
+        modes: {
+          '3d': 'Anatomie 3D',
+          '2d': 'Schéma 2D',
+          combined: 'Combiné',
+        },
+        shortModes: {
+          '3d': '3D',
+          '2d': '2D',
+          combined: 'Mixte',
+        },
+        webglUnavailable: 'WebGL indisponible — bascule automatique vers le schéma 2D',
+      },
       styles: {
         specimen: 'Spécimen',
         radiograph: 'Radio X',
@@ -169,6 +194,24 @@ export const fr = {
           molars: 'Cale molaire',
         },
       },
+    },
+    viewer3d: {
+      loading: 'Chargement du spécimen anatomique 3D…',
+      creditBadge: '3D tooth models © University of Dundee, School of Dentistry — CC BY',
+      creditShort: '© Univ. of Dundee · CC BY',
+      creditFull:
+        '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY). Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+      webglFallbackToast: 'WebGL indisponible — passage en schéma 2D',
+      cameraPresetsLabel: 'Vues caméra',
+      cameraPresets: {
+        frontal: 'Frontal',
+        lateral: 'Latéral',
+        occlusal: 'Occlusal',
+        lingual: 'Lingual',
+        reset: 'Réinit.',
+      },
+      toolsLabel: 'Calques 3D',
+      simulatedBadge: 'Simulé',
     },
     terminology: {
       academic: 'Académique',

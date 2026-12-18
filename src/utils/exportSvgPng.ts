@@ -200,37 +200,32 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-export async function exportActiveStagePng(options: ExportStagePngOptions): Promise<boolean> {
-  if (typeof document === 'undefined') return false;
+function fitInRect(
+  srcW: number,
+  srcH: number,
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+): { drawX: number; drawY: number; drawW: number; drawH: number } {
+  const safeW = srcW > 0 ? srcW : 1;
+  const safeH = srcH > 0 ? srcH : 1;
+  const scale = Math.min(boxW / safeW, boxH / safeH);
+  const drawW = safeW * scale;
+  const drawH = safeH * scale;
+  return {
+    drawX: boxX + (boxW - drawW) / 2,
+    drawY: boxY + (boxH - drawH) / 2,
+    drawW,
+    drawH,
+  };
+}
 
-  const stageSvg = document.querySelector('[data-stage-svg="true"]');
-  if (!(stageSvg instanceof SVGSVGElement)) {
-    return false;
-  }
-
-  if (document.fonts?.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Proceed even if webfont loading settles with fallback fonts
-    }
-  }
-
-  const stageRoot = document.querySelector('[data-stage-root="true"]');
-  const stageStyle = getComputedStyle(
-    stageRoot instanceof Element ? stageRoot : document.documentElement,
-  );
-
-  const renderStyle: RenderStyle =
-    options.renderStyle ??
-    parseRenderStyleAttr(stageRoot?.getAttribute('data-render-style') ?? null) ??
-    'specimen';
-
-  const gridAttr = stageRoot?.getAttribute('data-show-grid');
-  const showGrid = options.showGrid ?? (gridAttr !== 'false');
-
+async function rasterizeStageSvg(
+  stageSvg: SVGSVGElement,
+  stageStyle: CSSStyleDeclaration,
+): Promise<{ img: HTMLImageElement; vbWidth: number; vbHeight: number; svgUrl: string }> {
   const { width: vbWidth, height: vbHeight } = parseViewBox(stageSvg);
-
   const cloned = stageSvg.cloneNode(true) as SVGSVGElement;
   cloned.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   cloned.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
@@ -253,6 +248,61 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
       image.onerror = () => reject(new Error('Failed to rasterize stage SVG'));
       image.src = svgUrl;
     });
+    return { img, vbWidth, vbHeight, svgUrl };
+  } catch (err) {
+    URL.revokeObjectURL(svgUrl);
+    throw err;
+  }
+}
+
+export async function exportActiveStagePng(options: ExportStagePngOptions): Promise<boolean> {
+  if (typeof document === 'undefined') return false;
+
+  const rawSvg = document.querySelector('[data-stage-svg="true"]');
+  const stageSvg = rawSvg instanceof SVGSVGElement ? rawSvg : null;
+
+  const canvasHost = document.querySelector('[data-stage-canvas="true"]');
+  const stageCanvas =
+    canvasHost instanceof HTMLCanvasElement
+      ? canvasHost
+      : canvasHost?.querySelector('canvas') ?? null;
+
+  if (!stageSvg && !stageCanvas) {
+    return false;
+  }
+
+  if (document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed even if webfont loading settles with fallback fonts
+    }
+  }
+
+  const stageRoot = document.querySelector('[data-stage-root="true"]');
+  const stageStyle = getComputedStyle(
+    stageRoot instanceof Element ? stageRoot : document.documentElement,
+  );
+
+  const renderStyle: RenderStyle =
+    options.renderStyle ??
+    parseRenderStyleAttr(stageRoot?.getAttribute('data-render-style') ?? null) ??
+    'specimen';
+
+  const gridAttr = stageRoot?.getAttribute('data-show-grid');
+  const showGrid = options.showGrid ?? gridAttr !== 'false';
+
+  let rasterizedSvg: {
+    img: HTMLImageElement;
+    vbWidth: number;
+    vbHeight: number;
+    svgUrl: string;
+  } | null = null;
+
+  try {
+    if (stageSvg) {
+      rasterizedSvg = await rasterizeStageSvg(stageSvg, stageStyle);
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = CANVAS_WIDTH;
@@ -339,24 +389,60 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
     ctx.lineTo(CANVAS_WIDTH - padX, 162);
     ctx.stroke();
 
-    // 3. Center SVG preserving exact viewBox aspect ratio (apply radiograph filter only to image draw)
+    // 3. Stage Content (Combined 3D+2D, 3D-only, or 2D-only)
     const stageX = padX;
     const stageY = 176;
     const stageW = CANVAS_WIDTH - padX * 2;
     const stageH = 1236;
-    const scale = Math.min(stageW / vbWidth, stageH / vbHeight);
-    const drawW = vbWidth * scale;
-    const drawH = vbHeight * scale;
-    const drawX = stageX + (stageW - drawW) / 2;
-    const drawY = stageY + (stageH - drawH) / 2;
 
-    if (renderStyle === 'radiograph') {
-      ctx.save();
-      ctx.filter = 'grayscale(1) contrast(1.16)';
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
-      ctx.restore();
-    } else {
-      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    const drawRasterizedSvg = (boxX: number, boxY: number, boxW: number, boxH: number) => {
+      if (!rasterizedSvg) return;
+      const rect = fitInRect(
+        rasterizedSvg.vbWidth,
+        rasterizedSvg.vbHeight,
+        boxX,
+        boxY,
+        boxW,
+        boxH,
+      );
+      if (renderStyle === 'radiograph') {
+        ctx.save();
+        ctx.filter = 'grayscale(1) contrast(1.16)';
+        ctx.drawImage(rasterizedSvg.img, rect.drawX, rect.drawY, rect.drawW, rect.drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(rasterizedSvg.img, rect.drawX, rect.drawY, rect.drawW, rect.drawH);
+      }
+    };
+
+    const drawWebglCanvas = (boxX: number, boxY: number, boxW: number, boxH: number) => {
+      if (!stageCanvas) return;
+      const srcW = stageCanvas.width || stageCanvas.clientWidth || 800;
+      const srcH = stageCanvas.height || stageCanvas.clientHeight || 500;
+      const rect = fitInRect(srcW, srcH, boxX, boxY, boxW, boxH);
+      ctx.drawImage(stageCanvas, rect.drawX, rect.drawY, rect.drawW, rect.drawH);
+    };
+
+    if (stageCanvas && rasterizedSvg) {
+      // Combined split layout: 3D left, 2D right
+      const paneGap = 24;
+      const paneW = (stageW - paneGap) / 2;
+      drawWebglCanvas(stageX, stageY, paneW, stageH);
+
+      ctx.strokeStyle = '#23262E';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(stageX + paneW + paneGap / 2, stageY + 12);
+      ctx.lineTo(stageX + paneW + paneGap / 2, stageY + stageH - 12);
+      ctx.stroke();
+
+      drawRasterizedSvg(stageX + paneW + paneGap, stageY, paneW, stageH);
+    } else if (stageCanvas) {
+      // 3D-only
+      drawWebglCanvas(stageX, stageY, stageW, stageH);
+    } else if (rasterizedSvg) {
+      // 2D-only
+      drawRasterizedSvg(stageX, stageY, stageW, stageH);
     }
 
     // 4. Bottom educational watermark strip (unfiltered)
@@ -392,6 +478,8 @@ export async function exportActiveStagePng(options: ExportStagePngOptions): Prom
 
     return true;
   } finally {
-    URL.revokeObjectURL(svgUrl);
+    if (rasterizedSvg) {
+      URL.revokeObjectURL(rasterizedSvg.svgUrl);
+    }
   }
 }

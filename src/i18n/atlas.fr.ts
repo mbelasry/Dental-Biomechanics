@@ -179,4 +179,66 @@ export const atlasFr: AtlasDictionary = {
     lower: 'Mandibule',
     selected: 'Sélection',
   },
+  viewer3d: {
+    archMode: {
+      academic: 'Arcade complète',
+      patient: 'Toutes les dents',
+    },
+    singleMode: {
+      academic: 'Dent isolée',
+      patient: 'Une seule dent',
+    },
+    crossSection: {
+      academic: 'Coupe interne',
+      patient: 'Vue intérieure',
+    },
+    layersLabel: {
+      academic: 'Calques 3D',
+      patient: 'Éléments 3D',
+    },
+    layers: {
+      maxilla: {
+        academic: 'Maxillaire & palatin',
+        patient: 'Os du haut',
+      },
+      mandible: {
+        academic: 'Os mandibulaire',
+        patient: 'Os du bas',
+      },
+      gingiva: {
+        academic: 'Gencive (procédurale)',
+        patient: 'Gencive (repère)',
+      },
+      enamel: {
+        academic: 'Émail coronaire',
+        patient: 'Émail externe',
+      },
+      dentinPulp: {
+        academic: 'Dentine & pulpe (proc.)',
+        patient: 'Dentine & nerf',
+      },
+    },
+    molarVariantLabel: {
+      academic: 'Variante 16 / 26',
+      patient: 'Variante 1re molaire',
+    },
+    variants: {
+      standard: {
+        academic: 'Standard',
+        patient: 'Forme courante',
+      },
+      carabelli: {
+        academic: 'Tubercule de Carabelli',
+        patient: 'Cuspide en plus',
+      },
+      two_canals: {
+        academic: 'Deux canaux radiculaires',
+        patient: '2 canaux nerveux',
+      },
+    },
+    selectHint: {
+      academic: 'Cliquez une dent 3D · Glisser pour pivoter · Molette pour zoomer',
+      patient: 'Cliquez une dent · Glisser pour tourner · Molette pour zoomer',
+    },
+  },
 };

@@ -393,6 +393,24 @@ export const occlusionEn = {
         'Chewing-side back teeth catch before the eye tooth can lift them clear.',
     } satisfies DualTerm,
   },
+  viewer3d: {
+    simulatedContactsNotice: {
+      academic: 'Simulated occlusal contacts & clearance zones — educational model only',
+      patient: 'Simulated tooth contact guide — educational illustration only',
+    } satisfies DualTerm,
+    simulatedContactLegend: {
+      academic: 'Simulated Guiding Contact',
+      patient: 'Simulated Bite Contact',
+    } satisfies DualTerm,
+    christensenGapLegend: {
+      academic: "Disclusion / Christensen's Gap",
+      patient: 'Protective Tooth Gap',
+    } satisfies DualTerm,
+    interferenceLegend: {
+      academic: 'Occlusal Interference',
+      patient: 'Premature Clash',
+    } satisfies DualTerm,
+  },
 };
 
 export type OcclusionI18n = typeof occlusionEn;

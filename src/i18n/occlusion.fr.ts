@@ -393,4 +393,22 @@ export const occlusionFr = {
         'Les dents du fond du côté masticateur accrochent avant que la canine ne puisse les séparer.',
     },
   },
+  viewer3d: {
+    simulatedContactsNotice: {
+      academic: 'Contacts occlusaux et désocclusions simulés — modèle pédagogique',
+      patient: 'Zones de contact simulées — illustration pédagogique uniquement',
+    },
+    simulatedContactLegend: {
+      academic: 'Contact de guidage simulé',
+      patient: 'Contact de morsure simulé',
+    },
+    christensenGapLegend: {
+      academic: 'Désocclusion / Espace de Christensen',
+      patient: 'Espace protecteur',
+    },
+    interferenceLegend: {
+      academic: 'Interférence occlusale',
+      patient: 'Collision prématurée',
+    },
+  },
 } satisfies OcclusionI18n;

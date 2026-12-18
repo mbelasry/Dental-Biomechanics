@@ -338,4 +338,37 @@ describe('urlSync', () => {
     expect(parsedFrontal.occlusionPlane).toBe('frontal');
     expect(parsedFrontal.occlusionLateral).toEqual(frontalState.occlusionLateral);
   });
+
+  it('V4: roundtrips viewMode vm=2d and vm=combined, and omits vm when 3d', () => {
+    const queryDefault3d = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'atlas',
+        viewMode: '3d',
+      }),
+    );
+    expect(queryDefault3d).not.toContain('vm=');
+    expect(parseSimUrl(queryDefault3d).viewMode).toBeUndefined();
+
+    const query2d = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'bracket',
+        viewMode: '2d',
+      }),
+    );
+    expect(query2d).toContain('vm=2d');
+    expect(parseSimUrl(query2d).viewMode).toBe('2d');
+
+    const queryCombined = serializeSimUrl(
+      makeBaseState({
+        activeModule: 'jaw',
+        viewMode: 'combined',
+      }),
+    );
+    expect(queryCombined).toContain('vm=combined');
+    expect(parseSimUrl(queryCombined).viewMode).toBe('combined');
+
+    expect(parseSimUrl('?m=atlas&vm=3d').viewMode).toBe('3d');
+    expect(parseSimUrl('?m=atlas&vm=vr').viewMode).toBeUndefined();
+    expect(parseSimUrl('?m=atlas&vm=').viewMode).toBeUndefined();
+  });
 });

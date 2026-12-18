@@ -40,7 +40,7 @@ export const en = {
     home: {
       eyebrow: 'Interactive Dental Biomechanics',
       headline: {
-        academic: 'Tactile 2D specimens for dental biomechanics & clinical intuition.',
+        academic: 'Tactile 3D & 2D specimens for dental biomechanics & clinical intuition.',
         patient: 'Understand how teeth move, how your jaw glides, and how your bite balances.',
       } satisfies DualTerm,
       lead: {
@@ -49,7 +49,7 @@ export const en = {
         patient:
           'Explore clear, interactive cross-sections of teeth, jaw joints, and biting mechanics. Zoom in like a map, switch views, and see cause-and-effect in real time — completely private on your device.',
       } satisfies DualTerm,
-      specs: ['100% Client-Side', 'Pure Biomechanics Engine', 'Pan & Zoom · X-Ray Mode', 'FDI · Universal · Palmer'],
+      specs: ['100% Client-Side', '3D CC BY & 2D Views', 'Pure Biomechanics Engine', 'FDI · Universal · Palmer'],
       openSpecimen: 'Open Specimen',
       returnHome: 'Return to Home',
       cards: {
@@ -127,6 +127,17 @@ export const en = {
           },
         ],
       },
+      credits: {
+        eyebrow: 'Open Anatomical Assets',
+        title: 'Verified CC BY 3D Dental Models',
+        attribution:
+          '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY).',
+        mandibleAttribution:
+          'Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+        licenseNote:
+          'All 30 bundled .glb models carry Creative Commons Attribution (CC BY) licenses. Zero CC BY-NC, CC BY-NC-SA, or NoAI assets.',
+        viewCredits: 'View Asset Credits & License Registry',
+      },
     },
     viewport: {
       zoomIn: 'Zoom in',
@@ -138,6 +149,20 @@ export const en = {
       dismissHint: 'Dismiss hint',
       styleLabel: 'View Style',
       layersLabel: 'Layers',
+      viewModes: {
+        label: 'Display Mode',
+        modes: {
+          '3d': '3D Anatomy',
+          '2d': '2D Diagram',
+          combined: 'Combined',
+        },
+        shortModes: {
+          '3d': '3D',
+          '2d': '2D',
+          combined: 'Split',
+        },
+        webglUnavailable: 'WebGL unavailable — using 2D diagram fallback',
+      },
       styles: {
         specimen: 'Specimen',
         radiograph: 'X-Ray',
@@ -169,6 +194,24 @@ export const en = {
           molars: 'Molar Wedge',
         },
       },
+    },
+    viewer3d: {
+      loading: 'Loading 3D anatomical specimen…',
+      creditBadge: '3D tooth models © University of Dundee, School of Dentistry — CC BY',
+      creditShort: '© Univ. of Dundee · CC BY',
+      creditFull:
+        '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY). Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+      webglFallbackToast: 'WebGL unavailable — switched to 2D diagram',
+      cameraPresetsLabel: 'Camera presets',
+      cameraPresets: {
+        frontal: 'Frontal',
+        lateral: 'Lateral',
+        occlusal: 'Occlusal',
+        lingual: 'Lingual',
+        reset: 'Reset',
+      },
+      toolsLabel: '3D Layers',
+      simulatedBadge: 'Simulated',
     },
     terminology: {
       academic: 'Academic',

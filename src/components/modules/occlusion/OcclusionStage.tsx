@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { OCCLUSION_PX_PER_MM } from '../../../anatomy/articulatorGeometry';
 import { OCCLUSION_LATERAL_PX_PER_MM } from '../../../anatomy/articulatorLateralGeometry';
@@ -17,6 +17,10 @@ import { Stage, type StageBookmark } from '../../shell/Stage';
 import { PinReferenceButton, type PinReferenceDelta } from '../../stage/PinReferenceButton';
 import { ArticulatorLateralSVG } from './ArticulatorLateralSVG';
 import { ArticulatorSVG } from './ArticulatorSVG';
+
+const Occlusion3DStage = lazy(() =>
+  import('../../three/Occlusion3DStage').then((m) => ({ default: m.Occlusion3DStage })),
+);
 
 interface OcclusionStageProps {
   stageRef: RefObject<HTMLDivElement | null>;
@@ -71,6 +75,7 @@ export function OcclusionStage({
   const resetOcclusionLateral = useSimStore((s) => s.resetOcclusionLateral);
   const pinModuleRef = useSimStore((s) => s.pinModuleRef);
   const clearModuleRef = useSimStore((s) => s.clearModuleRef);
+  const setWebglFallback = useSimStore((s) => s.setWebglFallback);
   const { t, term, locale } = useT();
 
   const isFrontal = plane === 'frontal';
@@ -308,6 +313,28 @@ export function OcclusionStage({
     return undefined;
   })();
 
+  const stage3dNode = (
+    <Suspense
+      fallback={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-[#07080A] text-[var(--stage-ink-muted)] px-4">
+          <div className="w-5 h-5 rounded-full border-2 border-[var(--stage-border)] border-t-[var(--accent-amber-bright)] animate-spin" />
+          <span className="text-[11.5px] font-medium text-center">
+            {t.shell.viewer3d.loading}
+          </span>
+        </div>
+      }
+    >
+      <Occlusion3DStage
+        plane={plane}
+        input={input}
+        output={output}
+        lateralInput={lateralInput}
+        lateralOutput={lateralOutput}
+        onWebGLError={() => setWebglFallback(true)}
+      />
+    </Suspense>
+  );
+
   return (
     <Stage
       stageRef={stageRef}
@@ -317,6 +344,7 @@ export function OcclusionStage({
       viewBoxHeight={500}
       pxPerMm={isFrontal ? OCCLUSION_LATERAL_PX_PER_MM : OCCLUSION_PX_PER_MM}
       bookmarks={bookmarks}
+      stage3d={stage3dNode}
       presets={
         <div className="flex flex-wrap items-center justify-end gap-1.5 max-w-full">
           {/* Compact Stage Plane Pill Toggle (Sagittal | Frontal) */}

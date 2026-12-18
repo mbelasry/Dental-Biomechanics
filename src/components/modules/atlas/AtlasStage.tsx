@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react';
+import { Suspense, lazy, useMemo, type RefObject } from 'react';
 import {
   ATLAS_ARCH_LAYOUT,
   ATLAS_PRIMARY_ARCH_LAYOUT,
@@ -17,6 +17,10 @@ import { StateSwitch } from '../../controls/StateSwitch';
 import { Stage, type StageBookmark } from '../../shell/Stage';
 import { AtlasSVG } from './AtlasSVG';
 
+const Atlas3DStage = lazy(() =>
+  import('../../three/Atlas3DStage').then((m) => ({ default: m.Atlas3DStage })),
+);
+
 interface AtlasStageProps {
   stageRef: RefObject<HTMLDivElement | null>;
 }
@@ -29,6 +33,7 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
   const setDentitionMode = useSimStore((s) => s.setDentitionMode);
   const nomenclature = useSimStore((s) => s.nomenclature);
   const setNomenclature = useSimStore((s) => s.setNomenclature);
+  const setWebglFallback = useSimStore((s) => s.setWebglFallback);
 
   const selectedTooth = getToothByFdi(selectedToothFdi);
   const layoutMap = dentitionMode === 'primary' ? ATLAS_PRIMARY_ARCH_LAYOUT : ATLAS_ARCH_LAYOUT;
@@ -82,6 +87,27 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
     { value: 'primary', label: term(t.atlas.dentitionOptions.primary) },
   ];
 
+  const stage3dNode = (
+    <Suspense
+      fallback={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-[#07080A] text-[var(--stage-ink-muted)] px-4">
+          <div className="w-5 h-5 rounded-full border-2 border-[var(--stage-border)] border-t-[var(--accent-amber-bright)] animate-spin" />
+          <span className="text-[11.5px] font-medium text-center">
+            {t.shell.viewer3d.loading}
+          </span>
+        </div>
+      }
+    >
+      <Atlas3DStage
+        selectedFdi={selectedTooth.fdi}
+        dentitionMode={dentitionMode}
+        nomenclature={nomenclature}
+        onSelectTooth={setSelectedToothFdi}
+        onWebGLError={() => setWebglFallback(true)}
+      />
+    </Suspense>
+  );
+
   return (
     <Stage
       stageRef={stageRef}
@@ -120,6 +146,7 @@ export function AtlasStage({ stageRef }: AtlasStageProps) {
           />
         </div>
       }
+      stage3d={stage3dNode}
     >
       <AtlasSVG
         selectedFdi={selectedTooth.fdi}

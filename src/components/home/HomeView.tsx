@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { ModuleId } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
@@ -117,6 +117,44 @@ export function HomeView() {
                 </p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Credits & CC BY Licenses */}
+        <section
+          aria-label={t.shell.home.credits.eyebrow}
+          data-testid="home-credits-section"
+          className="mt-6 sm:mt-7 pt-5 sm:pt-6 border-t border-[var(--border-hairline)]"
+        >
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+            {t.shell.home.credits.eyebrow}
+          </p>
+          <div className="mt-2 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="min-w-0 space-y-1.5">
+              <h2 className="font-[family-name:var(--font-display)] text-[17px] sm:text-[19px] font-semibold tracking-[-0.015em] leading-[1.25] text-[var(--ink-primary)]">
+                {t.shell.home.credits.title}
+              </h2>
+              <p className="text-[12.5px] leading-[1.55] text-[var(--ink-primary)]">
+                {t.shell.home.credits.attribution}
+              </p>
+              <p className="text-[12px] leading-[1.5] text-[var(--ink-secondary)]">
+                {t.shell.home.credits.mandibleAttribution}
+              </p>
+              <p className="font-mono text-[11px] leading-[1.5] text-[var(--ink-muted)]">
+                {t.shell.home.credits.licenseNote}
+              </p>
+            </div>
+
+            <a
+              href="/licenses/ASSET_CREDITS.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="home-credits-link"
+              className="inline-flex items-center justify-center gap-1.5 shrink-0 self-start lg:self-center px-3.5 py-2 rounded-[var(--radius-pill)] border border-[var(--border-hairline)] bg-[var(--bg-page)] text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap"
+            >
+              <span>{t.shell.home.credits.viewCredits}</span>
+              <ArrowUpRight size={14} strokeWidth={1.5} />
+            </a>
           </div>
         </section>
       </div>

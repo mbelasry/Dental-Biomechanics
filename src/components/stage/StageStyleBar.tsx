@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Check, ChevronDown, Layers, RotateCcw } from 'lucide-react';
-import type { RenderStyle, StageLayers } from '../../engine/types';
+import type { RenderStyle, StageLayers, ViewMode } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
 import { FullscreenToggle } from '../shell/FullscreenToggle';
 
 const STYLE_KEYS: readonly RenderStyle[] = ['specimen', 'radiograph', 'blueprint', 'focus'];
+const VIEW_MODES: readonly ViewMode[] = ['3d', '2d', 'combined'];
 const LAYER_KEYS: readonly (keyof StageLayers)[] = [
   'labels',
   'bone',
@@ -14,10 +15,19 @@ const LAYER_KEYS: readonly (keyof StageLayers)[] = [
   'grid',
 ];
 
-export function StageStyleBar({ stageRef }: { stageRef?: RefObject<HTMLDivElement | null> }) {
+export function StageStyleBar({
+  stageRef,
+  has3d = false,
+}: {
+  stageRef?: RefObject<HTMLDivElement | null>;
+  has3d?: boolean;
+}) {
   const renderStyle = useSimStore((s) => s.renderStyle);
+  const viewMode = useSimStore((s) => s.viewMode);
+  const webglFallback = useSimStore((s) => s.webglFallback);
   const layers = useSimStore((s) => s.layers);
   const setRenderStyle = useSimStore((s) => s.setRenderStyle);
+  const setViewMode = useSimStore((s) => s.setViewMode);
   const toggleLayer = useSimStore((s) => s.toggleLayer);
   const resetLayers = useSimStore((s) => s.resetLayers);
 
@@ -60,8 +70,46 @@ export function StageStyleBar({ stageRef }: { stageRef?: RefObject<HTMLDivElemen
       onDoubleClick={(e) => e.stopPropagation()}
       className="relative flex items-center justify-end gap-1"
     >
-      {/* Mobile (< sm): Single compact row (h-7) with active style dropdown + icon-only Layers trigger */}
+      {/* Mobile (< sm): Compact row (h-7) with ViewMode + active style dropdown + icon-only Layers trigger */}
       <div className="flex sm:hidden items-center gap-1 h-7">
+        {has3d && (
+          <div
+            role="group"
+            aria-label={t.shell.viewport.viewModes.label}
+            className="inline-flex items-center h-7 rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] p-0.5 backdrop-blur-[2px]"
+          >
+            {VIEW_MODES.map((mode) => {
+              const active = viewMode === mode;
+              const disabled = webglFallback && (mode === '3d' || mode === 'combined');
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  data-no-pan="true"
+                  data-view-mode={mode}
+                  aria-pressed={active}
+                  disabled={disabled}
+                  title={
+                    disabled
+                      ? t.shell.viewport.viewModes.webglUnavailable
+                      : t.shell.viewport.viewModes.modes[mode]
+                  }
+                  onClick={() => setViewMode(mode)}
+                  className={`px-1.5 h-full rounded-[var(--radius-pill)] text-[10px] font-medium transition-colors whitespace-nowrap ${
+                    disabled
+                      ? 'opacity-40 cursor-not-allowed text-[var(--stage-ink-muted)] border border-transparent'
+                      : active
+                        ? 'bg-[rgba(245,158,11,0.18)] text-[var(--accent-amber-bright)] border border-[rgba(245,158,11,0.45)] cursor-pointer'
+                        : 'border border-transparent text-[var(--stage-ink-muted)] hover:text-[var(--stage-ink)] cursor-pointer'
+                  }`}
+                >
+                  {t.shell.viewport.viewModes.shortModes[mode]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <button
           type="button"
           data-no-pan="true"
@@ -111,8 +159,46 @@ export function StageStyleBar({ stageRef }: { stageRef?: RefObject<HTMLDivElemen
         {stageRef && <FullscreenToggle stageRef={stageRef} variant="stage" />}
       </div>
 
-      {/* Desktop (>= sm): 4 Visual Style Pills + Layers Button */}
-      <div className="hidden sm:flex items-center gap-1">
+      {/* Desktop (>= sm): ViewMode Switch + 4 Visual Style Pills + Layers Button */}
+      <div className="hidden sm:flex items-center gap-1 flex-wrap justify-end">
+        {has3d && (
+          <div
+            role="group"
+            aria-label={t.shell.viewport.viewModes.label}
+            className="inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--stage-border)] bg-[rgba(17,19,24,0.88)] p-0.5 backdrop-blur-[2px]"
+          >
+            {VIEW_MODES.map((mode) => {
+              const active = viewMode === mode;
+              const disabled = webglFallback && (mode === '3d' || mode === 'combined');
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  data-no-pan="true"
+                  data-view-mode={mode}
+                  aria-pressed={active}
+                  disabled={disabled}
+                  title={
+                    disabled
+                      ? t.shell.viewport.viewModes.webglUnavailable
+                      : t.shell.viewport.viewModes.modes[mode]
+                  }
+                  onClick={() => setViewMode(mode)}
+                  className={`px-2 py-0.5 rounded-[var(--radius-pill)] text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    disabled
+                      ? 'opacity-40 cursor-not-allowed text-[var(--stage-ink-muted)] border border-transparent'
+                      : active
+                        ? 'bg-[rgba(245,158,11,0.18)] text-[var(--accent-amber-bright)] border border-[rgba(245,158,11,0.45)] cursor-pointer'
+                        : 'border border-transparent text-[var(--stage-ink-muted)] hover:text-[var(--stage-ink)] cursor-pointer'
+                  }`}
+                >
+                  {t.shell.viewport.viewModes.modes[mode]}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div
           role="group"
           aria-label={t.shell.viewport.styleLabel}

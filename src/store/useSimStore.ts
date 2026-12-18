@@ -13,6 +13,7 @@ import type {
   RenderStyle,
   StageLayers,
   TerminologyMode,
+  ViewMode,
 } from '../engine/types';
 import { clampBracketInput } from '../engine/bracketSolver';
 import {
@@ -27,6 +28,7 @@ import {
   type NomenclatureSystem,
 } from '../anatomy/dentalNomenclature';
 import { parseSimUrl, serializeSimUrl, type SimUrlState } from '../utils/urlSync';
+import { isWebGLAvailable } from '../utils/webgl';
 
 function finiteOr(val: number | undefined, fallback: number): number {
   return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
@@ -146,6 +148,8 @@ interface SimStoreState {
   terminology: TerminologyMode;
   locale: Locale;
   renderStyle: RenderStyle;
+  viewMode: ViewMode;
+  webglFallback: boolean;
   layers: StageLayers;
   nomenclature: NomenclatureSystem;
   selectedToothFdi: string;
@@ -183,6 +187,8 @@ interface SimStoreState {
   setTerminology: (t: TerminologyMode) => void;
   setLocale: (l: Locale) => void;
   setRenderStyle: (s: RenderStyle) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setWebglFallback: (fallback: boolean) => void;
   toggleLayer: (key: keyof StageLayers) => void;
   resetLayers: () => void;
   setNomenclature: (n: NomenclatureSystem) => void;
@@ -227,6 +233,7 @@ interface StoredPrefs {
   terminology?: TerminologyMode;
   renderStyle?: RenderStyle;
   nomenclature?: NomenclatureSystem;
+  viewMode?: ViewMode;
 }
 
 function loadStoredPrefs(): StoredPrefs {
@@ -283,6 +290,13 @@ function loadExamProgress(): ExamProgressState {
 const storedPrefs = loadStoredPrefs();
 const storedExamProgress = loadExamProgress();
 const hasInitialModuleInUrl = Boolean(initialFromUrl.activeModule);
+const initialWebglOk = isWebGLAvailable();
+const safeStoredViewMode: ViewMode | undefined =
+  storedPrefs.viewMode === '2d' ||
+  storedPrefs.viewMode === '3d' ||
+  storedPrefs.viewMode === 'combined'
+    ? storedPrefs.viewMode
+    : undefined;
 
 const initialDentitionMode: DentitionMode =
   initialFromUrl.dentitionMode ??
@@ -321,6 +335,8 @@ export const useSimStore = create<SimStoreState>((set) => ({
   terminology: initialFromUrl.terminology ?? storedPrefs.terminology ?? 'academic',
   locale: initialFromUrl.locale ?? storedPrefs.locale ?? 'fr',
   renderStyle: storedPrefs.renderStyle ?? 'specimen',
+  viewMode: initialWebglOk ? (initialFromUrl.viewMode ?? safeStoredViewMode ?? '3d') : '2d',
+  webglFallback: !initialWebglOk,
   layers: { ...DEFAULT_STAGE_LAYERS },
   nomenclature: initialFromUrl.nomenclature ?? storedPrefs.nomenclature ?? 'fdi',
   selectedToothFdi: initialSelectedToothFdi,
@@ -361,6 +377,37 @@ export const useSimStore = create<SimStoreState>((set) => ({
   setTerminology: (t) => set({ terminology: t }),
   setLocale: (l) => set({ locale: l }),
   setRenderStyle: (s) => set({ renderStyle: s }),
+  setViewMode: (mode) =>
+    set((state) => {
+      if ((mode === '3d' || mode === 'combined') && state.webglFallback && !isWebGLAvailable()) {
+        return state;
+      }
+      const nextWebglFallback =
+        mode === '3d' || mode === 'combined' ? false : state.webglFallback;
+      if (typeof window !== 'undefined') {
+        try {
+          const existing = loadStoredPrefs();
+          window.localStorage.setItem(
+            PREFS_STORAGE_KEY,
+            JSON.stringify({
+              ...existing,
+              viewMode: mode,
+            }),
+          );
+        } catch {
+          // Ignore storage failures
+        }
+      }
+      return {
+        viewMode: mode,
+        webglFallback: nextWebglFallback,
+      };
+    }),
+  setWebglFallback: (fallback) =>
+    set((state) => ({
+      webglFallback: fallback,
+      viewMode: fallback ? '2d' : state.viewMode,
+    })),
   toggleLayer: (key) =>
     set((state) => ({
       layers: { ...state.layers, [key]: !state.layers[key] },
@@ -579,6 +626,7 @@ function toSimUrlState(state: SimStoreState): SimUrlState {
     activeModule: state.activeModule,
     terminology: state.terminology,
     locale: state.locale,
+    viewMode: state.viewMode,
     nomenclature: state.nomenclature,
     selectedToothFdi: state.selectedToothFdi,
     dentitionMode: state.dentitionMode,
@@ -603,6 +651,7 @@ if (typeof window !== 'undefined') {
       document.documentElement.lang = state.locale;
     }
     try {
+      const existingPrefs = loadStoredPrefs();
       window.localStorage.setItem(
         PREFS_STORAGE_KEY,
         JSON.stringify({
@@ -610,6 +659,7 @@ if (typeof window !== 'undefined') {
           terminology: state.terminology,
           renderStyle: state.renderStyle,
           nomenclature: state.nomenclature,
+          ...(existingPrefs.viewMode !== undefined ? { viewMode: existingPrefs.viewMode } : {}),
         }),
       );
       window.localStorage.setItem(

@@ -28,12 +28,14 @@ import type {
   OcclusionScheme,
   PeriodontalState,
   TerminologyMode,
+  ViewMode,
 } from '../engine/types';
 
 export interface SimUrlState {
   activeModule: ModuleId;
   terminology: TerminologyMode;
   locale: Locale;
+  viewMode?: ViewMode;
   nomenclature?: NomenclatureSystem;
   selectedToothFdi?: string;
   dentitionMode?: DentitionMode;
@@ -48,6 +50,7 @@ export interface ParsedSimUrl {
   activeModule?: ModuleId;
   terminology?: TerminologyMode;
   locale?: Locale;
+  viewMode?: ViewMode;
   nomenclature?: NomenclatureSystem;
   selectedToothFdi?: string;
   dentitionMode?: DentitionMode;
@@ -96,6 +99,9 @@ export function serializeSimUrl(state: SimUrlState): string {
   params.set('m', state.activeModule);
   params.set('t', state.terminology);
   params.set('l', state.locale);
+  if (state.viewMode !== undefined && state.viewMode !== '3d') {
+    params.set('vm', state.viewMode);
+  }
 
   if (state.activeModule === 'bracket') {
     const b = clampBracketInput(state.bracket);
@@ -192,6 +198,9 @@ export function parseSimUrl(search: string): ParsedSimUrl {
 
   const locale = parseEnumParam<Locale>(params, 'l', ['en', 'fr']);
   if (locale) result.locale = locale;
+
+  const viewMode = parseEnumParam<ViewMode>(params, 'vm', ['2d', '3d', 'combined']);
+  if (viewMode) result.viewMode = viewMode;
 
   const nomenclature = parseEnumParam<NomenclatureSystem>(params, 'nm', [
     'fdi',

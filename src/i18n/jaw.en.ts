@@ -346,6 +346,28 @@ export const jawEn = {
     phase1Note: 'Phase 1 hinge',
     manualNote: 'Manual',
   },
+  viewer3d: {
+    simulatedNotice: {
+      academic: '3D Kinematic Simulation · Hinge-to-Translation & Disc Model',
+      patient: 'Simulated 3D jaw motion · Joint cushion & slide model',
+    } satisfies DualTerm,
+    maxillaLayer: {
+      academic: 'Maxilla & Cranial Base',
+      patient: 'Upper Jaw Bone',
+    } satisfies DualTerm,
+    mandibleLayer: {
+      academic: 'Articulated Mandible',
+      patient: 'Lower Jaw Bone',
+    } satisfies DualTerm,
+    discLayer: {
+      academic: 'Articular Discs (Procedural)',
+      patient: 'Joint Cushions',
+    } satisfies DualTerm,
+    pathLayer: {
+      academic: 'Condylar Path & Eminence',
+      patient: 'Joint Glide Path',
+    } satisfies DualTerm,
+  },
 };
 
 export type JawI18n = typeof jawEn;

@@ -7,8 +7,28 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'zustand', 'lucide-react'],
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('vite/preload-helper')) {
+            return 'vendor';
+          }
+          if (
+            normalized.includes('/node_modules/three/') ||
+            normalized.includes('/node_modules/@react-three/fiber/') ||
+            normalized.includes('/node_modules/@react-three/drei/')
+          ) {
+            return 'three-vendor';
+          }
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/scheduler/') ||
+            normalized.includes('/node_modules/zustand/') ||
+            normalized.includes('/node_modules/lucide-react/')
+          ) {
+            return 'vendor';
+          }
+          return undefined;
         },
       },
     },

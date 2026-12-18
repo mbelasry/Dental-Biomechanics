@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react';
+import { Suspense, lazy, useMemo, type RefObject } from 'react';
 import { TMJ_VIEWBOX } from '../../../anatomy/tmjGeometry';
 import { solveJaw } from '../../../engine/jawKinematics';
 import { JAW_PRESETS } from '../../../store/presets.jaw';
@@ -10,6 +10,10 @@ import { ScenarioBar } from '../../controls/ScenarioBar';
 import { PinReferenceButton, type PinReferenceDelta } from '../../stage/PinReferenceButton';
 import { TmjSVG } from './TmjSVG';
 import { PosseltInset } from './PosseltInset';
+
+const Jaw3DStage = lazy(() =>
+  import('../../three/Jaw3DStage').then((m) => ({ default: m.Jaw3DStage })),
+);
 
 interface JawStageProps {
   stageRef: RefObject<HTMLDivElement | null>;
@@ -34,6 +38,7 @@ export function JawStage({
   const pinnedJaw = useSimStore((s) => s.pinnedJaw);
   const pinModuleRef = useSimStore((s) => s.pinModuleRef);
   const clearModuleRef = useSimStore((s) => s.clearModuleRef);
+  const setWebglFallback = useSimStore((s) => s.setWebglFallback);
 
   const pinnedOutput = useMemo(
     () => (pinnedJaw ? solveJaw(pinnedJaw) : null),
@@ -116,6 +121,25 @@ export function JawStage({
     },
   ];
 
+  const stage3dNode = (
+    <Suspense
+      fallback={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-[#07080A] text-[var(--stage-ink-muted)] px-4">
+          <div className="w-5 h-5 rounded-full border-2 border-[var(--stage-border)] border-t-[var(--accent-amber-bright)] animate-spin" />
+          <span className="text-[11.5px] font-medium text-center">
+            {t.shell.viewer3d.loading}
+          </span>
+        </div>
+      }
+    >
+      <Jaw3DStage
+        input={input}
+        output={output}
+        onWebGLError={() => setWebglFallback(true)}
+      />
+    </Suspense>
+  );
+
   return (
     <Stage
       stageRef={stageRef}
@@ -125,6 +149,7 @@ export function JawStage({
       viewBoxHeight={TMJ_VIEWBOX.height}
       pxPerMm={TMJ_VIEWBOX.pxPerMm}
       bookmarks={bookmarks}
+      stage3d={stage3dNode}
       presets={
         <ScenarioBar
           presets={presetItems}

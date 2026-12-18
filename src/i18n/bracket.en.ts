@@ -395,6 +395,32 @@ export const bracketEn = {
     },
     boneLossNote: 'Because jawbone support is lower here, lighter forces help keep the root well protected.',
   },
+  viewer3d: {
+    simulatedNotice: {
+      academic: 'Illustrative 3D displacement — educational model, not a clinical prediction',
+      patient: 'Illustrative 3D view — shows general movement direction, not a medical prediction',
+    } satisfies DualTerm,
+    applianceLayer: {
+      academic: 'Appliance & Archwire',
+      patient: 'Braces / Aligner',
+    } satisfies DualTerm,
+    boneLayer: {
+      academic: 'Alveolar Bone Cutaway',
+      patient: 'Supporting Jawbone',
+    } satisfies DualTerm,
+    pdlLayer: {
+      academic: 'PDL Stress Collar',
+      patient: 'Ligament Pressure',
+    } satisfies DualTerm,
+    vectorsLayer: {
+      academic: 'Force, Moment, C_res & C_rot',
+      patient: 'Force & Balance Points',
+    } satisfies DualTerm,
+    togglePreview: {
+      academic: 'Illustrative Movement Preview',
+      patient: 'Movement Preview',
+    } satisfies DualTerm,
+  },
 };
 
 export type BracketI18n = typeof bracketEn;

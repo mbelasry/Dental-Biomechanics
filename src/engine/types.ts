@@ -3,6 +3,7 @@ export type AppView = 'home' | ModuleId;
 export type TerminologyMode = 'academic' | 'patient';
 export type Locale = 'en' | 'fr';
 export type RenderStyle = 'specimen' | 'radiograph' | 'blueprint' | 'focus';
+export type ViewMode = '2d' | '3d' | 'combined';
 
 export interface StageLayers {
   labels: boolean;
