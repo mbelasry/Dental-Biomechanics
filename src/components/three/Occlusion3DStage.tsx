@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Check, Layers } from 'lucide-react';
 import * as THREE from 'three';
 import {
-  INVERTED_MAXILLARY_VARIANT_PATHS,
-  JAW_3D_ASSETS,
-  getArch3DEntries,
-  type Dental3DToothEntry,
-} from '../../anatomy/dental3dManifest';
+  BODYPARTS3D_GLB_PATH,
+  BODYPARTS3D_METRICS,
+  BODYPARTS3D_TOOTH_BY_FDI,
+  classifyBodyParts3DMeshName,
+  type BodyParts3DStructureEntry,
+} from '../../anatomy/bodyParts3dManifest';
 import type {
   OcclusionInput,
   OcclusionLateralInput,
@@ -17,12 +19,18 @@ import type {
 } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
-import { AnatomicalModel } from './AnatomicalModel';
+import { configureDentalGltfLoader } from './AnatomicalModel';
 import {
   Dental3DViewer,
   type CameraPresetId,
   type CameraPresetTarget,
 } from './Dental3DViewer';
+import {
+  createDentalMaterial,
+  disposeMaterials,
+  updateDentalMaterial,
+  type DentalTissueType,
+} from './dentalMaterials';
 
 export interface Occlusion3DStageProps {
   plane: OcclusionPlaneView;
@@ -39,15 +47,15 @@ interface OcclusionLayerState {
   guides: boolean;
 }
 
-const MM_TO_WORLD = 0.095;
-const MANDIBLE_REST_OFFSET_Y = 0.16;
 const DEG_TO_RAD = Math.PI / 180;
+const MM_TO_WORLD = BODYPARTS3D_METRICS.mmToWorld;
+const NOOP_RAYCAST = () => undefined;
 
 const OCCLUSION_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
-  frontal: { position: [0, 0.28, 6.2], target: [0, 0.04, 0.08] },
-  lateral: { position: [6.4, 0.34, -0.15], target: [0, 0.04, -0.15] },
-  occlusal: { position: [0, 6.3, 0.35], target: [0, 0.04, 0.08] },
-  lingual: { position: [0, 0.28, -6.2], target: [0, 0.04, 0.08] },
+  frontal: { position: [0, 0.28, 6.2], target: [0, 0.0, 0.1] },
+  lateral: { position: [8.6, 0.65, -0.75], target: [0, 0.35, -0.75] },
+  occlusal: { position: [0, 6.5, 0.35], target: [0, 0.0, 0.0] },
+  lingual: { position: [0, 0.28, -6.4], target: [0, 0.0, 0.0] },
 };
 
 interface ToothHighlightSpec {
@@ -55,15 +63,120 @@ interface ToothHighlightSpec {
   emissiveIntensity: number;
 }
 
-interface ContactBeadSpec {
+interface ContactHaloSpec {
   id: string;
   position: [number, number, number];
   color: string;
   radius?: number;
 }
 
+interface AssemblyMeshRecord {
+  mesh: THREE.Mesh;
+  entry: BodyParts3DStructureEntry;
+  tissue: DentalTissueType;
+  isContext: boolean;
+  mat: THREE.MeshPhysicalMaterial;
+}
+
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
+}
+
+function getCrownAnchor(fdi: string): [number, number, number] {
+  const entry = BODYPARTS3D_TOOTH_BY_FDI.get(fdi);
+  return entry?.crownAnchor ?? entry?.worldCenter ?? [0, 0, 0];
+}
+
+function transformMandibularPoint(
+  pt: readonly [number, number, number],
+  position: readonly [number, number, number],
+  rotation: readonly [number, number, number],
+): [number, number, number] {
+  const vec = new THREE.Vector3(pt[0], pt[1], pt[2]);
+  vec.applyEuler(new THREE.Euler(rotation[0], rotation[1], rotation[2], 'XYZ'));
+  vec.add(new THREE.Vector3(position[0], position[1], position[2]));
+  return [vec.x, vec.y, vec.z];
+}
+
+function midpoint3(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+): [number, number, number] {
+  return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5];
+}
+
+function resolveMeshStructure(mesh: THREE.Object3D): BodyParts3DStructureEntry | undefined {
+  let curr: THREE.Object3D | null = mesh;
+  while (curr) {
+    if (curr.name) {
+      const match = classifyBodyParts3DMeshName(curr.name);
+      if (match) return match;
+    }
+    curr = curr.parent;
+  }
+  return undefined;
+}
+
+function buildAssemblyFromClone(
+  scene: THREE.Group,
+  arch: 'maxillary' | 'mandibular',
+): { root: THREE.Group; records: AssemblyMeshRecord[]; materials: THREE.MeshPhysicalMaterial[] } {
+  const root = scene.clone(true);
+  root.updateMatrixWorld(true);
+
+  const records: AssemblyMeshRecord[] = [];
+  const materials: THREE.MeshPhysicalMaterial[] = [];
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.raycast = NOOP_RAYCAST;
+
+    const entry = resolveMeshStructure(obj);
+    if (!entry) {
+      obj.visible = false;
+      return;
+    }
+
+    let tissue: DentalTissueType | null = null;
+    let isContext = false;
+
+    if (arch === 'maxillary') {
+      if (entry.role === 'tooth' && entry.arch === 'maxillary') {
+        tissue = 'enamel';
+      } else if (entry.role === 'right_maxilla' || entry.role === 'left_maxilla') {
+        tissue = 'corticalBone';
+        isContext = true;
+      } else if (entry.role === 'upper_gum') {
+        tissue = 'gingiva';
+        isContext = true;
+      }
+    } else {
+      if (entry.role === 'tooth' && entry.arch === 'mandibular') {
+        tissue = 'enamel';
+      } else if (entry.role === 'mandible') {
+        tissue = 'corticalBone';
+        isContext = true;
+      } else if (entry.role === 'lower_gum') {
+        tissue = 'gingiva';
+        isContext = true;
+      }
+    }
+
+    if (!tissue) {
+      obj.visible = false;
+      return;
+    }
+
+    const mat = createDentalMaterial(tissue, {
+      opacity: isContext ? (tissue === 'gingiva' ? 0.56 : 0.44) : 1,
+    });
+    obj.material = mat;
+    obj.visible = true;
+    materials.push(mat);
+    records.push({ mesh: obj, entry, tissue, isContext, mat });
+  });
+
+  return { root, records, materials };
 }
 
 function PulsingInterferenceBeacon({
@@ -89,23 +202,58 @@ function PulsingInterferenceBeacon({
 
   return (
     <group position={position}>
-      <mesh ref={coreRef} raycast={() => undefined}>
+      <mesh ref={coreRef} raycast={NOOP_RAYCAST}>
         <sphereGeometry args={[radius * 0.48, 18, 14]} />
         <meshStandardMaterial
           color="#EF4444"
           emissive="#EF4444"
-          emissiveIntensity={1.1}
-          roughness={0.3}
+          emissiveIntensity={1.15}
+          roughness={0.28}
         />
       </mesh>
-      <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} raycast={() => undefined}>
+      <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
         <torusGeometry args={[radius, radius * 0.16, 12, 28]} />
         <meshStandardMaterial
           color="#FCA5A5"
           emissive="#EF4444"
           emissiveIntensity={0.85}
           transparent
-          opacity={0.78}
+          opacity={0.82}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function SimulatedContactHalo({
+  position,
+  color,
+  radius = 0.085,
+}: {
+  position: [number, number, number];
+  color: string;
+  radius?: number;
+}) {
+  return (
+    <group position={position}>
+      <mesh raycast={NOOP_RAYCAST}>
+        <sphereGeometry args={[radius * 0.44, 16, 12]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.95}
+          roughness={0.25}
+        />
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
+        <torusGeometry args={[radius, radius * 0.15, 10, 24]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.75}
+          transparent
+          opacity={0.62}
           depthWrite={false}
         />
       </mesh>
@@ -116,15 +264,22 @@ function PulsingInterferenceBeacon({
 function ChristensenWedgeMesh({
   clearanceMm,
   protrusionWorldZ,
+  mandibleMidY,
 }: {
   clearanceMm: number;
   protrusionWorldZ: number;
+  mandibleMidY: number;
 }) {
+  const c15 = getCrownAnchor('15');
+  const c16 = getCrownAnchor('16');
+  const c17 = getCrownAnchor('17');
+  const c46 = getCrownAnchor('46');
+  const zFront = c15[2] + 0.16;
+  const zBack = c17[2] - 0.14;
+
   const geometry = useMemo(() => {
-    const zFront = 0.22;
-    const zBack = -1.04;
-    const hFront = 0.04;
-    const hBack = clamp(0.08 + clearanceMm * 0.095, 0.08, 0.42);
+    const hFront = 0.036;
+    const hBack = clamp(0.07 + clearanceMm * MM_TO_WORLD * 1.4, 0.07, 0.42);
 
     const shape = new THREE.Shape();
     shape.moveTo(zBack, -hBack * 0.55);
@@ -134,15 +289,15 @@ function ChristensenWedgeMesh({
     shape.closePath();
 
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.26,
+      depth: 0.24,
       bevelEnabled: false,
       steps: 1,
     });
     // Center extrusion along Z_local, then rotate -90° around Y so shape X maps to world +Z
-    geo.translate(0, 0, -0.13);
+    geo.translate(0, 0, -0.12);
     geo.rotateY(-Math.PI / 2);
     return geo;
-  }, [clearanceMm]);
+  }, [zFront, zBack, clearanceMm]);
 
   useEffect(() => {
     return () => {
@@ -150,12 +305,13 @@ function ChristensenWedgeMesh({
     };
   }, [geometry]);
 
-  const yPos = 0.08 - clamp(clearanceMm * MM_TO_WORLD * 0.35, 0, 0.14);
+  const xPos = Math.abs(c16[0] + c46[0]) * 0.5;
+  const yBase = (c16[1] + c46[1]) * 0.5 + mandibleMidY * 0.45;
   const zOffset = protrusionWorldZ * 0.35;
 
   return (
-    <group position={[0, yPos, zOffset]}>
-      <mesh geometry={geometry} position={[-1.68, 0, 0]} raycast={() => undefined}>
+    <group position={[0, yBase, zOffset]}>
+      <mesh geometry={geometry} position={[-xPos, 0, 0]} raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           color="#38BDF8"
           emissive="#0284C7"
@@ -166,7 +322,7 @@ function ChristensenWedgeMesh({
           side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh geometry={geometry} position={[1.68, 0, 0]} raycast={() => undefined}>
+      <mesh geometry={geometry} position={[xPos, 0, 0]} raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           color="#38BDF8"
           emissive="#0284C7"
@@ -188,49 +344,21 @@ function DisclusionGapMarker({
   position: [number, number, number];
   clearanceMm: number;
 }) {
-  const height = clamp(0.06 + clearanceMm * 0.085, 0.06, 0.36);
+  const height = clamp(0.06 + clearanceMm * MM_TO_WORLD * 1.35, 0.06, 0.36);
   return (
     <group position={position}>
-      <mesh raycast={() => undefined}>
-        <cylinderGeometry args={[0.13, 0.13, height, 18]} />
+      <mesh raycast={NOOP_RAYCAST}>
+        <cylinderGeometry args={[0.12, 0.12, height, 18]} />
         <meshStandardMaterial
           color="#38BDF8"
           emissive="#0284C7"
           emissiveIntensity={0.42}
           transparent
-          opacity={0.38}
+          opacity={0.4}
           depthWrite={false}
         />
       </mesh>
     </group>
-  );
-}
-
-function OcclusionToothMesh({
-  entry,
-  highlight,
-  yOffset = 0,
-}: {
-  entry: Dental3DToothEntry;
-  highlight?: ToothHighlightSpec;
-  yOffset?: number;
-}) {
-  const rotZ =
-    entry.archPose.rotZ +
-    (INVERTED_MAXILLARY_VARIANT_PATHS.has(entry.glbPath) ? Math.PI : 0);
-
-  return (
-    <AnatomicalModel
-      url={entry.glbPath}
-      position={[entry.archPose.x, entry.archPose.y + yOffset, entry.archPose.z]}
-      rotation={[entry.archPose.rotX, entry.archPose.rotY, rotZ]}
-      scale={entry.archPose.scale}
-      mirrorX={entry.mirrorX}
-      normalizeSize={0.82}
-      emissiveColor={highlight?.emissiveColor}
-      emissiveIntensity={highlight?.emissiveIntensity}
-      nonInteractive
-    />
   );
 }
 
@@ -245,16 +373,25 @@ function SagittalGuidanceGuides({
   const igRad = input.incisalGuidanceDeg * DEG_TO_RAD;
   const opRad = input.occlusalPlaneDeg * DEG_TO_RAD;
 
+  const { condylePivot, condyleHalfWidth, upperIncisorWorld } = BODYPARTS3D_METRICS;
+
   const speeTubeGeo = useMemo(() => {
-    const sagDrop = input.curveOfSpeeMm * 0.045;
+    const sagDrop = input.curveOfSpeeMm * MM_TO_WORLD * 0.85;
+    const c33 = getCrownAnchor('33');
+    const c34 = getCrownAnchor('34');
+    const c35 = getCrownAnchor('35');
+    const c36 = getCrownAnchor('36');
+    const c37 = getCrownAnchor('37');
+
     const pts = [
-      new THREE.Vector3(1.56, 0.08, 0.95),
-      new THREE.Vector3(1.66, 0.08 - sagDrop * 0.75, 0.35),
-      new THREE.Vector3(1.74, 0.08 - sagDrop, -0.25),
-      new THREE.Vector3(1.84, 0.08 - sagDrop * 0.3, -0.95),
+      new THREE.Vector3(c33[0] + 0.1, c33[1] + 0.05, c33[2]),
+      new THREE.Vector3(c34[0] + 0.11, c34[1] + 0.04 - sagDrop * 0.65, c34[2]),
+      new THREE.Vector3(c35[0] + 0.12, c35[1] + 0.03 - sagDrop, c35[2]),
+      new THREE.Vector3(c36[0] + 0.12, c36[1] + 0.04 - sagDrop * 0.65, c36[2]),
+      new THREE.Vector3(c37[0] + 0.1, c37[1] + 0.06 - sagDrop * 0.15, c37[2]),
     ];
     const curve = new THREE.CatmullRomCurve3(pts);
-    return new THREE.TubeGeometry(curve, 24, 0.014, 8, false);
+    return new THREE.TubeGeometry(curve, 28, 0.015, 8, false);
   }, [input.curveOfSpeeMm]);
 
   useEffect(() => {
@@ -263,54 +400,61 @@ function SagittalGuidanceGuides({
     };
   }, [speeTubeGeo]);
 
-  // Condylar guidance slope rod positioned near left & right TMJ condyle poles
-  // Anterior is +Z, inferior is -Y -> pitching by +cgRad tilts +Z end downward (-Y)
-  const condyleTrackLength = 0.72;
-  const incisalTrackLength = 0.58;
-  const occlusalPlaneLen = 3.2;
+  const c26 = getCrownAnchor('26');
+  const c27 = getCrownAnchor('27');
+  const occlusalMidZ = (upperIncisorWorld[2] + c27[2]) * 0.5;
+  const occlusalMidY = (upperIncisorWorld[1] + c26[1]) * 0.5;
+  const occlusalPlaneLen = Math.max(2.4, upperIncisorWorld[2] - c27[2] + 0.45);
+  const occlusalLateralX = c26[0] + 0.24;
+
+  const condyleTrackLength = 0.85;
+  const incisalTrackLength = 0.56;
 
   return (
     <group>
       {/* Occlusal plane reference axis */}
       <mesh
-        position={[1.76, 0.08, 0.05]}
+        position={[occlusalLateralX, occlusalMidY, occlusalMidZ]}
         rotation={[Math.PI / 2 - opRad, 0, 0]}
-        raycast={() => undefined}
+        raycast={NOOP_RAYCAST}
       >
         <cylinderGeometry args={[0.008, 0.008, occlusalPlaneLen, 8]} />
         <meshStandardMaterial
           color="#94A3B8"
           transparent
-          opacity={0.48}
+          opacity={0.5}
           depthWrite={false}
         />
       </mesh>
 
-      {/* Curve of Spee reference curve (bilateral) */}
-      <mesh geometry={speeTubeGeo} raycast={() => undefined}>
+      {/* Curve of Spee reference curve (bilateral along mandibular buccal cusps) */}
+      <mesh geometry={speeTubeGeo} raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           color="#F59E0B"
           emissive="#D97706"
           emissiveIntensity={0.35}
           transparent
-          opacity={0.75}
+          opacity={0.78}
         />
       </mesh>
-      <mesh geometry={speeTubeGeo} scale={[-1, 1, 1]} raycast={() => undefined}>
+      <mesh geometry={speeTubeGeo} scale={[-1, 1, 1]} raycast={NOOP_RAYCAST}>
         <meshStandardMaterial
           color="#F59E0B"
           emissive="#D97706"
           emissiveIntensity={0.35}
           transparent
-          opacity={0.75}
+          opacity={0.78}
         />
       </mesh>
 
-      {/* Bilateral Condylar Guidance Slope Rods */}
-      {([-1.85, 1.85] as const).map((cx) => (
-        <group key={`cg-rod-${cx}`} position={[cx, 0.76, -1.62]}>
-          <mesh rotation={[Math.PI / 2 + cgRad, 0, 0]} raycast={() => undefined}>
-            <cylinderGeometry args={[0.014, 0.014, condyleTrackLength, 10]} />
+      {/* Bilateral Condylar Guidance Slope Rods anchored at exact BodyParts3D condyle poles */}
+      {([-condyleHalfWidth, condyleHalfWidth] as const).map((cx) => (
+        <group
+          key={`cg-rod-${cx}`}
+          position={[cx, condylePivot[1], condylePivot[2]]}
+        >
+          <mesh rotation={[Math.PI / 2 + cgRad, 0, 0]} raycast={NOOP_RAYCAST}>
+            <cylinderGeometry args={[0.016, 0.016, condyleTrackLength, 10]} />
             <meshStandardMaterial
               color="#F59E0B"
               emissive="#F59E0B"
@@ -320,24 +464,24 @@ function SagittalGuidanceGuides({
           <mesh
             position={[
               0,
-              -output.condyleOffsetMm.y * MM_TO_WORLD * 0.85,
+              -output.condyleOffsetMm.y * MM_TO_WORLD,
               output.protrusionMm * MM_TO_WORLD,
             ]}
-            raycast={() => undefined}
+            raycast={NOOP_RAYCAST}
           >
-            <sphereGeometry args={[0.052, 14, 12]} />
+            <sphereGeometry args={[0.056, 14, 12]} />
             <meshStandardMaterial
               color="#FBBF24"
               emissive="#F59E0B"
-              emissiveIntensity={0.65}
+              emissiveIntensity={0.68}
             />
           </mesh>
         </group>
       ))}
 
-      {/* Anterior Incisal Guidance Ramp */}
-      <group position={[0, 0.07, 1.62]}>
-        <mesh rotation={[Math.PI / 2 + igRad, 0, 0]} raycast={() => undefined}>
+      {/* Anterior Incisal Guidance Ramp anchored at upper central incisor edge */}
+      <group position={upperIncisorWorld}>
+        <mesh rotation={[Math.PI / 2 + igRad, 0, 0]} raycast={NOOP_RAYCAST}>
           <cylinderGeometry args={[0.014, 0.014, incisalTrackLength, 10]} />
           <meshStandardMaterial
             color="#F59E0B"
@@ -359,6 +503,9 @@ export function Occlusion3DStage({
 }: Occlusion3DStageProps): ReactElement {
   const { t, term } = useT();
   const storeLayers = useSimStore((s) => s.layers);
+  const renderStyle = useSimStore((s) => s.renderStyle);
+
+  const gltf = useGLTF(BODYPARTS3D_GLB_PATH, '/draco/', false, configureDentalGltfLoader);
 
   const defaultForPlane: CameraPresetId = plane === 'sagittal' ? 'lateral' : 'frontal';
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>(defaultForPlane);
@@ -370,6 +517,21 @@ export function Occlusion3DStage({
   });
 
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Clone single-donor BodyParts3D GLB once for fixed upper assembly and once for moving lower assembly
+  const { upperAssembly, lowerAssembly } = useMemo(() => {
+    const upper = buildAssemblyFromClone(gltf.scene, 'maxillary');
+    const lower = buildAssemblyFromClone(gltf.scene, 'mandibular');
+    return { upperAssembly: upper, lowerAssembly: lower };
+  }, [gltf.scene]);
+
+  // Deterministically dispose cloned MeshPhysicalMaterials on unmount (never dispose shared BufferGeometry)
+  useEffect(() => {
+    return () => {
+      disposeMaterials(upperAssembly.materials);
+      disposeMaterials(lowerAssembly.materials);
+    };
+  }, [upperAssembly, lowerAssembly]);
 
   // Smoothly adapt camera preset when user switches between Sagittal and Frontal planes
   useEffect(() => {
@@ -394,45 +556,70 @@ export function Occlusion3DStage({
     };
   }, [layersOpen]);
 
-  const { maxillaryTeeth, mandibularTeeth } = useMemo(() => {
-    const all = getArch3DEntries('permanent');
-    return {
-      maxillaryTeeth: all.filter((e) => e.arch === 'maxillary'),
-      mandibularTeeth: all.filter((e) => e.arch === 'mandibular'),
-    };
-  }, []);
-
-  // Compute mandibular assembly transform strictly from solver outputs
+  // Compute mandibular assembly transform strictly from solver outputs & calibrated BodyParts3D metrics.
+  // At 0% protrusion (sagittal) or 0 mm lateral excursion (frontal), offset is [0, 0, 0] and rotation is [0, 0, 0]
+  // -> authentic donor ICP intercuspation.
   const mandibularTransform = useMemo(() => {
+    const { upperIncisorWorld, condyleHalfWidth } = BODYPARTS3D_METRICS;
+    const mol26Z = getCrownAnchor('26')[2];
+    const apSpan = Math.max(0.5, upperIncisorWorld[2] - mol26Z);
+
     if (plane === 'sagittal') {
+      if (output.protrusionMm <= 0) {
+        return {
+          position: [0, 0, 0] as [number, number, number],
+          rotation: [0, 0, 0] as [number, number, number],
+        };
+      }
+
       const dz = output.protrusionMm * MM_TO_WORLD;
       const effectiveLiftMm =
         output.anteriorLiftFulcrumMm > 0
           ? output.anteriorLiftFulcrumMm
           : Math.max(0, -output.posteriorClearanceMm);
-      const dyCondyle = -output.condyleOffsetMm.y * MM_TO_WORLD * 0.85;
-      const dyIncisor = -(output.incisalOffsetMm.y + effectiveLiftMm) * MM_TO_WORLD * 0.85;
-      const christensenDrop = Math.max(0, output.posteriorClearanceMm) * MM_TO_WORLD * 0.42;
-      const dyMid = 0.5 * (dyCondyle + dyIncisor) - christensenDrop;
-      // Condyle z ≈ -1.65, Incisor z ≈ +1.60 -> span 3.25
-      const pitchX = clamp(-Math.atan2(dyIncisor - dyCondyle, 3.25), -0.18, 0.18);
+
+      const dyIncisor = -(output.incisalOffsetMm.y + effectiveLiftMm) * MM_TO_WORLD;
+      const hasSagittalInterference =
+        output.hasInterference || output.posteriorClearanceMm < -0.1;
+
+      const dyMolar = hasSagittalInterference
+        ? Math.max(-output.condyleOffsetMm.y * MM_TO_WORLD * 0.2, -0.015)
+        : -(0.55 * output.condyleOffsetMm.y + 0.45 * output.incisalOffsetMm.y) * MM_TO_WORLD -
+          Math.max(0, output.posteriorClearanceMm) * MM_TO_WORLD * 0.35;
+
+      const pitchX = clamp(-Math.atan2(dyIncisor - dyMolar, apSpan), -0.2, 0.2);
+      const dyOrigin = dyMolar + mol26Z * Math.sin(pitchX);
 
       return {
-        position: [0, dyMid, dz] as [number, number, number],
+        position: [0, dyOrigin, dz] as [number, number, number],
         rotation: [pitchX, 0, 0] as [number, number, number],
       };
     }
 
+    if (lateralOutput.lateralExcursionMm <= 0) {
+      return {
+        position: [0, 0, 0] as [number, number, number],
+        rotation: [0, 0, 0] as [number, number, number],
+      };
+    }
+
+    const intercondylarSpan = Math.max(1, condyleHalfWidth * 2);
     const dx = lateralOutput.mandibleShiftMm * MM_TO_WORLD;
-    const dy = -lateralOutput.mandibleDropMm * MM_TO_WORLD * 0.85;
-    const dz = lateralOutput.mediotrusiveCondyleOffsetMm.zAnterior * MM_TO_WORLD * 0.22;
+    const dy = -lateralOutput.mandibleDropMm * MM_TO_WORLD;
+    const dz = lateralOutput.mediotrusiveCondyleOffsetMm.zAnterior * MM_TO_WORLD * 0.25;
     const rotY = clamp(
-      -Math.atan2(lateralOutput.mediotrusiveCondyleOffsetMm.zAnterior * MM_TO_WORLD * 0.28, 3.3),
+      -Math.atan2(
+        lateralOutput.mediotrusiveCondyleOffsetMm.zAnterior * MM_TO_WORLD * 0.45,
+        intercondylarSpan,
+      ),
       -0.12,
       0.12,
     );
     const rotZ = clamp(
-      -Math.atan2(lateralOutput.mediotrusiveCondyleOffsetMm.y * MM_TO_WORLD * 0.22, 3.3),
+      -Math.atan2(
+        lateralOutput.mediotrusiveCondyleOffsetMm.y * MM_TO_WORLD * 0.35,
+        intercondylarSpan,
+      ),
       -0.1,
       0.1,
     );
@@ -443,10 +630,10 @@ export function Occlusion3DStage({
     };
   }, [plane, output, lateralOutput]);
 
-  // Compute simulated tooth highlights & occlusal contact / interference markers
-  const { toothHighlights, contactBeads } = useMemo(() => {
+  // Compute simulated tooth highlights & occlusal contact halos anchored directly on crownAnchor coordinates
+  const { toothHighlights, contactHalos } = useMemo(() => {
     const highlights = new Map<string, ToothHighlightSpec>();
-    const beads: ContactBeadSpec[] = [];
+    const halos: ContactHaloSpec[] = [];
 
     const setHighlight = (fdis: readonly string[], spec: ToothHighlightSpec) => {
       for (const fdi of fdis) {
@@ -454,62 +641,56 @@ export function Occlusion3DStage({
       }
     };
 
-    if (plane === 'sagittal') {
-      const dz = output.protrusionMm * MM_TO_WORLD;
-      const dyMid = mandibularTransform.position[1];
+    const contactMidpoint = (upperFdi: string, lowerFdi: string): [number, number, number] => {
+      const upperPt = getCrownAnchor(upperFdi);
+      const lowerPt = transformMandibularPoint(
+        getCrownAnchor(lowerFdi),
+        mandibularTransform.position,
+        mandibularTransform.rotation,
+      );
+      return midpoint3(upperPt, lowerPt);
+    };
 
+    if (plane === 'sagittal') {
       if (output.hasInterference || output.posteriorClearanceMm < -0.1) {
-        setHighlight(['17', '18', '27', '28', '37', '38', '47', '48'], {
+        setHighlight(['17', '27', '37', '47'], {
           emissiveColor: '#EF4444',
-          emissiveIntensity: 0.56,
+          emissiveIntensity: 0.58,
         });
       } else if (input.protrusionPct <= 1) {
         // Centric ICP rest stops
         setHighlight(['16', '26', '36', '46'], {
-          emissiveColor: '#10B981',
-          emissiveIntensity: 0.22,
+          emissiveColor: '#38BDF8',
+          emissiveIntensity: 0.24,
         });
-        beads.push(
-          { id: 'icp-r', position: [-1.66, 0.08, -0.14], color: '#10B981', radius: 0.055 },
-          { id: 'icp-l', position: [1.66, 0.08, -0.14], color: '#10B981', radius: 0.055 },
+        halos.push(
+          { id: 'icp-r', position: contactMidpoint('16', '46'), color: '#38BDF8', radius: 0.08 },
+          { id: 'icp-l', position: contactMidpoint('26', '36'), color: '#38BDF8', radius: 0.08 },
         );
       } else {
         // Active anterior incisal guidance
         setHighlight(['11', '21', '31', '41'], {
           emissiveColor: '#F59E0B',
-          emissiveIntensity: 0.42,
+          emissiveIntensity: 0.46,
         });
-        beads.push(
-          {
-            id: 'inc-r',
-            position: [-0.24, 0.08 + dyMid * 0.45, 1.56 + dz * 0.45],
-            color: '#F59E0B',
-            radius: 0.065,
-          },
-          {
-            id: 'inc-l',
-            position: [0.24, 0.08 + dyMid * 0.45, 1.56 + dz * 0.45],
-            color: '#F59E0B',
-            radius: 0.065,
-          },
+        halos.push(
+          { id: 'inc-r', position: contactMidpoint('11', '41'), color: '#F59E0B', radius: 0.085 },
+          { id: 'inc-l', position: contactMidpoint('21', '31'), color: '#F59E0B', radius: 0.085 },
         );
       }
     } else {
-      // Frontal / Lateral Excursion
-      const dx = mandibularTransform.position[0];
-      const dy = mandibularTransform.position[1];
       const pattern = lateralOutput.workingContactPattern;
 
       if (pattern === 'rest') {
         setHighlight(['13', '23', '16', '26', '33', '43', '36', '46'], {
-          emissiveColor: '#10B981',
-          emissiveIntensity: 0.2,
+          emissiveColor: '#38BDF8',
+          emissiveIntensity: 0.24,
         });
-        beads.push(
-          { id: 'lat-rest-13', position: [-1.0, 0.08, 1.18], color: '#10B981', radius: 0.05 },
-          { id: 'lat-rest-23', position: [1.0, 0.08, 1.18], color: '#10B981', radius: 0.05 },
-          { id: 'lat-rest-16', position: [-1.66, 0.08, -0.14], color: '#10B981', radius: 0.055 },
-          { id: 'lat-rest-26', position: [1.66, 0.08, -0.14], color: '#10B981', radius: 0.055 },
+        halos.push(
+          { id: 'lat-rest-13', position: contactMidpoint('13', '43'), color: '#38BDF8', radius: 0.07 },
+          { id: 'lat-rest-23', position: contactMidpoint('23', '33'), color: '#38BDF8', radius: 0.07 },
+          { id: 'lat-rest-16', position: contactMidpoint('16', '46'), color: '#38BDF8', radius: 0.08 },
+          { id: 'lat-rest-26', position: contactMidpoint('26', '36'), color: '#38BDF8', radius: 0.08 },
         );
       } else if (lateralOutput.hasBalancingInterference) {
         // Non-working (patient left = +X) molar collision lifts working canine
@@ -521,61 +702,79 @@ export function Occlusion3DStage({
         // Working-side canine guidance (13 / 43 at -X)
         setHighlight(['13', '43'], {
           emissiveColor: '#F59E0B',
-          emissiveIntensity: 0.5,
+          emissiveIntensity: 0.52,
         });
-        beads.push({
+        halos.push({
           id: 'lat-canine-13',
-          position: [-1.0 + dx * 0.5, 0.08 + dy * 0.5, 1.18],
+          position: contactMidpoint('13', '43'),
           color: '#F59E0B',
-          radius: 0.075,
+          radius: 0.095,
         });
       } else {
-        // Group Function (or Bilateral Balanced shared lateral contact)
-        setHighlight(['13', '14', '15', '16', '43', '44', '45', '46'], {
-          emissiveColor: '#F59E0B',
-          emissiveIntensity: 0.38,
+        // Group Function / Bilateral Balanced shared lateral contact
+        setHighlight(['14', '15', '16', '44', '45', '46'], {
+          emissiveColor: '#38BDF8',
+          emissiveIntensity: 0.36,
         });
-        beads.push(
-          {
-            id: 'lat-gf-13',
-            position: [-1.0 + dx * 0.5, 0.08 + dy * 0.5, 1.18],
-            color: '#F59E0B',
-            radius: 0.06,
-          },
-          {
-            id: 'lat-gf-14',
-            position: [-1.28 + dx * 0.5, 0.08 + dy * 0.5, 0.79],
-            color: '#F59E0B',
-            radius: 0.055,
-          },
-          {
-            id: 'lat-gf-15',
-            position: [-1.48 + dx * 0.5, 0.08 + dy * 0.5, 0.36],
-            color: '#F59E0B',
-            radius: 0.055,
-          },
-          {
-            id: 'lat-gf-16',
-            position: [-1.66 + dx * 0.5, 0.08 + dy * 0.5, -0.14],
-            color: '#F59E0B',
-            radius: 0.06,
-          },
+        setHighlight(['13', '43'], {
+          emissiveColor: '#F59E0B',
+          emissiveIntensity: 0.44,
+        });
+        halos.push(
+          { id: 'lat-gf-13', position: contactMidpoint('13', '43'), color: '#F59E0B', radius: 0.085 },
+          { id: 'lat-gf-14', position: contactMidpoint('14', '44'), color: '#38BDF8', radius: 0.075 },
+          { id: 'lat-gf-15', position: contactMidpoint('15', '45'), color: '#38BDF8', radius: 0.075 },
+          { id: 'lat-gf-16', position: contactMidpoint('16', '46'), color: '#38BDF8', radius: 0.085 },
         );
         if (lateralOutput.hasWorkingInterference) {
           setHighlight(['16', '17', '46', '47'], {
             emissiveColor: '#EF4444',
-            emissiveIntensity: 0.56,
+            emissiveIntensity: 0.58,
           });
         }
       }
     }
 
-    return { toothHighlights: highlights, contactBeads: beads };
+    return { toothHighlights: highlights, contactHalos: halos };
   }, [plane, input.protrusionPct, output, lateralOutput, mandibularTransform]);
 
-  const showMaxillaBone = layers.maxilla && storeLayers.bone;
-  const showMandibleBone = layers.mandible && storeLayers.bone;
+  const showMaxillaContext = layers.maxilla && storeLayers.bone;
+  const showMandibleContext = layers.mandible && storeLayers.bone;
   const showGuides = layers.guides && storeLayers.vectors;
+
+  // Apply PBR materials, visibility, renderStyle & tooth highlights whenever relevant state changes
+  useEffect(() => {
+    for (const rec of upperAssembly.records) {
+      rec.mesh.visible = rec.isContext ? showMaxillaContext : true;
+      const highlight = rec.entry.fdi ? toothHighlights.get(rec.entry.fdi) : undefined;
+      updateDentalMaterial(rec.mat, rec.tissue, {
+        renderStyle,
+        selected: Boolean(highlight),
+        opacity: rec.isContext ? (rec.tissue === 'gingiva' ? 0.56 : 0.44) : 1,
+        emissiveColor: highlight?.emissiveColor,
+        emissiveIntensity: highlight?.emissiveIntensity,
+      });
+    }
+
+    for (const rec of lowerAssembly.records) {
+      rec.mesh.visible = rec.isContext ? showMandibleContext : true;
+      const highlight = rec.entry.fdi ? toothHighlights.get(rec.entry.fdi) : undefined;
+      updateDentalMaterial(rec.mat, rec.tissue, {
+        renderStyle,
+        selected: Boolean(highlight),
+        opacity: rec.isContext ? (rec.tissue === 'gingiva' ? 0.56 : 0.44) : 1,
+        emissiveColor: highlight?.emissiveColor,
+        emissiveIntensity: highlight?.emissiveIntensity,
+      });
+    }
+  }, [
+    upperAssembly,
+    lowerAssembly,
+    showMaxillaContext,
+    showMandibleContext,
+    renderStyle,
+    toothHighlights,
+  ]);
 
   const isCustomized = !layers.maxilla || !layers.mandible || !layers.guides;
 
@@ -712,6 +911,47 @@ export function Occlusion3DStage({
     lateralOutput.nonWorkingClearanceMm > 0.05 &&
     !lateralOutput.hasBalancingInterference;
 
+  const workingMolarGapPos = midpoint3(
+    getCrownAnchor('16'),
+    transformMandibularPoint(
+      getCrownAnchor('46'),
+      mandibularTransform.position,
+      mandibularTransform.rotation,
+    ),
+  );
+  const balancingMolarGapPos = midpoint3(
+    getCrownAnchor('26'),
+    transformMandibularPoint(
+      getCrownAnchor('36'),
+      mandibularTransform.position,
+      mandibularTransform.rotation,
+    ),
+  );
+  const workingCanineGapPos = midpoint3(
+    getCrownAnchor('13'),
+    transformMandibularPoint(
+      getCrownAnchor('43'),
+      mandibularTransform.position,
+      mandibularTransform.rotation,
+    ),
+  );
+  const sagittalRightInterferencePos = midpoint3(
+    getCrownAnchor('17'),
+    transformMandibularPoint(
+      getCrownAnchor('47'),
+      mandibularTransform.position,
+      mandibularTransform.rotation,
+    ),
+  );
+  const sagittalLeftInterferencePos = midpoint3(
+    getCrownAnchor('27'),
+    transformMandibularPoint(
+      getCrownAnchor('37'),
+      mandibularTransform.position,
+      mandibularTransform.rotation,
+    ),
+  );
+
   return (
     <Dental3DViewer
       defaultPreset={defaultForPlane}
@@ -721,51 +961,30 @@ export function Occlusion3DStage({
       onWebGLError={onWebGLError}
       toolsOverlay={toolsOverlay}
       simulatedNotice={term(t.occlusion.viewer3d.simulatedContactsNotice)}
+      showContactShadows={false}
     >
       <group>
-        {/* Fixed Maxillary Skeletal Context & Upper Permanent Arch */}
-        {showMaxillaBone && (
-          <AnatomicalModel
-            url={JAW_3D_ASSETS.maxilla}
-            position={[0, 1.56, -0.04]}
-            normalizeSize={5.3}
-            opacity={0.44}
-            nonInteractive
-          />
-        )}
+        {/* Fixed Maxillary Assembly (Teeth 11-17, 21-27 + optional Maxilla/Upper Gum context) */}
+        <group
+          position={BODYPARTS3D_METRICS.originOffset}
+          rotation={BODYPARTS3D_METRICS.alignRotation}
+          scale={BODYPARTS3D_METRICS.worldScale}
+        >
+          <primitive object={upperAssembly.root} />
+        </group>
 
-        {maxillaryTeeth.map((entry) => (
-          <OcclusionToothMesh
-            key={entry.fdi}
-            entry={entry}
-            highlight={toothHighlights.get(entry.fdi)}
-          />
-        ))}
-
-        {/* Moving Mandibular Assembly (Bone + Lower Permanent Arch) */}
+        {/* Moving Mandibular Assembly (True ICP at [0,0,0] / [0,0,0]) */}
         <group
           position={mandibularTransform.position}
           rotation={mandibularTransform.rotation}
         >
-          {showMandibleBone && (
-            <AnatomicalModel
-              url={JAW_3D_ASSETS.mandible}
-              position={[0, -0.46 + MANDIBLE_REST_OFFSET_Y, -0.58]}
-              normalizeSize={5.7}
-              tintColor="#E5DAC6"
-              opacity={0.46}
-              nonInteractive
-            />
-          )}
-
-          {mandibularTeeth.map((entry) => (
-            <OcclusionToothMesh
-              key={entry.fdi}
-              entry={entry}
-              yOffset={MANDIBLE_REST_OFFSET_Y}
-              highlight={toothHighlights.get(entry.fdi)}
-            />
-          ))}
+          <group
+            position={BODYPARTS3D_METRICS.originOffset}
+            rotation={BODYPARTS3D_METRICS.alignRotation}
+            scale={BODYPARTS3D_METRICS.worldScale}
+          >
+            <primitive object={lowerAssembly.root} />
+          </group>
         </group>
 
         {/* Sagittal Guidance Slopes & Christensen's Phenomenon Wedge */}
@@ -777,68 +996,38 @@ export function Occlusion3DStage({
           <ChristensenWedgeMesh
             clearanceMm={output.posteriorClearanceMm}
             protrusionWorldZ={output.protrusionMm * MM_TO_WORLD}
+            mandibleMidY={mandibularTransform.position[1]}
           />
         )}
 
         {showSagittalInterference && (
           <>
-            <PulsingInterferenceBeacon
-              position={[
-                -1.76,
-                0.08 + mandibularTransform.position[1] * 0.45,
-                -0.68 + mandibularTransform.position[2] * 0.45,
-              ]}
-            />
-            <PulsingInterferenceBeacon
-              position={[
-                1.76,
-                0.08 + mandibularTransform.position[1] * 0.45,
-                -0.68 + mandibularTransform.position[2] * 0.45,
-              ]}
-            />
+            <PulsingInterferenceBeacon position={sagittalRightInterferencePos} />
+            <PulsingInterferenceBeacon position={sagittalLeftInterferencePos} />
           </>
         )}
 
         {/* Frontal Disclusion Gaps & Balancing/Working Interference Beacons */}
         {showWorkingClearance && (
           <DisclusionGapMarker
-            position={[
-              -1.66 + mandibularTransform.position[0] * 0.5,
-              0.08 + mandibularTransform.position[1] * 0.5,
-              -0.14,
-            ]}
+            position={workingMolarGapPos}
             clearanceMm={lateralOutput.workingMolarClearanceMm}
           />
         )}
 
         {showBalancingClearance && (
           <DisclusionGapMarker
-            position={[
-              1.72 + mandibularTransform.position[0] * 0.5,
-              0.08 + mandibularTransform.position[1] * 0.5,
-              -0.35,
-            ]}
+            position={balancingMolarGapPos}
             clearanceMm={lateralOutput.nonWorkingClearanceMm}
           />
         )}
 
         {showGuides && plane === 'frontal' && lateralOutput.hasBalancingInterference && (
           <>
-            <PulsingInterferenceBeacon
-              position={[
-                1.72 + mandibularTransform.position[0] * 0.5,
-                0.08 + mandibularTransform.position[1] * 0.5,
-                -0.35,
-              ]}
-              radius={0.14}
-            />
+            <PulsingInterferenceBeacon position={balancingMolarGapPos} radius={0.14} />
             {lateralOutput.workingCanineGapMm > 0.05 && (
               <DisclusionGapMarker
-                position={[
-                  -1.0 + mandibularTransform.position[0] * 0.5,
-                  0.08 + mandibularTransform.position[1] * 0.5,
-                  1.18,
-                ]}
+                position={workingCanineGapPos}
                 clearanceMm={lateralOutput.workingCanineGapMm}
               />
             )}
@@ -849,28 +1038,18 @@ export function Occlusion3DStage({
           plane === 'frontal' &&
           lateralOutput.hasWorkingInterference &&
           !lateralOutput.hasBalancingInterference && (
-            <PulsingInterferenceBeacon
-              position={[
-                -1.68 + mandibularTransform.position[0] * 0.5,
-                0.08 + mandibularTransform.position[1] * 0.5,
-                -0.2,
-              ]}
-              radius={0.13}
-            />
+            <PulsingInterferenceBeacon position={workingMolarGapPos} radius={0.13} />
           )}
 
-        {/* Simulated Occlusal Contact Highlight Beads */}
+        {/* Glowing Simulated Occlusal Contact Halos anchored on crownAnchor cusps */}
         {showGuides &&
-          contactBeads.map((bead) => (
-            <mesh key={bead.id} position={bead.position} raycast={() => undefined}>
-              <sphereGeometry args={[bead.radius ?? 0.06, 16, 12]} />
-              <meshStandardMaterial
-                color={bead.color}
-                emissive={bead.color}
-                emissiveIntensity={0.85}
-                roughness={0.28}
-              />
-            </mesh>
+          contactHalos.map((halo) => (
+            <SimulatedContactHalo
+              key={halo.id}
+              position={halo.position}
+              color={halo.color}
+              radius={halo.radius}
+            />
           ))}
       </group>
     </Dental3DViewer>

@@ -1,23 +1,37 @@
 # 3D Anatomical Asset Credits & License Registry
 
 **Download & Verification Date:** 2026-12-18  
-**License Compliance Confirmation:** **Zero** `CC BY-NC`, `CC BY-NC-SA`, or `NoAI` assets are bundled in this application. All 30 `.glb` files in `public/models/atlas/` have been inspected via binary GLB header/JSON verification and carry **Creative Commons Attribution (`CC BY` / `CC-BY-4.0`)** licenses permitting educational and commercial use with attribution.
+**License Compliance Confirmation:** **Zero** `CC BY-NC`, `CC BY-NC-SA`, or `NoAI` assets are bundled in this application. All bundled `.glb` files in `public/models/bodyparts3d/` and `public/models/atlas/` have been inspected via binary GLB header/JSON verification and carry **Creative Commons Attribution / Share-Alike (`CC BY-SA 2.1 Japan` / `CC BY 4.0`)** licenses permitting educational and commercial use with attribution.
 
-> **Rejection Notice (`dental-3d-models/mandible.glb`):** During Wave 1 GLB metadata inspection, the `mandible.glb` file hosted in `sameralseedbth-Dental/dental-3d-models` was found to carry `CC-BY-NC-4.0` (`https://sketchfab.com/3d-models/mandible-7a3c3b99916e481197e6f18fda107c15`) in its embedded `asset.extras.license`. It was **rejected and deleted immediately** and replaced by the verified **CC BY 4.0** human mandible model from NIH 3D (`3DPX-016800`).
+> **Rejection Notice (`dental-3d-models/mandible.glb`):** During initial GLB metadata inspection, the `mandible.glb` file hosted in `sameralseedbth-Dental/dental-3d-models` was found to carry `CC-BY-NC-4.0` (`https://sketchfab.com/3d-models/mandible-7a3c3b99916e481197e6f18fda107c15`) in its embedded `asset.extras.license`. It was **rejected and deleted immediately** and replaced by the verified **CC BY 4.0** human mandible model from NIH 3D (`3DPX-016800`) and the **CC BY-SA 2.1 Japan** single-donor BodyParts3D / Anatomography dataset.
 
 ---
 
 ## Required Attributions
 
-### 1. University of Dundee, School of Dentistry (29 Models)
+### 1. BodyParts3D / Anatomography 4.3 — Primary Single-Donor Dentition & Craniofacial Set (`teeth.glb`)
+> **BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan. Adapted by OrganUI.**
+
+- **Distribution Repository:** https://github.com/organui/teeth-3d (`public/models/bodyparts3d/teeth.glb`, `manifest.json`, `ATTRIBUTION.md`)
+- **Original Source:** BodyParts3D / Anatomography 4.3 (object set 4.3, ontology tree FMA3.0), DBCLS — https://lifesciencedb.jp/bp3d/ (Mitsuhashi et al., *Nucleic Acids Research* 37, 2009, D782–D785, DOI: `10.1093/nar/gkn613`)
+- **License:** Creative Commons Attribution-Share Alike 2.1 Japan (`CC BY-SA 2.1 Japan` — https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en)
+- **Single-Donor Anatomical Scope (33 FMA3.0 Structures):**
+  - 28 permanent teeth: maxillary `11–17`, `21–27` and mandibular `31–37`, `41–47`
+  - 2 gingival arches: `upper-gum` (`FMA59763`), `lower-gum` (`FMA59764`)
+  - 3 craniofacial bone structures: `right-maxilla` (`FMA53649`), `left-maxilla` (`FMA53650`), `mandible` (`FMA52748`)
+- **File Size & Inspected Geometry:** `1,518,540` bytes (`1,482.9 KB`), GLB v2, uncompressed buffers (`extensionsUsed: []`), 33 nodes / 33 meshes, `+X` patient left / `+Y` superior / `+Z` anterior, raw `scale: 0.025` (`1 mm = 0.025` raw units), raw all-33 bounds `[-1.33, -1.3965, -1.1772]` to `[1.33, 1.3965, 1.1772]` (size `[2.660, 2.793, 2.354]`), 28-tooth arch size `[1.640, 1.434, 1.425]`.
+- **Share-Alike Notice:** `public/models/bodyparts3d/teeth.glb` and direct derivatives/screenshots of the BodyParts3D 3D meshes are distributed under `CC BY-SA 2.1 Japan`.
+
+### 2. University of Dundee, School of Dentistry (29 Complementary Models)
 > **3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY).**
 
 - **Distribution Repository:** https://github.com/sameralseedbth-Dental/dental-3d-models  
 - **Original Author:** University of Dundee, School of Dentistry (https://sketchfab.com/DundeeDental)  
 - **License:** Creative Commons Attribution 4.0 International (`CC-BY-4.0` — http://creativecommons.org/licenses/by/4.0/)  
+- **Role in App:** Complementary third molars (`18, 28, 38, 48`), maxillary first-molar variants (`Cusp of Carabelli`, `Two Root Canals`), and all 20 primary (deciduous) teeth (`51–85`), plus isolated cross-section studies.  
 - **Modified:** No (stored verbatim as `.glb` with `KHR_draco_mesh_compression` and `EXT_texture_webp`)
 
-### 2. NIH 3D / My Segmenter — Human Mandible (`mandible.glb`)
+### 3. NIH 3D / My Segmenter — Human Mandible (`mandible.glb`, Legacy Reference)
 > **Mandible_Human Skeleton (3DPX-016800) © My Segmenter / NIH 3D — licensed under Creative Commons Attribution (CC BY 4.0).**
 
 - **Source Entry:** https://3d.nih.gov/entries/3DPX-016800  
@@ -28,9 +42,15 @@
 
 ---
 
-## Complete Asset Inventory (30 `.glb` Files)
+## Complete Asset Inventory (31 `.glb` Files)
 
 All `WorldSize` values below are in raw GLB world units after applying node hierarchy transforms (`X × Y × Z`).
+
+### Primary Unified Single-Donor Specimen (1)
+
+| Local Path (`public/models/...`) | License | Size | Meshes | Total Vertices | Inspected `WorldSize` `[X, Y, Z]` | Orientation & Notes | Source |
+| :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| `bodyparts3d/teeth.glb` | CC-BY-SA-2.1-JP | 1,482.9 KB (1,518,540 B) | 33 | 32,176 | `[2.660, 2.793, 2.354]` | `+Y` superior, `+Z` anterior, `+X` patient left; 28 permanent teeth + `upper-gum` + `lower-gum` + `right-maxilla` + `left-maxilla` + `mandible` | [OrganUI / BodyParts3D](https://github.com/organui/teeth-3d) |
 
 ### Jaw Structures (2)
 

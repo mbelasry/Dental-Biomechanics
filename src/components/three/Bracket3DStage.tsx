@@ -6,7 +6,7 @@ import {
   BRACKET_APPLIANCE_DEFAULTS,
   getBracketToothSpec,
 } from '../../engine/bracketSolver';
-import type { BracketInput, BracketOutput } from '../../engine/types';
+import type { BracketInput, BracketOutput, RenderStyle } from '../../engine/types';
 import {
   INVERTED_MAXILLARY_VARIANT_PATHS,
   getTooth3DEntry,
@@ -23,6 +23,11 @@ import {
   type CameraPresetId,
   type CameraPresetTarget,
 } from './Dental3DViewer';
+import {
+  createDentalMaterial,
+  disposeMaterials,
+  updateDentalMaterial,
+} from './dentalMaterials';
 import { SpriteLabel3D } from './SpriteLabel3D';
 
 export interface Bracket3DStageProps {
@@ -35,6 +40,7 @@ export interface Bracket3DStageProps {
 interface BracketLayerState {
   appliance: boolean;
   bone: boolean;
+  gingiva: boolean;
   pdl: boolean;
   vectors: boolean;
   preview: boolean;
@@ -239,6 +245,7 @@ interface ProceduralBracketApplianceProps {
   powerArmMm: number;
   mesiodistalHalf3D: number;
   apicalSignY: number;
+  renderStyle: RenderStyle;
 }
 
 function ProceduralBracketAppliance({
@@ -249,7 +256,62 @@ function ProceduralBracketAppliance({
   powerArmMm,
   mesiodistalHalf3D,
   apicalSignY,
+  renderStyle,
 }: ProceduralBracketApplianceProps) {
+  const materials = useMemo(
+    () => ({
+      steel: createDentalMaterial('stainlessSteel', { renderStyle }),
+      pad: createDentalMaterial('stainlessSteel', {
+        renderStyle,
+        tintColor: '#CBD5E1',
+      }),
+      slot: createDentalMaterial('stainlessSteel', {
+        renderStyle,
+        tintColor: '#1E293B',
+      }),
+      ligature: createDentalMaterial('stainlessSteel', {
+        renderStyle,
+        tintColor: '#94A3B8',
+      }),
+      eyelet: createDentalMaterial('stainlessSteel', {
+        renderStyle,
+        tintColor: '#F59E0B',
+        emissiveColor: '#F59E0B',
+        emissiveIntensity: 0.25,
+      }),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(materials.steel, 'stainlessSteel', { renderStyle });
+    updateDentalMaterial(materials.pad, 'stainlessSteel', {
+      renderStyle,
+      tintColor: '#CBD5E1',
+    });
+    updateDentalMaterial(materials.slot, 'stainlessSteel', {
+      renderStyle,
+      tintColor: '#1E293B',
+    });
+    updateDentalMaterial(materials.ligature, 'stainlessSteel', {
+      renderStyle,
+      tintColor: '#94A3B8',
+    });
+    updateDentalMaterial(materials.eyelet, 'stainlessSteel', {
+      renderStyle,
+      tintColor: '#F59E0B',
+      emissiveColor: '#F59E0B',
+      emissiveIntensity: 0.25,
+    });
+  }, [materials, renderStyle]);
+
+  useEffect(() => {
+    return () => {
+      disposeMaterials(Object.values(materials));
+    };
+  }, [materials]);
+
   const archwireGeo = useMemo(() => {
     const spanX = mesiodistalHalf3D + 0.42;
     const zWire = bracketZ3D + 0.028;
@@ -280,9 +342,8 @@ function ProceduralBracketAppliance({
       {/* Twin-slot stainless steel orthodontic bracket */}
       <group position={[0, bracketY3D, bracketZ3D]}>
         {/* Bonding pad */}
-        <mesh position={[0, 0, 0.008]} raycast={() => undefined}>
+        <mesh position={[0, 0, 0.008]} material={materials.pad} raycast={() => undefined}>
           <boxGeometry args={[0.17, 0.145, 0.018]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.82} roughness={0.3} />
         </mesh>
         {/* Four tie-wings */}
         {(
@@ -293,48 +354,36 @@ function ProceduralBracketAppliance({
             [0.048, -0.038],
           ] as const
         ).map(([wx, wy], idx) => (
-          <mesh key={idx} position={[wx, wy, 0.028]} raycast={() => undefined}>
+          <mesh key={idx} position={[wx, wy, 0.028]} material={materials.steel} raycast={() => undefined}>
             <boxGeometry args={[0.046, 0.052, 0.034]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.88} roughness={0.2} />
           </mesh>
         ))}
         {/* Horizontal archwire slot channel */}
-        <mesh position={[0, 0, 0.024]} raycast={() => undefined}>
+        <mesh position={[0, 0, 0.024]} material={materials.slot} raycast={() => undefined}>
           <boxGeometry args={[0.175, 0.024, 0.026]} />
-          <meshStandardMaterial color="#1E293B" metalness={0.5} roughness={0.5} />
         </mesh>
         {/* Elastomeric ligature tie around tie-wings */}
-        <mesh position={[0, 0, 0.034]} raycast={() => undefined}>
+        <mesh position={[0, 0, 0.034]} material={materials.ligature} raycast={() => undefined}>
           <torusGeometry args={[0.068, 0.009, 8, 24]} />
-          <meshStandardMaterial color="#94A3B8" roughness={0.35} metalness={0.25} />
         </mesh>
       </group>
 
       {/* Labial stainless steel archwire */}
-      <mesh geometry={archwireGeo} raycast={() => undefined}>
-        <meshStandardMaterial color="#E5E7EB" metalness={0.92} roughness={0.16} />
-      </mesh>
+      <mesh geometry={archwireGeo} material={materials.steel} raycast={() => undefined} />
 
       {/* Optional apical power-arm lever hook */}
       {showPowerArm && (
         <group>
-          <mesh position={[0, armMidY, armMidZ]} raycast={() => undefined}>
+          <mesh position={[0, armMidY, armMidZ]} material={materials.steel} raycast={() => undefined}>
             <cylinderGeometry args={[0.013, 0.013, Math.max(0.02, armLen), 12]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.22} />
           </mesh>
           <mesh
             position={[0, hookY3D + apicalSignY * 0.01, hookZ3D]}
             rotation={[0, Math.PI / 2, 0]}
+            material={materials.eyelet}
             raycast={() => undefined}
           >
             <torusGeometry args={[0.032, 0.01, 10, 20]} />
-            <meshStandardMaterial
-              color="#F59E0B"
-              emissive="#F59E0B"
-              emissiveIntensity={0.25}
-              metalness={0.6}
-              roughness={0.28}
-            />
           </mesh>
         </group>
       )}
@@ -345,9 +394,48 @@ function ProceduralBracketAppliance({
 interface ProceduralTadMiniscrewProps {
   tadPos: [number, number, number];
   hookPos: [number, number, number];
+  renderStyle: RenderStyle;
 }
 
-function ProceduralTadMiniscrew({ tadPos, hookPos }: ProceduralTadMiniscrewProps) {
+function ProceduralTadMiniscrew({ tadPos, hookPos, renderStyle }: ProceduralTadMiniscrewProps) {
+  const materials = useMemo(
+    () => ({
+      titanium: createDentalMaterial('titanium', { renderStyle }),
+      collar: createDentalMaterial('titanium', {
+        renderStyle,
+        tintColor: '#94A3B8',
+      }),
+      eyelet: createDentalMaterial('titanium', {
+        renderStyle,
+        tintColor: '#F59E0B',
+        emissiveColor: '#F59E0B',
+        emissiveIntensity: 0.22,
+      }),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(materials.titanium, 'titanium', { renderStyle });
+    updateDentalMaterial(materials.collar, 'titanium', {
+      renderStyle,
+      tintColor: '#94A3B8',
+    });
+    updateDentalMaterial(materials.eyelet, 'titanium', {
+      renderStyle,
+      tintColor: '#F59E0B',
+      emissiveColor: '#F59E0B',
+      emissiveIntensity: 0.22,
+    });
+  }, [materials, renderStyle]);
+
+  useEffect(() => {
+    return () => {
+      disposeMaterials(Object.values(materials));
+    };
+  }, [materials]);
+
   const screwQuat = useMemo(() => {
     // Orient miniscrew axis from palatal mucosa (+Z/-Z) entering palatally into bone
     const h = new THREE.Vector3(...hookPos);
@@ -361,40 +449,35 @@ function ProceduralTadMiniscrew({ tadPos, hookPos }: ProceduralTadMiniscrewProps
       {/* Cortical TAD miniscrew */}
       <group position={tadPos} quaternion={screwQuat}>
         {/* Threaded conical shaft entering palatal cortical bone */}
-        <mesh position={[0, 0.14, 0]} raycast={() => undefined}>
+        <mesh position={[0, 0.14, 0]} material={materials.titanium} raycast={() => undefined}>
           <cylinderGeometry args={[0.014, 0.034, 0.36, 16]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.86} roughness={0.24} />
         </mesh>
         {([-0.01, 0.05, 0.11, 0.17, 0.23] as const).map((ty, idx) => (
           <mesh
             key={idx}
             position={[0, ty, 0]}
             rotation={[Math.PI / 2, 0, 0]}
+            material={materials.titanium}
             raycast={() => undefined}
           >
             <torusGeometry args={[0.032 - idx * 0.003, 0.007, 8, 16]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.88} roughness={0.2} />
           </mesh>
         ))}
         {/* Transmucosal collar */}
-        <mesh position={[0, -0.055, 0]} raycast={() => undefined}>
+        <mesh position={[0, -0.055, 0]} material={materials.collar} raycast={() => undefined}>
           <cylinderGeometry args={[0.044, 0.036, 0.045, 16]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.85} roughness={0.26} />
         </mesh>
         {/* Hexagonal head + traction eyelet */}
-        <mesh position={[0, -0.1, 0]} raycast={() => undefined}>
+        <mesh position={[0, -0.1, 0]} material={materials.titanium} raycast={() => undefined}>
           <cylinderGeometry args={[0.052, 0.052, 0.055, 6]} />
-          <meshStandardMaterial color="#F1F5F9" metalness={0.9} roughness={0.18} />
         </mesh>
-        <mesh position={[0, -0.135, 0]} rotation={[0, Math.PI / 2, 0]} raycast={() => undefined}>
+        <mesh
+          position={[0, -0.135, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          material={materials.eyelet}
+          raycast={() => undefined}
+        >
           <torusGeometry args={[0.028, 0.009, 8, 18]} />
-          <meshStandardMaterial
-            color="#F59E0B"
-            emissive="#F59E0B"
-            emissiveIntensity={0.22}
-            metalness={0.5}
-            roughness={0.3}
-          />
         </mesh>
       </group>
 
@@ -421,6 +504,7 @@ interface AlveolarBoneCutawayProps {
   palatalBoneZ: number;
   mesiodistalHalf3D: number;
   showHealthyGhost: boolean;
+  renderStyle: RenderStyle;
 }
 
 function AlveolarBoneCutaway({
@@ -431,7 +515,40 @@ function AlveolarBoneCutaway({
   palatalBoneZ,
   mesiodistalHalf3D,
   showHealthyGhost,
+  renderStyle,
 }: AlveolarBoneCutawayProps) {
+  const materials = useMemo(
+    () => ({
+      trabecular: createDentalMaterial('trabecularBone', {
+        renderStyle,
+        opacity: 0.36,
+      }),
+      cortical: createDentalMaterial('corticalBone', {
+        renderStyle,
+        opacity: 0.48,
+      }),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(materials.trabecular, 'trabecularBone', {
+      renderStyle,
+      opacity: 0.36,
+    });
+    updateDentalMaterial(materials.cortical, 'corticalBone', {
+      renderStyle,
+      opacity: 0.48,
+    });
+  }, [materials, renderStyle]);
+
+  useEffect(() => {
+    return () => {
+      disposeMaterials(Object.values(materials));
+    };
+  }, [materials]);
+
   const minY = Math.min(crestY3D, baseY3D);
   const maxY = Math.max(crestY3D, baseY3D);
   const boneH = Math.max(0.08, maxY - minY);
@@ -447,42 +564,30 @@ function AlveolarBoneCutaway({
   return (
     <group>
       {/* Rear sagittal cutaway trabecular core */}
-      <mesh position={[rearCenterX, boneMidY, midZ]} raycast={() => undefined}>
+      <mesh
+        position={[rearCenterX, boneMidY, midZ]}
+        material={materials.trabecular}
+        raycast={() => undefined}
+      >
         <boxGeometry args={[rearDepthX, boneH, depthZ]} />
-        <meshStandardMaterial
-          color="#B59B78"
-          roughness={0.78}
-          metalness={0.04}
-          transparent
-          opacity={0.3}
-          depthWrite={false}
-        />
       </mesh>
 
       {/* Labial cortical plate cutaway */}
-      <mesh position={[rearCenterX, boneMidY, labialBoneZ]} raycast={() => undefined}>
+      <mesh
+        position={[rearCenterX, boneMidY, labialBoneZ]}
+        material={materials.cortical}
+        raycast={() => undefined}
+      >
         <boxGeometry args={[rearDepthX + 0.02, boneH, 0.065]} />
-        <meshStandardMaterial
-          color="#D8C8AE"
-          roughness={0.62}
-          metalness={0.05}
-          transparent
-          opacity={0.44}
-          depthWrite={false}
-        />
       </mesh>
 
       {/* Palatal / Lingual cortical plate cutaway */}
-      <mesh position={[rearCenterX, boneMidY, palatalBoneZ]} raycast={() => undefined}>
+      <mesh
+        position={[rearCenterX, boneMidY, palatalBoneZ]}
+        material={materials.cortical}
+        raycast={() => undefined}
+      >
         <boxGeometry args={[rearDepthX + 0.02, boneH, 0.065]} />
-        <meshStandardMaterial
-          color="#D8C8AE"
-          roughness={0.62}
-          metalness={0.05}
-          transparent
-          opacity={0.44}
-          depthWrite={false}
-        />
       </mesh>
 
       {/* Active alveolar crest level rim */}
@@ -519,6 +624,163 @@ function AlveolarBoneCutaway({
           opacity={0.55}
         />
       )}
+    </group>
+  );
+}
+
+interface ProceduralGingivaCuffProps {
+  crestY3D: number;
+  alveolarCrestYMm: number;
+  rootLengthMm: number;
+  coronalSignY: 1 | -1;
+  apicalSignY: number;
+  mmToWorld: number;
+  repFdi: string;
+  labialBoneZ: number;
+  palatalBoneZ: number;
+  mesiodistalHalf3D: number;
+  renderStyle: RenderStyle;
+}
+
+function ProceduralGingivaCuff({
+  crestY3D,
+  alveolarCrestYMm,
+  rootLengthMm,
+  coronalSignY,
+  apicalSignY,
+  mmToWorld,
+  repFdi,
+  labialBoneZ,
+  palatalBoneZ,
+  mesiodistalHalf3D,
+  renderStyle,
+}: ProceduralGingivaCuffProps) {
+  const gingivaMat = useMemo(
+    () =>
+      createDentalMaterial('gingiva', {
+        renderStyle,
+        opacity: 0.86,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(gingivaMat, 'gingiva', {
+      renderStyle,
+      opacity: 0.86,
+    });
+  }, [gingivaMat, renderStyle]);
+
+  useEffect(() => {
+    return () => {
+      gingivaMat.dispose();
+    };
+  }, [gingivaMat]);
+
+  const halfWidthX = mesiodistalHalf3D + 0.16;
+  const rearDepthX = halfWidthX * 0.92;
+  const cutPlaneX = -0.04;
+
+  const { labialGeo, palatalGeo, rearBridgePos, rearBridgeSize } = useMemo(() => {
+    const crestMmClamped = clamp(alveolarCrestYMm, 0, rootLengthMm);
+    const innerNeckZ = Math.max(
+      0.08,
+      Math.abs(getRootLabialXMm(crestMmClamped, repFdi)) * mmToWorld + 0.015,
+    );
+
+    const marginY = crestY3D + coronalSignY * (1.85 * mmToWorld);
+    const shoulderY = crestY3D + coronalSignY * (0.45 * mmToWorld);
+    const apicalSkirtY = crestY3D + apicalSignY * (0.72 * mmToWorld);
+    const innerBaseY = crestY3D + apicalSignY * (0.35 * mmToWorld);
+    const sulcusBaseY = crestY3D + coronalSignY * (0.15 * mmToWorld);
+
+    const extrudeOpts: THREE.ExtrudeGeometryOptions = {
+      depth: rearDepthX,
+      bevelEnabled: true,
+      bevelSize: 0.018,
+      bevelThickness: 0.018,
+      bevelSegments: 3,
+      curveSegments: 12,
+    };
+
+    const zOutLabial = Math.max(innerNeckZ + 0.12, labialBoneZ + 0.045);
+    const zMidLabial = (innerNeckZ + zOutLabial) * 0.52;
+    const labialShape = new THREE.Shape();
+    labialShape.moveTo(innerNeckZ, marginY);
+    labialShape.quadraticCurveTo(zMidLabial, shoulderY, zOutLabial, crestY3D);
+    labialShape.lineTo(zOutLabial + 0.012, apicalSkirtY);
+    labialShape.lineTo(innerNeckZ + 0.02, innerBaseY);
+    labialShape.lineTo(innerNeckZ, sulcusBaseY);
+    labialShape.closePath();
+
+    const zInPalatal = -innerNeckZ;
+    const zOutPalatal = Math.min(zInPalatal - 0.12, palatalBoneZ - 0.045);
+    const zMidPalatal = (zInPalatal + zOutPalatal) * 0.52;
+    const palatalShape = new THREE.Shape();
+    palatalShape.moveTo(zInPalatal, marginY);
+    palatalShape.quadraticCurveTo(zMidPalatal, shoulderY, zOutPalatal, crestY3D);
+    palatalShape.lineTo(zOutPalatal - 0.012, apicalSkirtY);
+    palatalShape.lineTo(zInPalatal - 0.02, innerBaseY);
+    palatalShape.lineTo(zInPalatal, sulcusBaseY);
+    palatalShape.closePath();
+
+    const lGeo = new THREE.ExtrudeGeometry(labialShape, extrudeOpts);
+    const pGeo = new THREE.ExtrudeGeometry(palatalShape, extrudeOpts);
+
+    const bridgeDepthZ = Math.max(0.42, zOutLabial - zOutPalatal);
+    const bridgeCenterZ = (zOutLabial + zOutPalatal) * 0.5;
+    const bridgeHeightY = Math.max(0.08, Math.abs(marginY - apicalSkirtY) * 0.78);
+    const bridgeCenterY = (crestY3D + apicalSkirtY) * 0.5 + coronalSignY * (0.25 * mmToWorld);
+    const bridgeThicknessX = 0.085;
+    const bridgeCenterX = cutPlaneX - rearDepthX + bridgeThicknessX * 0.45;
+
+    return {
+      labialGeo: lGeo,
+      palatalGeo: pGeo,
+      rearBridgePos: [bridgeCenterX, bridgeCenterY, bridgeCenterZ] as [number, number, number],
+      rearBridgeSize: [bridgeThicknessX, bridgeHeightY, bridgeDepthZ] as [number, number, number],
+    };
+  }, [
+    alveolarCrestYMm,
+    apicalSignY,
+    coronalSignY,
+    crestY3D,
+    cutPlaneX,
+    labialBoneZ,
+    mmToWorld,
+    palatalBoneZ,
+    rearDepthX,
+    repFdi,
+    rootLengthMm,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      labialGeo.dispose();
+      palatalGeo.dispose();
+    };
+  }, [labialGeo, palatalGeo]);
+
+  return (
+    <group>
+      <mesh
+        position={[cutPlaneX, 0, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        geometry={labialGeo}
+        material={gingivaMat}
+        raycast={() => undefined}
+      />
+      <mesh
+        position={[cutPlaneX, 0, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        geometry={palatalGeo}
+        material={gingivaMat}
+        raycast={() => undefined}
+      />
+      <mesh position={rearBridgePos} material={gingivaMat} raycast={() => undefined}>
+        <boxGeometry args={rearBridgeSize} />
+      </mesh>
     </group>
   );
 }
@@ -638,16 +900,41 @@ export function Bracket3DStage({
 }: Bracket3DStageProps): ReactElement {
   const { t, term } = useT();
   const globalLayers = useSimStore((s) => s.layers);
+  const renderStyle = useSimStore((s) => s.renderStyle);
 
   const [layersOpen, setLayersOpen] = useState(false);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('lateral');
   const [layers, setLayers] = useState<BracketLayerState>({
     appliance: true,
     bone: true,
+    gingiva: true,
     pdl: true,
     vectors: true,
     preview: true,
   });
+
+  const attachmentMat = useMemo(
+    () =>
+      createDentalMaterial('enamel', {
+        renderStyle,
+        tintColor: '#EFE6D5',
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(attachmentMat, 'enamel', {
+      renderStyle,
+      tintColor: '#EFE6D5',
+    });
+  }, [attachmentMat, renderStyle]);
+
+  useEffect(() => {
+    return () => {
+      attachmentMat.dispose();
+    };
+  }, [attachmentMat]);
 
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -787,27 +1074,34 @@ export function Bracket3DStage({
   }, [apicalSignY, cResY3D, cejY3D, coronalSignY, dispRotationX, dispTranslationZ]);
 
   const cRotMaxMm = solverSpec.rootLengthMm + 2.5;
+  const cRotFinite = output.cRotYMm !== null && Number.isFinite(output.cRotYMm);
   const cRotClampedMm =
-    output.cRotYMm !== null ? clamp(output.cRotYMm, -12.0, cRotMaxMm) : null;
+    cRotFinite && output.cRotYMm !== null ? clamp(output.cRotYMm, -12.0, cRotMaxMm) : null;
   const cRotY3D = cRotClampedMm !== null ? yMmTo3D(cRotClampedMm) : null;
+  const cRotBaseLabel = term(t.bracket.viewer3d.labels.cRot);
   const cRotLabelText = useMemo(() => {
-    if (output.cRotYMm === null) return '';
-    if (output.cRotYMm > cRotMaxMm) return '↓ C_rot';
-    if (output.cRotYMm < -12.0) return '↑ C_rot';
-    return 'C_rot';
-  }, [cRotMaxMm, output.cRotYMm]);
+    if (output.cRotYMm === null || !Number.isFinite(output.cRotYMm)) return '';
+    if (output.cRotYMm > cRotMaxMm) {
+      return `${apicalSignY > 0 ? '↑' : '↓'} ${cRotBaseLabel}`;
+    }
+    if (output.cRotYMm < -12.0) {
+      return `${apicalSignY > 0 ? '↓' : '↑'} ${cRotBaseLabel}`;
+    }
+    return cRotBaseLabel;
+  }, [apicalSignY, cRotBaseLabel, cRotMaxMm, output.cRotYMm]);
 
   const showRestGhost =
     showPreview &&
     (Math.abs(output.previewDisplacementDeg) > 0.25 || output.previewTranslationMm > 0.06);
 
   const showBone = layers.bone && globalLayers.bone;
+  const showGingiva = layers.gingiva && globalLayers.softTissue;
   const showPdl = layers.pdl && globalLayers.vectors;
   const showVectors = layers.vectors && globalLayers.vectors;
-  const showLabels = globalLayers.labels;
+  const showLabels = globalLayers.labels && layers.vectors;
 
   const netMomentAbs = Math.abs(output.netMomentCNmm);
-  const showNetMomentArc = netMomentAbs > 25;
+  const showNetMomentArc = netMomentAbs >= 15;
   const netMomentArcRad = clamp(0.7 + (netMomentAbs / 1200) * 1.65, 0.7, 2.35);
   const netMomentSign: 1 | -1 =
     (output.netMomentCNmm >= 0 ? 1 : -1) * apicalSignY >= 0 ? 1 : -1;
@@ -821,6 +1115,7 @@ export function Bracket3DStage({
   const isCustomized =
     !layers.appliance ||
     !layers.bone ||
+    !layers.gingiva ||
     !layers.pdl ||
     !layers.vectors ||
     !layers.preview;
@@ -867,6 +1162,7 @@ export function Bracket3DStage({
               [
                 ['appliance', term(t.bracket.viewer3d.applianceLayer)],
                 ['bone', term(t.bracket.viewer3d.boneLayer)],
+                ['gingiva', term(t.bracket.viewer3d.gingivaLayer)],
                 ['pdl', term(t.bracket.viewer3d.pdlLayer)],
                 ['vectors', term(t.bracket.viewer3d.vectorsLayer)],
                 ['preview', term(t.bracket.viewer3d.togglePreview)],
@@ -909,6 +1205,37 @@ export function Bracket3DStage({
     </div>
   );
 
+  const labialBoneZ = xMmToZ3D(geomSpec.labialOuterBoneXMm);
+  const palatalBoneZ = xMmToZ3D(geomSpec.lingualOuterBoneXMm);
+  const momentArcColor = output.netMomentCNmm >= 0 ? '#FBBF24' : '#38BDF8';
+  const momentLabelPos: [number, number, number] = [
+    0.16,
+    cResY3D + 0.34 * apicalSignY,
+    -0.54,
+  ];
+  const cResLabelLocalPos: [number, number, number] = [
+    0.56,
+    0,
+    Math.max(0.68, labialBoneZ * 0.78),
+  ];
+  const cRotLabelLocalPos: [number, number, number] = [
+    -0.64,
+    0,
+    Math.min(-0.82, palatalBoneZ * 0.92),
+  ];
+  const forceLabelPos: [number, number, number] =
+    output.applianceMode === 'tad'
+      ? [
+          forceEnd[0] + 0.28,
+          forceEnd[1] + 0.22 * coronalSignY,
+          forceEnd[2] - 0.14,
+        ]
+      : [
+          forceEnd[0] + 0.24,
+          forceEnd[1] + 0.22 * coronalSignY,
+          forceEnd[2] + 0.26,
+        ];
+
   return (
     <Dental3DViewer
       defaultPreset="lateral"
@@ -918,6 +1245,7 @@ export function Bracket3DStage({
       onWebGLError={onWebGLError}
       toolsOverlay={toolsOverlay}
       simulatedNotice={term(t.bracket.viewer3d.simulatedNotice)}
+      showContactShadows={false}
     >
       <group>
         {/* Translucent Alveolar Bone Cutaway Block (scales dynamically with boneHeightPct) */}
@@ -926,10 +1254,28 @@ export function Bracket3DStage({
             crestY3D={crestY3D}
             baseY3D={boneBaseY3D}
             healthyCrestY3D={healthyCrestY3D}
-            labialBoneZ={xMmToZ3D(geomSpec.labialOuterBoneXMm)}
-            palatalBoneZ={xMmToZ3D(geomSpec.lingualOuterBoneXMm)}
+            labialBoneZ={labialBoneZ}
+            palatalBoneZ={palatalBoneZ}
             mesiodistalHalf3D={mesiodistalHalf3D}
             showHealthyGhost={input.boneHeightPct < 98}
+            renderStyle={renderStyle}
+          />
+        )}
+
+        {/* Contoured Cervical Gingival Collar/Cuff at Alveolar Crest / CEJ Transition */}
+        {showGingiva && (
+          <ProceduralGingivaCuff
+            crestY3D={crestY3D}
+            alveolarCrestYMm={output.alveolarCrestYMm}
+            rootLengthMm={solverSpec.rootLengthMm}
+            coronalSignY={coronalSignY}
+            apicalSignY={apicalSignY}
+            mmToWorld={mmToWorld}
+            repFdi={repFdi}
+            labialBoneZ={labialBoneZ}
+            palatalBoneZ={palatalBoneZ}
+            mesiodistalHalf3D={mesiodistalHalf3D}
+            renderStyle={renderStyle}
           />
         )}
 
@@ -940,6 +1286,7 @@ export function Bracket3DStage({
             rotation={[0, yawRad, baseRotZ]}
             mirrorX={entry.mirrorX}
             normalizeSize={TOOTH_NORMALIZE_SIZE}
+            tissueType="enamel"
             tintColor="#94A3B8"
             opacity={0.2}
             xray
@@ -955,6 +1302,7 @@ export function Bracket3DStage({
               rotation={[0, yawRad, baseRotZ]}
               mirrorX={entry.mirrorX}
               normalizeSize={TOOTH_NORMALIZE_SIZE}
+              tissueType="enamel"
               opacity={showPdl ? 0.9 : 1}
               nonInteractive
             />
@@ -968,10 +1316,7 @@ export function Bracket3DStage({
                     rotation={[0, yawRad, baseRotZ]}
                     mirrorX={entry.mirrorX}
                     normalizeSize={TOOTH_NORMALIZE_SIZE * 1.075}
-                    tintColor="#7DD3FC"
-                    emissiveColor="#38BDF8"
-                    emissiveIntensity={0.18}
-                    opacity={0.28}
+                    tissueType="alignerResin"
                     clippingPlanes={alignerClipPlanes}
                     nonInteractive
                   />
@@ -979,10 +1324,10 @@ export function Bracket3DStage({
                     <mesh
                       position={[0, bracketY3D, bracketZ3D + 0.014]}
                       rotation={[0.14, 0, 0]}
+                      material={attachmentMat}
                       raycast={() => undefined}
                     >
                       <boxGeometry args={[0.13, 0.19, 0.052]} />
-                      <meshStandardMaterial color="#EFE6D5" roughness={0.34} metalness={0.06} />
                     </mesh>
                   )}
                 </group>
@@ -995,6 +1340,7 @@ export function Bracket3DStage({
                   powerArmMm={input.powerArmMm}
                   mesiodistalHalf3D={mesiodistalHalf3D}
                   apicalSignY={apicalSignY}
+                  renderStyle={renderStyle}
                 />
               ))}
           </group>
@@ -1002,7 +1348,11 @@ export function Bracket3DStage({
 
         {/* Stationary Cortical TAD Miniscrew (in palatal alveolar bone) */}
         {layers.appliance && output.applianceMode === 'tad' && (
-          <ProceduralTadMiniscrew tadPos={tadPos} hookPos={worldHookPos} />
+          <ProceduralTadMiniscrew
+            tadPos={tadPos}
+            hookPos={worldHookPos}
+            renderStyle={renderStyle}
+          />
         )}
 
         {/* PDL Compression (#E85D4A) / Tension (#38BDF8) Stress Collar */}
@@ -1022,25 +1372,62 @@ export function Bracket3DStage({
             <Arrow3D start={forceStart} end={forceEnd} color="#F59E0B" />
 
             {showLabels && (
-              <SpriteLabel3D
-                position={[forceStart[0], forceStart[1] - 0.1 * apicalSignY, forceStart[2]]}
-                text={`${Math.round(output.effectiveForceCN)} cN`}
-                color="#F59E0B"
-                borderColor="rgba(245, 158, 11, 0.55)"
-                bgColor="rgba(17, 19, 24, 0.9)"
-                scale={0.23}
-              />
+              <group>
+                <Line
+                  points={[forceEnd, forceLabelPos]}
+                  color="#F59E0B"
+                  lineWidth={1}
+                  transparent
+                  opacity={0.55}
+                />
+                <SpriteLabel3D
+                  position={forceLabelPos}
+                  text={term(t.bracket.viewer3d.labels.force)}
+                  color="#F59E0B"
+                  borderColor="rgba(245, 158, 11, 0.65)"
+                  bgColor="rgba(17, 19, 24, 0.92)"
+                  scale={0.22}
+                />
+              </group>
             )}
 
             {/* Net Moment Arc M at C_res (from output.netMomentCNmm) */}
             {showNetMomentArc && (
-              <MomentArc3D
-                center={[0, cResY3D, 0]}
-                radius={0.34}
-                arcRad={netMomentArcRad}
-                directionSign={netMomentSign}
-                color={output.netMomentCNmm >= 0 ? '#FBBF24' : '#38BDF8'}
-              />
+              <group>
+                <MomentArc3D
+                  center={[0, cResY3D, 0]}
+                  radius={0.36}
+                  arcRad={netMomentArcRad}
+                  directionSign={netMomentSign}
+                  color={momentArcColor}
+                />
+                {showLabels && (
+                  <group>
+                    <Line
+                      points={[
+                        [0, cResY3D + 0.2 * apicalSignY, -0.31],
+                        momentLabelPos,
+                      ]}
+                      color={momentArcColor}
+                      lineWidth={1}
+                      transparent
+                      opacity={0.55}
+                    />
+                    <SpriteLabel3D
+                      position={momentLabelPos}
+                      text={term(t.bracket.viewer3d.labels.moment)}
+                      color={momentArcColor}
+                      borderColor={
+                        output.netMomentCNmm >= 0
+                          ? 'rgba(251, 191, 36, 0.65)'
+                          : 'rgba(56, 189, 248, 0.65)'
+                      }
+                      bgColor="rgba(17, 19, 24, 0.92)"
+                      scale={0.22}
+                    />
+                  </group>
+                )}
+              </group>
             )}
 
             {/* Applied Counter-Moment Couple Arc at Bracket (when counterMomentCNmm > 0) */}
@@ -1100,14 +1487,23 @@ export function Bracket3DStage({
                 />
               </mesh>
               {showLabels && (
-                <SpriteLabel3D
-                  position={[-0.58, 0, 0]}
-                  text="C_res"
-                  color="#F59E0B"
-                  borderColor="rgba(245, 158, 11, 0.65)"
-                  bgColor="rgba(17, 19, 24, 0.92)"
-                  scale={0.23}
-                />
+                <group>
+                  <Line
+                    points={[[0.46, 0, 0], cResLabelLocalPos]}
+                    color="#F59E0B"
+                    lineWidth={1}
+                    transparent
+                    opacity={0.55}
+                  />
+                  <SpriteLabel3D
+                    position={cResLabelLocalPos}
+                    text={term(t.bracket.viewer3d.labels.cRes)}
+                    color="#F59E0B"
+                    borderColor="rgba(245, 158, 11, 0.65)"
+                    bgColor="rgba(17, 19, 24, 0.92)"
+                    scale={0.22}
+                  />
+                </group>
               )}
             </group>
 
@@ -1134,14 +1530,23 @@ export function Bracket3DStage({
                   />
                 </mesh>
                 {showLabels && (
-                  <SpriteLabel3D
-                    position={[0.66, 0, 0]}
-                    text={cRotLabelText}
-                    color="#38BDF8"
-                    borderColor="rgba(56, 189, 248, 0.65)"
-                    bgColor="rgba(17, 19, 24, 0.92)"
-                    scale={0.23}
-                  />
+                  <group>
+                    <Line
+                      points={[[-0.56, 0, 0], cRotLabelLocalPos]}
+                      color="#38BDF8"
+                      lineWidth={1}
+                      transparent
+                      opacity={0.55}
+                    />
+                    <SpriteLabel3D
+                      position={cRotLabelLocalPos}
+                      text={cRotLabelText}
+                      color="#38BDF8"
+                      borderColor="rgba(56, 189, 248, 0.65)"
+                      bgColor="rgba(17, 19, 24, 0.92)"
+                      scale={0.22}
+                    />
+                  </group>
                 )}
               </group>
             )}

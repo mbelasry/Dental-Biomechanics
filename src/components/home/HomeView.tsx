@@ -120,7 +120,7 @@ export function HomeView() {
           </div>
         </section>
 
-        {/* Credits & CC BY Licenses */}
+        {/* Credits & CC BY / CC BY-SA Licenses */}
         <section
           aria-label={t.shell.home.credits.eyebrow}
           data-testid="home-credits-section"
@@ -130,17 +130,31 @@ export function HomeView() {
             {t.shell.home.credits.eyebrow}
           </p>
           <div className="mt-2 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2">
               <h2 className="font-[family-name:var(--font-display)] text-[17px] sm:text-[19px] font-semibold tracking-[-0.015em] leading-[1.25] text-[var(--ink-primary)]">
                 {t.shell.home.credits.title}
               </h2>
-              <p className="text-[12.5px] leading-[1.55] text-[var(--ink-primary)]">
-                {t.shell.home.credits.attribution}
-              </p>
-              <p className="text-[12px] leading-[1.5] text-[var(--ink-secondary)]">
-                {t.shell.home.credits.mandibleAttribution}
-              </p>
-              <p className="font-mono text-[11px] leading-[1.5] text-[var(--ink-muted)]">
+              <ul className="space-y-1.5 border-l border-[var(--border-hairline)] pl-3">
+                <li
+                  data-testid="home-credits-bodyparts3d"
+                  className="text-[12.5px] leading-[1.55] font-medium text-[var(--ink-primary)]"
+                >
+                  {t.shell.home.credits.bodyPartsAttribution}
+                </li>
+                <li
+                  data-testid="home-credits-dundee"
+                  className="text-[12.5px] leading-[1.55] text-[var(--ink-primary)]"
+                >
+                  {t.shell.home.credits.attribution}
+                </li>
+                <li
+                  data-testid="home-credits-nih"
+                  className="text-[12px] leading-[1.5] text-[var(--ink-secondary)]"
+                >
+                  {t.shell.home.credits.mandibleAttribution}
+                </li>
+              </ul>
+              <p className="font-mono text-[11px] leading-[1.5] text-[var(--ink-muted)] pt-0.5">
                 {t.shell.home.credits.licenseNote}
               </p>
             </div>

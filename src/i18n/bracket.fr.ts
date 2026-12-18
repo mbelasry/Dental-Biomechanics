@@ -408,6 +408,10 @@ export const bracketFr = {
       academic: 'Coupe d’os alvéolaire',
       patient: 'Os de soutien',
     },
+    gingivaLayer: {
+      academic: 'Gencive cervicale',
+      patient: 'Collerette gingivale',
+    },
     pdlLayer: {
       academic: 'Collier de contraintes LAD',
       patient: 'Pression du ligament',
@@ -419,6 +423,24 @@ export const bracketFr = {
     togglePreview: {
       academic: 'Aperçu illustratif du mouvement',
       patient: 'Aperçu du mouvement',
+    },
+    labels: {
+      force: {
+        academic: 'F',
+        patient: 'Force F',
+      },
+      moment: {
+        academic: 'M',
+        patient: 'Couple M',
+      },
+      cRes: {
+        academic: 'C_res',
+        patient: 'Équilibre C_res',
+      },
+      cRot: {
+        academic: 'C_rot',
+        patient: 'Pivot C_rot',
+      },
     },
   },
 } satisfies BracketI18n;

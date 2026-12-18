@@ -206,15 +206,15 @@ export const atlasEn = {
         patient: 'Lower Jaw Bone',
       } satisfies DualTerm,
       gingiva: {
-        academic: 'Gingiva (Procedural)',
-        patient: 'Gums (Outline)',
+        academic: 'Gingiva',
+        patient: 'Gums',
       } satisfies DualTerm,
       enamel: {
         academic: 'Enamel Shell',
         patient: 'Outer Enamel',
       } satisfies DualTerm,
       dentinPulp: {
-        academic: 'Dentin & Pulp (Procedural)',
+        academic: 'Dentin & Pulp',
         patient: 'Inner Dentin & Nerve',
       } satisfies DualTerm,
     },
@@ -240,6 +240,78 @@ export const atlasEn = {
       academic: 'Click any 3D tooth to inspect · Drag to orbit · Scroll to zoom',
       patient: 'Click any tooth to inspect · Drag to rotate · Scroll to zoom',
     } satisfies DualTerm,
+    nomenclatureModeLabel: {
+      academic: '3D Nomenclature',
+      patient: 'Tooth Labels',
+    } satisfies DualTerm,
+    nomenclatureModes: {
+      selection: {
+        academic: 'Selection',
+        patient: 'Selected',
+      } satisfies DualTerm,
+      full: {
+        academic: 'Full Arch',
+        patient: 'All Teeth',
+      } satisfies DualTerm,
+      hidden: {
+        academic: 'Hidden',
+        patient: 'Off',
+      } satisfies DualTerm,
+    },
+    compass: {
+      buccal: {
+        academic: 'Buccal',
+        patient: 'Cheek / Lip',
+      } satisfies DualTerm,
+      lingual: {
+        academic: 'Lingual',
+        patient: 'Tongue Side',
+      } satisfies DualTerm,
+      mesial: {
+        academic: 'Mesial',
+        patient: 'Toward Midline',
+      } satisfies DualTerm,
+      distal: {
+        academic: 'Distal',
+        patient: 'Toward Back',
+      } satisfies DualTerm,
+      right: {
+        academic: 'R',
+        patient: 'R',
+      } satisfies DualTerm,
+      left: {
+        academic: 'L',
+        patient: 'L',
+      } satisfies DualTerm,
+    },
+    quadrantsShort: {
+      q1: 'Q1',
+      q2: 'Q2',
+      q3: 'Q3',
+      q4: 'Q4',
+      q5: 'Q5',
+      q6: 'Q6',
+      q7: 'Q7',
+      q8: 'Q8',
+    },
+    midlineLabel: {
+      academic: 'Midline',
+      patient: 'Center',
+    } satisfies DualTerm,
+    ghostBoneToggle: {
+      academic: 'X-Ray Bone Ghost',
+      patient: 'See Roots',
+    } satisfies DualTerm,
+    tooltipRoots: {
+      singular: {
+        academic: 'root',
+        patient: 'root',
+      } satisfies DualTerm,
+      plural: {
+        academic: 'roots',
+        patient: 'roots',
+      } satisfies DualTerm,
+    },
   },
 };
 

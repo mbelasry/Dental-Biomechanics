@@ -408,6 +408,10 @@ export const bracketEn = {
       academic: 'Alveolar Bone Cutaway',
       patient: 'Supporting Jawbone',
     } satisfies DualTerm,
+    gingivaLayer: {
+      academic: 'Cervical Gingiva',
+      patient: 'Gum Collar',
+    } satisfies DualTerm,
     pdlLayer: {
       academic: 'PDL Stress Collar',
       patient: 'Ligament Pressure',
@@ -420,6 +424,24 @@ export const bracketEn = {
       academic: 'Illustrative Movement Preview',
       patient: 'Movement Preview',
     } satisfies DualTerm,
+    labels: {
+      force: {
+        academic: 'F',
+        patient: 'Push F',
+      } satisfies DualTerm,
+      moment: {
+        academic: 'M',
+        patient: 'Twist M',
+      } satisfies DualTerm,
+      cRes: {
+        academic: 'C_res',
+        patient: 'Balance C_res',
+      } satisfies DualTerm,
+      cRot: {
+        academic: 'C_rot',
+        patient: 'Pivot C_rot',
+      } satisfies DualTerm,
+    },
   },
 };
 

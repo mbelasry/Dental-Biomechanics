@@ -11,7 +11,12 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { OrbitControls } from '@react-three/drei';
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  OrbitControls,
+} from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
@@ -41,6 +46,16 @@ export interface Dental3DViewerProps {
   simulatedNotice?: string;
   /** Show/hide the CC BY credit pill inside the 3D pane (default true) */
   showCreditBadge?: boolean;
+  /** Render studio ContactShadows below static specimens in Specimen mode (default true) */
+  showContactShadows?: boolean;
+  /** World Y height for ContactShadows plane (default -1.65) */
+  contactShadowY?: number;
+  /** ContactShadows bake frame count (default 1) */
+  contactShadowFrames?: number;
+  /** Invoked when clicking empty canvas background */
+  onPointerMissed?: () => void;
+  /** Optional non-panning HUD overlay (e.g. hover tooltips) */
+  hudOverlay?: ReactNode;
   /** Controls OrbitControls pan (default true) */
   enablePan?: boolean;
   /** Extra CSS class on root container */
@@ -211,6 +226,11 @@ export function Dental3DViewer({
   toolsOverlay,
   simulatedNotice,
   showCreditBadge = true,
+  showContactShadows = true,
+  contactShadowY = -1.65,
+  contactShadowFrames = 1,
+  onPointerMissed,
+  hudOverlay,
   enablePan = true,
   className = '',
   children,
@@ -291,6 +311,8 @@ export function Dental3DViewer({
               preserveDrawingBuffer: true,
               powerPreference: 'high-performance',
               localClippingEnabled: true,
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.08,
             }}
             camera={{
               fov: 36,
@@ -298,7 +320,10 @@ export function Dental3DViewer({
               far: 200,
               position: targetPose.position,
             }}
+            onPointerMissed={onPointerMissed}
             onCreated={({ gl }) => {
+              gl.toneMapping = THREE.ACESFilmicToneMapping;
+              gl.toneMappingExposure = 1.08;
               const domEl = gl.domElement;
               if (canvasElRef.current && contextLostHandlerRef.current) {
                 canvasElRef.current.removeEventListener(
@@ -317,11 +342,60 @@ export function Dental3DViewer({
           >
             <color attach="background" args={[backgroundColor]} />
 
+            {/* 100% Procedural Studio IBL (zero external HDR files or network fetches) */}
+            <Environment resolution={256} frames={1}>
+              <Lightformer
+                form="rect"
+                intensity={2.4}
+                color="#FFF3E0"
+                position={[4, 5, 5]}
+                scale={[6, 4, 1]}
+                target={[0, 0, 0]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.7}
+                color="#BAE6FD"
+                position={[-5, 3, -4]}
+                scale={[5, 4, 1]}
+                target={[0, 0, 0]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.5}
+                color="#F8FAFC"
+                position={[0, 7, 1]}
+                scale={[8, 6, 1]}
+                rotation={[Math.PI / 2, 0, 0]}
+              />
+              <Lightformer
+                form="ring"
+                intensity={0.65}
+                color="#334155"
+                position={[0, -5, 2]}
+                scale={[6, 6, 1]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              />
+            </Environment>
+
             {/* Studio lighting calibrated for dental enamel, cortical bone & translucent tissues */}
-            <ambientLight intensity={0.45} />
-            <directionalLight position={[4.5, 6.5, 6]} intensity={1.6} color="#FFF8EE" />
-            <directionalLight position={[-5, 3, -4]} intensity={0.9} color="#CBE3FF" />
-            <hemisphereLight args={['#F5F5F7', '#1E2430', 0.4]} />
+            <ambientLight intensity={0.28} />
+            <directionalLight position={[4.5, 6.5, 6]} intensity={1.35} color="#FFF8EE" />
+            <directionalLight position={[-5, 3, -4]} intensity={0.7} color="#CBE3FF" />
+            <hemisphereLight args={['#F5F5F7', '#1E2430', 0.3]} />
+
+            {showContactShadows && renderStyle === 'specimen' && (
+              <ContactShadows
+                position={[0, contactShadowY, 0]}
+                opacity={0.42}
+                scale={7.5}
+                blur={2.4}
+                far={4.2}
+                resolution={256}
+                frames={contactShadowFrames}
+                color="#020305"
+              />
+            )}
 
             <CameraRig targetPose={targetPose} poseVersion={poseVersion} enablePan={enablePan} />
 
@@ -335,7 +409,11 @@ export function Dental3DViewer({
         data-no-pan="true"
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
-        className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 max-w-[calc(100%-108px)]"
+        className={`absolute top-2 left-2 sm:top-3 sm:left-3 z-10 ${
+          toolsOverlay
+            ? 'max-w-[calc(100%-128px)] sm:max-w-[calc(100%-140px)]'
+            : 'max-w-[calc(100%-16px)]'
+        }`}
       >
         <div
           role="group"
@@ -385,12 +463,15 @@ export function Dental3DViewer({
           data-no-pan="true"
           className="pointer-events-none absolute top-10 left-2 sm:top-11 sm:left-3 z-10 max-w-[calc(100%-16px)]"
         >
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border border-[rgba(245,158,11,0.35)] bg-[rgba(17,19,24,0.86)] text-[10px] font-medium text-[var(--stage-ink-muted)] backdrop-blur-[2px]">
+          <div className="inline-flex max-w-full items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] border border-[rgba(245,158,11,0.35)] bg-[rgba(17,19,24,0.86)] text-[10px] font-medium text-[var(--stage-ink-muted)] backdrop-blur-[2px]">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--accent-amber-bright)] shrink-0" />
             <span className="truncate">{simulatedNotice}</span>
           </div>
         </div>
       )}
+
+      {/* Optional module-specific HUD overlay (e.g. hover tooltips) */}
+      {hudOverlay}
 
       {/* Bottom CC BY Credit Badge */}
       {showCreditBadge && (

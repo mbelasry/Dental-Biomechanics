@@ -206,15 +206,15 @@ export const atlasFr: AtlasDictionary = {
         patient: 'Os du bas',
       },
       gingiva: {
-        academic: 'Gencive (procédurale)',
-        patient: 'Gencive (repère)',
+        academic: 'Gencive',
+        patient: 'Gencives',
       },
       enamel: {
         academic: 'Émail coronaire',
         patient: 'Émail externe',
       },
       dentinPulp: {
-        academic: 'Dentine & pulpe (proc.)',
+        academic: 'Dentine & pulpe',
         patient: 'Dentine & nerf',
       },
     },
@@ -239,6 +239,78 @@ export const atlasFr: AtlasDictionary = {
     selectHint: {
       academic: 'Cliquez une dent 3D · Glisser pour pivoter · Molette pour zoomer',
       patient: 'Cliquez une dent · Glisser pour tourner · Molette pour zoomer',
+    },
+    nomenclatureModeLabel: {
+      academic: 'Nomenclature 3D',
+      patient: 'Repères dents',
+    },
+    nomenclatureModes: {
+      selection: {
+        academic: 'Sélection',
+        patient: 'Sélection',
+      },
+      full: {
+        academic: 'Arcade complète',
+        patient: 'Toutes',
+      },
+      hidden: {
+        academic: 'Masquée',
+        patient: 'Masqués',
+      },
+    },
+    compass: {
+      buccal: {
+        academic: 'Vestibulaire',
+        patient: 'Côté joue / lèvre',
+      },
+      lingual: {
+        academic: 'Lingual',
+        patient: 'Côté langue',
+      },
+      mesial: {
+        academic: 'Mésial',
+        patient: 'Vers le milieu',
+      },
+      distal: {
+        academic: 'Distal',
+        patient: 'Vers le fond',
+      },
+      right: {
+        academic: 'D',
+        patient: 'D',
+      },
+      left: {
+        academic: 'G',
+        patient: 'G',
+      },
+    },
+    quadrantsShort: {
+      q1: 'Q1',
+      q2: 'Q2',
+      q3: 'Q3',
+      q4: 'Q4',
+      q5: 'Q5',
+      q6: 'Q6',
+      q7: 'Q7',
+      q8: 'Q8',
+    },
+    midlineLabel: {
+      academic: 'Médiane',
+      patient: 'Milieu',
+    },
+    ghostBoneToggle: {
+      academic: 'Transparence os',
+      patient: 'Voir racines',
+    },
+    tooltipRoots: {
+      singular: {
+        academic: 'racine',
+        patient: 'racine',
+      },
+      plural: {
+        academic: 'racines',
+        patient: 'racines',
+      },
     },
   },
 };

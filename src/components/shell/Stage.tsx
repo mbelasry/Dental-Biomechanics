@@ -62,12 +62,18 @@ export function Stage({
     .filter(Boolean)
     .join(' ');
 
+  const isStackedChrome = effectiveMode !== '2d';
+
   const headerTitleBlock = (
     <div
       data-no-pan="true"
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className="pointer-events-auto flex flex-col gap-1 shrink-0 max-w-[155px] sm:max-w-[260px] lg:max-w-[44%]"
+      className={`pointer-events-auto flex flex-col gap-1 shrink-0 ${
+        isStackedChrome
+          ? 'w-full sm:w-auto sm:max-w-[260px] lg:max-w-[44%]'
+          : 'max-w-[155px] sm:max-w-[260px] lg:max-w-[44%]'
+      }`}
     >
       <h1 className="font-display text-[13px] sm:text-[15px] lg:text-[22px] font-semibold tracking-[-0.015em] text-[var(--stage-ink)] leading-snug sm:leading-tight">
         {title}
@@ -94,10 +100,28 @@ export function Stage({
       data-no-pan="true"
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className="pointer-events-auto flex-1 min-w-0 flex flex-col items-end gap-1 sm:gap-1.5"
+      className={
+        isStackedChrome
+          ? 'pointer-events-auto w-full sm:w-auto sm:flex-1 min-w-0 flex flex-col items-stretch sm:items-end gap-1 sm:gap-1.5'
+          : 'pointer-events-auto flex-1 min-w-0 flex flex-col items-end gap-1 sm:gap-1.5'
+      }
     >
-      {presets && <div className="flex items-center justify-start sm:justify-end max-w-full">{presets}</div>}
-      <StageStyleBar stageRef={stageRef} has3d={has3d} />
+      {presets && (
+        <div
+          className={`flex items-center justify-start sm:justify-end max-w-full ${
+            isStackedChrome ? 'overflow-x-auto no-scrollbar' : ''
+          }`}
+        >
+          {presets}
+        </div>
+      )}
+      {isStackedChrome ? (
+        <div className="self-end max-w-full">
+          <StageStyleBar stageRef={stageRef} has3d={has3d} />
+        </div>
+      ) : (
+        <StageStyleBar stageRef={stageRef} has3d={has3d} />
+      )}
     </div>
   );
 
@@ -134,7 +158,7 @@ export function Stage({
       {effectiveMode === '3d' && (
         <>
           {/* Dedicated shrink-0 Top Chrome Bar above 3D viewport */}
-          <div className="shrink-0 border-b border-[var(--stage-border)] bg-[rgba(7,8,10,0.96)] px-2.5 py-2 sm:px-4 sm:py-2.5 z-20 flex items-start justify-between gap-2 sm:gap-3">
+          <div className="shrink-0 border-b border-[var(--stage-border)] bg-[rgba(7,8,10,0.96)] px-2.5 py-2 sm:px-4 sm:py-2.5 z-20 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-3">
             {headerTitleBlock}
             {headerControlsBlock}
           </div>
@@ -176,7 +200,7 @@ export function Stage({
       {effectiveMode === 'combined' && (
         <>
           {/* Dedicated shrink-0 Top Chrome Bar above Split 3D + 2D panes */}
-          <div className="shrink-0 border-b border-[var(--stage-border)] bg-[rgba(7,8,10,0.96)] px-2.5 py-2 sm:px-4 sm:py-2.5 z-20 flex items-start justify-between gap-2 sm:gap-3">
+          <div className="shrink-0 border-b border-[var(--stage-border)] bg-[rgba(7,8,10,0.96)] px-2.5 py-2 sm:px-4 sm:py-2.5 z-20 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-3">
             {headerTitleBlock}
             {headerControlsBlock}
           </div>

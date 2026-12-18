@@ -49,7 +49,7 @@ export const fr = {
         patient:
           'Explorez des coupes claires et interactives des dents, de l’articulation de la mâchoire et de l’occlusion. Zoomez comme sur une carte et observez chaque effet en temps réel — en toute confidentialité.',
       },
-      specs: ['100 % local', 'Vues 3D CC BY & 2D', 'Moteur biomécanique pur', 'FDI · Universel · Palmer'],
+      specs: ['100 % local', 'Vues 3D CC BY / SA & 2D', 'Moteur biomécanique pur', 'FDI · Universel · Palmer'],
       openSpecimen: 'Ouvrir le spécimen',
       returnHome: 'Retour à l’accueil',
       cards: {
@@ -129,13 +129,15 @@ export const fr = {
       },
       credits: {
         eyebrow: 'Ressources anatomiques libres',
-        title: 'Modèles dentaires 3D vérifiés CC BY',
+        title: 'Modèles dentaires 3D vérifiés CC BY & CC BY-SA',
+        bodyPartsAttribution:
+          'Denture & mâchoires 3D : BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan. Adapted by OrganUI.',
         attribution:
-          '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY).',
+          'Modèles dentaires 3D © University of Dundee, School of Dentistry — sous licence Creative Commons Attribution (CC BY 4.0).',
         mandibleAttribution:
-          'Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+          'Mandibule : entrée NIH 3D 3DPX-016800 — sous licence CC BY 4.0.',
         licenseNote:
-          'Les 30 fichiers .glb embarqués sont sous licence Creative Commons Attribution (CC BY). Aucun actif CC BY-NC, CC BY-NC-SA ou NoAI.',
+          'Les modèles 3D embarqués utilisent des licences Creative Commons ouvertes (CC BY-SA 2.1 Japan pour la denture et les mâchoires BodyParts3D ; CC BY 4.0 pour les dents Univ. of Dundee et la mandibule NIH 3D). Aucun actif CC BY-NC, CC BY-NC-SA ou NoAI.',
         viewCredits: 'Voir le registre des licences et crédits',
       },
     },
@@ -197,10 +199,10 @@ export const fr = {
     },
     viewer3d: {
       loading: 'Chargement du spécimen anatomique 3D…',
-      creditBadge: '3D tooth models © University of Dundee, School of Dentistry — CC BY',
-      creditShort: '© Univ. of Dundee · CC BY',
+      creditBadge: 'BodyParts3D (CC BY-SA 2.1 JP) · Univ. de Dundee (CC BY)',
+      creditShort: 'BodyParts3D · Dundee',
       creditFull:
-        '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY). Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+        'BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan. Adapted by OrganUI. Modèles complémentaires © University of Dundee, School of Dentistry — CC BY 4.0.',
       webglFallbackToast: 'WebGL indisponible — passage en schéma 2D',
       cameraPresetsLabel: 'Vues caméra',
       cameraPresets: {

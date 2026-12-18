@@ -49,7 +49,7 @@ export const en = {
         patient:
           'Explore clear, interactive cross-sections of teeth, jaw joints, and biting mechanics. Zoom in like a map, switch views, and see cause-and-effect in real time — completely private on your device.',
       } satisfies DualTerm,
-      specs: ['100% Client-Side', '3D CC BY & 2D Views', 'Pure Biomechanics Engine', 'FDI · Universal · Palmer'],
+      specs: ['100% Client-Side', '3D CC BY / SA & 2D Views', 'Pure Biomechanics Engine', 'FDI · Universal · Palmer'],
       openSpecimen: 'Open Specimen',
       returnHome: 'Return to Home',
       cards: {
@@ -129,13 +129,15 @@ export const en = {
       },
       credits: {
         eyebrow: 'Open Anatomical Assets',
-        title: 'Verified CC BY 3D Dental Models',
+        title: 'Verified CC BY & CC BY-SA 3D Dental Models',
+        bodyPartsAttribution:
+          'BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan. Adapted by OrganUI.',
         attribution:
           '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY).',
         mandibleAttribution:
           'Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
         licenseNote:
-          'All 30 bundled .glb models carry Creative Commons Attribution (CC BY) licenses. Zero CC BY-NC, CC BY-NC-SA, or NoAI assets.',
+          'Bundled 3D assets use open Creative Commons licenses (CC BY-SA 2.1 Japan for BodyParts3D single-donor dentition & jaws; CC BY 4.0 for University of Dundee teeth and NIH 3D mandible). Zero CC BY-NC, CC BY-NC-SA, or NoAI assets.',
         viewCredits: 'View Asset Credits & License Registry',
       },
     },
@@ -197,10 +199,10 @@ export const en = {
     },
     viewer3d: {
       loading: 'Loading 3D anatomical specimen…',
-      creditBadge: '3D tooth models © University of Dundee, School of Dentistry — CC BY',
-      creditShort: '© Univ. of Dundee · CC BY',
+      creditBadge: 'BodyParts3D (CC BY-SA 2.1 JP) · Univ. of Dundee (CC BY)',
+      creditShort: 'BodyParts3D · Dundee',
       creditFull:
-        '3D tooth models © University of Dundee, School of Dentistry — licensed under Creative Commons Attribution (CC BY). Mandible: NIH 3D entry 3DPX-016800 — licensed under CC BY 4.0.',
+        'BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), licensed under CC BY-SA 2.1 Japan. Adapted by OrganUI. Complementary tooth models © University of Dundee, School of Dentistry — CC BY 4.0.',
       webglFallbackToast: 'WebGL unavailable — switched to 2D diagram',
       cameraPresetsLabel: 'Camera presets',
       cameraPresets: {

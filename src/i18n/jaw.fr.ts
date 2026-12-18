@@ -367,5 +367,19 @@ export const jawFr = {
       academic: 'Trajet condylien & éminence',
       patient: 'Trajectoire de glissement',
     },
+    labels: {
+      condyle: {
+        academic: 'Condyle',
+        patient: 'Tête articulaire',
+      },
+      disc: {
+        academic: 'Disque',
+        patient: 'Coussinet',
+      },
+      eminence: {
+        academic: 'Éminence',
+        patient: 'Pente osseuse',
+      },
+    },
   },
 } satisfies JawI18n;

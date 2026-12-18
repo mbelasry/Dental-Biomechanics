@@ -2,9 +2,22 @@ import { useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { useSimStore } from '../../store/useSimStore';
+import {
+  createDentalMaterial,
+  updateDentalMaterial,
+  type DentalTissueType,
+} from './dentalMaterials';
 
 useGLTF.setDecoderPath('/draco/');
+
+type GltfExtendLoader = NonNullable<Parameters<typeof useGLTF>[3]>;
+export type DentalGltfLoader = Parameters<GltfExtendLoader>[0];
+
+export function configureDentalGltfLoader(loader: DentalGltfLoader): void {
+  loader.setMeshoptDecoder(MeshoptDecoder);
+}
 
 export interface AnatomicalModelProps {
   url: string;
@@ -27,6 +40,10 @@ export interface AnatomicalModelProps {
   clippingPlanes?: THREE.Plane[];
   /** Disable raycast interception (useful for translucent anatomical context layers) */
   nonInteractive?: boolean;
+  /** Optional calibrated PBR tissue upgrade for opaque single-material meshes */
+  tissueType?: DentalTissueType;
+  /** Fade mesh to translucent ghost (~18% opacity) when bone/gum ghosting is active */
+  ghosted?: boolean;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
@@ -34,6 +51,7 @@ export interface AnatomicalModelProps {
 
 interface ClonedMaterialRecord {
   mat: THREE.Material;
+  physicalTissue: DentalTissueType | null;
   baseColor: THREE.Color | null;
   baseEmissive: THREE.Color | null;
   baseEmissiveIntensity: number;
@@ -46,7 +64,42 @@ interface ClonedMaterialRecord {
 
 const NOOP_RAYCAST = () => undefined;
 
-function cloneSingleMaterial(src: THREE.Material): ClonedMaterialRecord {
+function isDistinctCanalOrTransparentMaterial(src: THREE.Material): boolean {
+  if (src.transparent || (typeof src.opacity === 'number' && src.opacity < 0.98)) {
+    return true;
+  }
+  const std = src as THREE.MeshStandardMaterial;
+  if ('color' in std && std.color instanceof THREE.Color) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    std.color.getHSL(hsl);
+    // Preserve vivid non-ivory hues (e.g., red root-canal sub-meshes in two_canals)
+    if (hsl.s > 0.45 && std.color.r > std.color.g + 0.15) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function cloneSingleMaterial(
+  src: THREE.Material,
+  tissueType?: DentalTissueType,
+): ClonedMaterialRecord {
+  if (tissueType && !isDistinctCanalOrTransparentMaterial(src)) {
+    const physical = createDentalMaterial(tissueType);
+    return {
+      mat: physical,
+      physicalTissue: tissueType,
+      baseColor: physical.color.clone(),
+      baseEmissive: physical.emissive.clone(),
+      baseEmissiveIntensity: physical.emissiveIntensity,
+      baseOpacity: physical.opacity,
+      baseTransparent: physical.transparent,
+      baseWireframe: physical.wireframe,
+      baseDepthWrite: physical.depthWrite,
+      baseAlphaTest: physical.alphaTest,
+    };
+  }
+
   const cloned = src.clone();
   cloned.side = THREE.DoubleSide;
 
@@ -57,6 +110,7 @@ function cloneSingleMaterial(src: THREE.Material): ClonedMaterialRecord {
 
   return {
     mat: cloned,
+    physicalTissue: null,
     baseColor: hasColor ? std.color.clone() : null,
     baseEmissive: hasEmissive ? std.emissive.clone() : null,
     baseEmissiveIntensity:
@@ -89,12 +143,14 @@ export function AnatomicalModel({
   visible = true,
   clippingPlanes,
   nonInteractive = false,
+  tissueType,
+  ghosted = false,
   onClick,
   onPointerOver,
   onPointerOut,
 }: AnatomicalModelProps) {
   const renderStyle = useSimStore((s) => s.renderStyle);
-  const gltf = useGLTF(url, '/draco/');
+  const gltf = useGLTF(url, '/draco/', false, configureDentalGltfLoader);
 
   const { cloned, clonedMaterials, center, maxDim, meshList } = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -109,13 +165,13 @@ export function AnatomicalModel({
         const srcMat = obj.material;
         if (Array.isArray(srcMat)) {
           const nextMats = srcMat.map((m) => {
-            const rec = cloneSingleMaterial(m);
+            const rec = cloneSingleMaterial(m, tissueType);
             materials.push(rec);
             return rec.mat;
           });
           obj.material = nextMats;
         } else if (srcMat) {
-          const rec = cloneSingleMaterial(srcMat);
+          const rec = cloneSingleMaterial(srcMat, tissueType);
           materials.push(rec);
           obj.material = rec.mat;
         }
@@ -137,7 +193,7 @@ export function AnatomicalModel({
       maxDim: longest > 1e-6 ? longest : 1,
       meshList: meshes,
     };
-  }, [gltf.scene]);
+  }, [gltf.scene, tissueType]);
 
   // Dispose ONLY cloned materials — never dispose shared BufferGeometry from useGLTF cache
   useEffect(() => {
@@ -162,6 +218,23 @@ export function AnatomicalModel({
     const isFocus = renderStyle === 'focus';
 
     for (const rec of clonedMaterials) {
+      if (rec.physicalTissue && rec.mat instanceof THREE.MeshPhysicalMaterial) {
+        updateDentalMaterial(rec.mat, rec.physicalTissue, {
+          renderStyle,
+          selected,
+          hovered,
+          ghosted,
+          opacity,
+          tintColor,
+          emissiveColor,
+          emissiveIntensity,
+          wireframe,
+          xray,
+          clippingPlanes,
+        });
+        continue;
+      }
+
       const mat = rec.mat;
       const std = mat as THREE.MeshStandardMaterial;
 
@@ -225,10 +298,11 @@ export function AnatomicalModel({
         }
       }
 
-      // 4. Explicit opacity override (if not already lowered by radiograph/focus)
-      if (!isRadiograph && !isFocus && opacity < 0.999) {
+      // 4. Explicit opacity or ghosted override (if not already lowered by radiograph/focus)
+      if (!isRadiograph && !isFocus && (ghosted || opacity < 0.999)) {
+        const effOpacity = ghosted ? Math.min(opacity, 0.18) : opacity;
         mat.transparent = true;
-        mat.opacity = rec.baseOpacity * opacity;
+        mat.opacity = rec.baseOpacity * effOpacity;
         mat.depthWrite = mat.opacity >= 0.98;
       }
 
@@ -268,6 +342,7 @@ export function AnatomicalModel({
     emissiveColor,
     emissiveIntensity,
     clippingPlanes,
+    ghosted,
   ]);
 
   const normScale = normalizeSize / maxDim;

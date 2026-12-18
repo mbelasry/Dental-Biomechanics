@@ -1,28 +1,60 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { Check, Layers, Scissors } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactElement,
+  type SetStateAction,
+} from 'react';
+import { useGLTF } from '@react-three/drei';
+import type { ThreeEvent } from '@react-three/fiber';
+import { Check, Eye, Layers, Scissors } from 'lucide-react';
 import * as THREE from 'three';
+import {
+  BODYPARTS3D_GLB_PATH,
+  BODYPARTS3D_METRICS,
+  BODYPARTS3D_TOOTH_BY_FDI,
+  classifyBodyParts3DMeshName,
+  getThirdMolarAnchorPose,
+  type BodyParts3DStructureEntry,
+} from '../../anatomy/bodyParts3dManifest';
+import {
+  INVERTED_MAXILLARY_VARIANT_PATHS,
+  MOLAR_16_26_VARIANTS,
+  getArch3DEntries,
+  getTooth3DEntry,
+  type Dental3DToothEntry,
+  type MolarVariantId,
+} from '../../anatomy/dental3dManifest';
 import {
   formatToothCode,
   getToothByFdi,
   type DentitionMode,
   type NomenclatureSystem,
 } from '../../anatomy/dentalNomenclature';
-import {
-  INVERTED_MAXILLARY_VARIANT_PATHS,
-  JAW_3D_ASSETS,
-  getArch3DEntries,
-  getTooth3DEntry,
-  type Dental3DToothEntry,
-  type MolarVariantId,
-} from '../../anatomy/dental3dManifest';
+import type { RenderStyle } from '../../engine/types';
 import { useT } from '../../i18n';
 import { useSimStore } from '../../store/useSimStore';
-import { AnatomicalModel } from './AnatomicalModel';
+import { AnatomicalModel, configureDentalGltfLoader } from './AnatomicalModel';
+import {
+  createDentalMaterial,
+  disposeMaterials,
+  updateDentalMaterial,
+  type DentalTissueType,
+} from './dentalMaterials';
 import {
   Dental3DViewer,
   type CameraPresetId,
   type CameraPresetTarget,
 } from './Dental3DViewer';
+import {
+  Nomenclature3DOverlay,
+  NomenclatureHoverTooltip,
+  NomenclatureModeBar,
+  type Nomenclature3DMode,
+} from './Nomenclature3DOverlay';
 import { SpriteLabel3D } from './SpriteLabel3D';
 
 export interface Atlas3DStageProps {
@@ -43,12 +75,24 @@ interface AtlasLayerState {
   dentinPulp: boolean;
 }
 
-const ARCH_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
-  frontal: { position: [0, 0.35, 6.2], target: [0, 0, 0.1] },
-  lateral: { position: [6.0, 0.35, 0.1], target: [0, 0, 0.1] },
-  occlusal: { position: [0, 6.4, 0.35], target: [0, 0, 0.1] },
-  lingual: { position: [0, 0.35, -6.0], target: [0, 0, 0.1] },
-  reset: { position: [0, 0.35, 6.2], target: [0, 0, 0.1] },
+const THIRD_MOLAR_FDIS = ['18', '28', '38', '48'] as const;
+const VARIANT_MOLAR_FDIS = ['16', '26'] as const;
+const NOOP_RAYCAST: THREE.Mesh['raycast'] = () => undefined;
+
+const PERMANENT_ARCH_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
+  frontal: { position: [0, 0.4, 8.2], target: [0, 0.25, -0.25] },
+  lateral: { position: [8.6, 0.5, -0.5], target: [0, 0.35, -0.6] },
+  occlusal: { position: [0, 7.6, 0.45], target: [0, 0.1, -0.15] },
+  lingual: { position: [0, 0.45, -8.2], target: [0, 0.25, -0.25] },
+  reset: { position: [0, 0.4, 8.2], target: [0, 0.25, -0.25] },
+};
+
+const PRIMARY_ARCH_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
+  frontal: { position: [0, 0.25, 5.4], target: [0, 0, 0.15] },
+  lateral: { position: [5.4, 0.25, 0.15], target: [0, 0, 0.15] },
+  occlusal: { position: [0, 5.6, 0.35], target: [0, 0, 0.15] },
+  lingual: { position: [0, 0.25, -5.4], target: [0, 0, 0.15] },
+  reset: { position: [0, 0.25, 5.4], target: [0, 0, 0.15] },
 };
 
 const SINGLE_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
@@ -59,78 +103,188 @@ const SINGLE_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>>
   reset: { position: [0, 0.15, 4.1], target: [0, 0, 0] },
 };
 
-function buildGingivaTubeGeometry(
-  entries: readonly Dental3DToothEntry[],
-  arch: 'maxillary' | 'mandibular',
-): THREE.TubeGeometry | null {
-  const archTeeth = entries.filter((e) => e.arch === arch);
-  if (archTeeth.length < 4) return null;
-
-  const rightSide = archTeeth
-    .filter((e) => e.side === 'right')
-    .sort((a, b) => b.position - a.position);
-  const leftSide = archTeeth
-    .filter((e) => e.side === 'left')
-    .sort((a, b) => a.position - b.position);
-
-  const ordered = [...rightSide, ...leftSide];
-  const yOffset = arch === 'maxillary' ? 0.16 : -0.16;
-
-  const points = ordered.map(
-    (e) => new THREE.Vector3(e.archPose.x, e.archPose.y + yOffset, e.archPose.z),
-  );
-  const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.45);
-  return new THREE.TubeGeometry(curve, 64, 0.22, 16, false);
+interface ClassifiedBodyPartsMesh {
+  mesh: THREE.Mesh;
+  entry: BodyParts3DStructureEntry | undefined;
+  tissue: DentalTissueType;
+  material: THREE.MeshPhysicalMaterial;
 }
 
-interface ProceduralGingivaProps {
-  entries: readonly Dental3DToothEntry[];
-  visible: boolean;
+function resolveTissueType(entry: BodyParts3DStructureEntry | undefined): DentalTissueType {
+  if (!entry) return 'corticalBone';
+  switch (entry.role) {
+    case 'tooth':
+      return 'enamel';
+    case 'upper_gum':
+    case 'lower_gum':
+      return 'gingiva';
+    case 'right_maxilla':
+    case 'left_maxilla':
+    case 'mandible':
+      return 'corticalBone';
+  }
 }
 
-function ProceduralGingiva({ entries, visible }: ProceduralGingivaProps) {
-  const { upperGeo, lowerGeo } = useMemo(() => {
+interface BodyParts3DArchAssemblyProps {
+  selectedFdi: string;
+  hoveredFdi: string | null;
+  layers: AtlasLayerState;
+  ghostBoneActive: boolean;
+  molarVariant: MolarVariantId;
+  renderStyle: RenderStyle;
+  onSelectTooth: (fdi: string) => void;
+  onHoverChange: Dispatch<SetStateAction<string | null>>;
+}
+
+function BodyParts3DArchAssembly({
+  selectedFdi,
+  hoveredFdi,
+  layers,
+  ghostBoneActive,
+  molarVariant,
+  renderStyle,
+  onSelectTooth,
+  onHoverChange,
+}: BodyParts3DArchAssemblyProps) {
+  const gltf = useGLTF(BODYPARTS3D_GLB_PATH, '/draco/', false, configureDentalGltfLoader);
+
+  const { clonedScene, classifiedMeshes, createdMaterials } = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    root.updateMatrixWorld(true);
+
+    const items: ClassifiedBodyPartsMesh[] = [];
+    const mats: THREE.MeshPhysicalMaterial[] = [];
+
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+
+      const entry =
+        classifyBodyParts3DMeshName(obj.name) ??
+        (obj.parent ? classifyBodyParts3DMeshName(obj.parent.name) : undefined);
+
+      const tissue = resolveTissueType(entry);
+      const material = createDentalMaterial(tissue);
+      mats.push(material);
+      obj.material = material;
+
+      if (!entry || entry.role !== 'tooth') {
+        // Non-interactive anatomical context: never block pointer clicks on teeth
+        obj.raycast = NOOP_RAYCAST;
+      } else {
+        obj.userData.fdi = entry.fdi;
+      }
+
+      items.push({ mesh: obj, entry, tissue, material });
+    });
+
     return {
-      upperGeo: buildGingivaTubeGeometry(entries, 'maxillary'),
-      lowerGeo: buildGingivaTubeGeometry(entries, 'mandibular'),
+      clonedScene: root,
+      classifiedMeshes: items,
+      createdMaterials: mats,
     };
-  }, [entries]);
+  }, [gltf.scene]);
 
+  // Dispose only materials created for this cloned scene (never shared GLTF BufferGeometry)
   useEffect(() => {
     return () => {
-      upperGeo?.dispose();
-      lowerGeo?.dispose();
+      disposeMaterials(createdMaterials);
     };
-  }, [upperGeo, lowerGeo]);
+  }, [createdMaterials]);
 
-  if (!visible) return null;
+  // Reactive PBR updates & visibility toggles
+  useEffect(() => {
+    for (const { mesh, entry, tissue, material } of classifiedMeshes) {
+      if (!entry) {
+        mesh.visible = false;
+        continue;
+      }
+
+      if (entry.role === 'right_maxilla' || entry.role === 'left_maxilla') {
+        mesh.visible = layers.maxilla;
+        updateDentalMaterial(material, tissue, {
+          renderStyle,
+          ghosted: ghostBoneActive,
+        });
+      } else if (entry.role === 'mandible') {
+        mesh.visible = layers.mandible;
+        updateDentalMaterial(material, tissue, {
+          renderStyle,
+          ghosted: ghostBoneActive,
+        });
+      } else if (entry.role === 'upper_gum' || entry.role === 'lower_gum') {
+        mesh.visible = layers.gingiva;
+        updateDentalMaterial(material, tissue, {
+          renderStyle,
+          ghosted: ghostBoneActive,
+        });
+      } else {
+        const fdi = entry.fdi;
+        const replacedByVariant =
+          molarVariant !== 'standard' && (fdi === '16' || fdi === '26');
+        mesh.visible = layers.enamel && !replacedByVariant;
+
+        updateDentalMaterial(material, tissue, {
+          renderStyle,
+          selected: fdi === selectedFdi,
+          hovered: fdi === hoveredFdi,
+        });
+      }
+    }
+  }, [
+    classifiedMeshes,
+    ghostBoneActive,
+    hoveredFdi,
+    layers.enamel,
+    layers.gingiva,
+    layers.mandible,
+    layers.maxilla,
+    molarVariant,
+    renderStyle,
+    selectedFdi,
+  ]);
+
+  const handleClick = useCallback(
+    (e: ThreeEvent<MouseEvent>) => {
+      const fdi = e.object?.userData?.fdi as string | undefined;
+      if (!fdi) return;
+      e.stopPropagation();
+      onSelectTooth(fdi);
+    },
+    [onSelectTooth],
+  );
+
+  const handlePointerOver = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      const fdi = e.object?.userData?.fdi as string | undefined;
+      if (!fdi) return;
+      e.stopPropagation();
+      onHoverChange(fdi);
+    },
+    [onHoverChange],
+  );
+
+  const handlePointerOut = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      const fdi = e.object?.userData?.fdi as string | undefined;
+      if (!fdi) return;
+      e.stopPropagation();
+      onHoverChange((prev) => (prev === fdi ? null : prev));
+    },
+    [onHoverChange],
+  );
 
   return (
-    <group>
-      {upperGeo && (
-        <mesh geometry={upperGeo} raycast={() => undefined}>
-          <meshStandardMaterial
-            color="#D4847E"
-            roughness={0.55}
-            metalness={0.05}
-            transparent
-            opacity={0.34}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
-      {lowerGeo && (
-        <mesh geometry={lowerGeo} raycast={() => undefined}>
-          <meshStandardMaterial
-            color="#D4847E"
-            roughness={0.55}
-            metalness={0.05}
-            transparent
-            opacity={0.34}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
+    <group
+      position={BODYPARTS3D_METRICS.originOffset}
+      rotation={BODYPARTS3D_METRICS.alignRotation}
+      scale={BODYPARTS3D_METRICS.worldScale}
+    >
+      <primitive
+        object={clonedScene}
+        onClick={handleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      />
     </group>
   );
 }
@@ -141,6 +295,7 @@ interface ProceduralToothInternalsProps {
   visible: boolean;
   halfCut: boolean;
   normalizeSize: number;
+  renderStyle: RenderStyle;
 }
 
 /**
@@ -153,6 +308,7 @@ function ProceduralToothInternals({
   visible,
   halfCut,
   normalizeSize,
+  renderStyle,
 }: ProceduralToothInternalsProps) {
   const { dentinGeo, pulpGeos, scaleVec } = useMemo(() => {
     const { sizeX, sizeY, sizeZ } = entry.rawBounds;
@@ -161,14 +317,12 @@ function ProceduralToothInternals({
     const sy = (sizeY / maxDim) * normalizeSize;
     const sz = (sizeZ / maxDim) * normalizeSize;
 
-    const coronalSign = entry.canonicalFrame.coronalSignY; // -1 max (crown down), +1 mand (crown up)
+    const coronalSign = entry.canonicalFrame.coronalSignY;
     const cejY = entry.canonicalFrame.cejNormalizedY;
 
-    // Lathe profile in normalized [-0.5 .. +0.5] Y space (generated upright, flipped by coronalSign)
     const thetaLength = halfCut ? Math.PI : Math.PI * 2;
     const thetaStart = halfCut ? Math.PI * 0.5 : 0;
 
-    // Dentin outer silhouette (slightly inside enamel crown, tapered along root)
     const dentinPts: THREE.Vector2[] = [
       new THREE.Vector2(0.01, -0.45),
       new THREE.Vector2(0.11, -0.34),
@@ -185,7 +339,6 @@ function ProceduralToothInternals({
     }
     const dentin = new THREE.LatheGeometry(dentinPts, 28, thetaStart, thetaLength);
 
-    // Pulp chamber + canals
     const pulps: THREE.BufferGeometry[] = [];
     const chamberCenterY = coronalSign * Math.max(0.08, Math.abs(cejY) * 0.55 + 0.06);
     const chamber = new THREE.SphereGeometry(0.14, 18, 16);
@@ -222,12 +375,39 @@ function ProceduralToothInternals({
     rootCount,
   ]);
 
+  const { dentinMat, pulpMat } = useMemo(
+    () => ({
+      dentinMat: createDentalMaterial('dentin'),
+      pulpMat: createDentalMaterial('pulp'),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    updateDentalMaterial(dentinMat, 'dentin', {
+      renderStyle,
+      opacity: halfCut ? 0.92 : 0.74,
+    });
+    updateDentalMaterial(pulpMat, 'pulp', {
+      renderStyle,
+      emissiveColor: renderStyle === 'specimen' ? '#991B1B' : undefined,
+      emissiveIntensity: renderStyle === 'specimen' ? 0.28 : undefined,
+    });
+  }, [dentinMat, halfCut, pulpMat, renderStyle]);
+
   useEffect(() => {
     return () => {
       dentinGeo.dispose();
       for (const g of pulpGeos) g.dispose();
     };
   }, [dentinGeo, pulpGeos]);
+
+  useEffect(() => {
+    return () => {
+      dentinMat.dispose();
+      pulpMat.dispose();
+    };
+  }, [dentinMat, pulpMat]);
 
   if (!visible) return null;
 
@@ -239,93 +419,10 @@ function ProceduralToothInternals({
 
   return (
     <group scale={finalScale}>
-      <mesh geometry={dentinGeo} raycast={() => undefined}>
-        <meshStandardMaterial
-          color="#DFD5C3"
-          roughness={0.62}
-          metalness={0.04}
-          side={THREE.DoubleSide}
-          transparent
-          opacity={halfCut ? 0.92 : 0.72}
-        />
-      </mesh>
+      <mesh geometry={dentinGeo} material={dentinMat} raycast={NOOP_RAYCAST} />
       {pulpGeos.map((geo, idx) => (
-        <mesh key={idx} geometry={geo} raycast={() => undefined}>
-          <meshStandardMaterial
-            color="#C96A63"
-            emissive="#991B1B"
-            emissiveIntensity={0.28}
-            roughness={0.42}
-            metalness={0.05}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+        <mesh key={idx} geometry={geo} material={pulpMat} raycast={NOOP_RAYCAST} />
       ))}
-    </group>
-  );
-}
-
-interface SelectableArchToothProps {
-  entry: Dental3DToothEntry;
-  selected: boolean;
-  hovered: boolean;
-  enamelVisible: boolean;
-  nomenclature: NomenclatureSystem;
-  onSelect: (fdi: string) => void;
-  onHoverChange: (fdi: string | null) => void;
-}
-
-function SelectableArchTooth({
-  entry,
-  selected,
-  hovered,
-  enamelVisible,
-  nomenclature,
-  onSelect,
-  onHoverChange,
-}: SelectableArchToothProps) {
-  const tooth = getToothByFdi(entry.fdi);
-  const rotZ =
-    entry.archPose.rotZ +
-    (INVERTED_MAXILLARY_VARIANT_PATHS.has(entry.glbPath) ? Math.PI : 0);
-
-  return (
-    <group position={[entry.archPose.x, entry.archPose.y, entry.archPose.z]}>
-      <AnatomicalModel
-        url={entry.glbPath}
-        rotation={[entry.archPose.rotX, entry.archPose.rotY, rotZ]}
-        scale={entry.archPose.scale}
-        mirrorX={entry.mirrorX}
-        normalizeSize={0.82}
-        selected={selected}
-        hovered={hovered}
-        visible={enamelVisible}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(entry.fdi);
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          onHoverChange(entry.fdi);
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          onHoverChange(null);
-          document.body.style.cursor = 'auto';
-        }}
-      />
-
-      {selected && (
-        <SpriteLabel3D
-          position={[0, entry.arch === 'maxillary' ? -0.52 : 0.52, 0.15]}
-          text={formatToothCode(tooth, nomenclature)}
-          color="#F59E0B"
-          borderColor="#F59E0B"
-          bgColor="rgba(17, 19, 24, 0.92)"
-          scale={0.28}
-        />
-      )}
     </group>
   );
 }
@@ -339,6 +436,8 @@ export function Atlas3DStage({
 }: Atlas3DStageProps): ReactElement {
   const { t, term } = useT();
   const renderStyle = useSimStore((s) => s.renderStyle);
+  const globalLayers = useSimStore((s) => s.layers);
+  const viewMode = useSimStore((s) => s.viewMode);
 
   const [viewStyle, setViewStyle] = useState<Atlas3DViewStyle>('arch');
   const [crossSection, setCrossSection] = useState(false);
@@ -346,22 +445,39 @@ export function Atlas3DStage({
   const [layersOpen, setLayersOpen] = useState(false);
   const [hoveredFdi, setHoveredFdi] = useState<string | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('frontal');
+  const [nomenclatureMode, setNomenclatureMode] = useState<Nomenclature3DMode>('full');
+  const [ghostBoneActive, setGhostBoneActive] = useState(false);
 
   const [layers, setLayers] = useState<AtlasLayerState>({
-    maxilla: false,
-    mandible: false,
+    maxilla: true,
+    mandible: true,
     gingiva: true,
     enamel: true,
     dentinPulp: true,
   });
 
   const popoverRef = useRef<HTMLDivElement>(null);
+  const prevSelectedFdiRef = useRef(selectedFdi);
+
+  useEffect(() => {
+    document.body.style.cursor = hoveredFdi ? 'pointer' : 'auto';
+  }, [hoveredFdi]);
 
   useEffect(() => {
     return () => {
       document.body.style.cursor = 'auto';
     };
   }, []);
+
+  // Automatically enable ghost-through-bone when a permanent tooth is selected via search/2D chart
+  useEffect(() => {
+    if (prevSelectedFdiRef.current !== selectedFdi) {
+      prevSelectedFdiRef.current = selectedFdi;
+      if (dentitionMode === 'permanent' && viewStyle === 'arch') {
+        setGhostBoneActive(true);
+      }
+    }
+  }, [dentitionMode, selectedFdi, viewStyle]);
 
   useEffect(() => {
     if (!layersOpen) return;
@@ -381,17 +497,21 @@ export function Atlas3DStage({
     };
   }, [layersOpen]);
 
-  const archEntries = useMemo(() => {
-    const base = getArch3DEntries(dentitionMode);
-    if (dentitionMode !== 'permanent' || molarVariant === 'standard') {
-      return base;
-    }
-    return base.map((entry) =>
-      entry.fdi === '16' || entry.fdi === '26'
-        ? getTooth3DEntry(entry.fdi, molarVariant)
-        : entry,
-    );
-  }, [dentitionMode, molarVariant]);
+  const handleSelectTooth3D = useCallback(
+    (fdi: string) => {
+      prevSelectedFdiRef.current = fdi;
+      onSelectTooth(fdi);
+      if (dentitionMode === 'permanent' && viewStyle === 'arch') {
+        setGhostBoneActive(true);
+      }
+    },
+    [dentitionMode, onSelectTooth, viewStyle],
+  );
+
+  const primaryEntries = useMemo(
+    () => (dentitionMode === 'primary' ? getArch3DEntries('primary') : []),
+    [dentitionMode],
+  );
 
   const selectedEntry = useMemo(
     () => getTooth3DEntry(selectedFdi, molarVariant),
@@ -415,15 +535,36 @@ export function Atlas3DStage({
   const isCustomized =
     viewStyle === 'single' ||
     crossSection ||
-    layers.maxilla ||
-    layers.mandible ||
+    ghostBoneActive ||
+    !layers.maxilla ||
+    !layers.mandible ||
     !layers.gingiva ||
     !layers.enamel ||
     !layers.dentinPulp ||
     (dentitionMode === 'permanent' && molarVariant !== 'standard');
 
+  const activePresets =
+    viewStyle === 'single'
+      ? SINGLE_CAMERA_PRESETS
+      : dentitionMode === 'primary'
+        ? PRIMARY_ARCH_CAMERA_PRESETS
+        : PERMANENT_ARCH_CAMERA_PRESETS;
+
   const toolsOverlay = (
-    <div ref={popoverRef} className="relative flex items-center gap-1">
+    <div ref={popoverRef} className="relative flex items-center gap-1.5">
+      {viewStyle === 'arch' && viewMode !== 'combined' && (
+        <div className="hidden lg:flex items-center">
+          <NomenclatureModeBar
+            mode={nomenclatureMode}
+            onModeChange={setNomenclatureMode}
+            showGhostBoneToggle={dentitionMode === 'permanent'}
+            ghostBoneActive={ghostBoneActive}
+            onToggleGhostBone={() => setGhostBoneActive((v) => !v)}
+            placement="inline"
+          />
+        </div>
+      )}
+
       <button
         type="button"
         aria-expanded={layersOpen}
@@ -483,6 +624,33 @@ export function Atlas3DStage({
               {term(t.atlas.viewer3d.singleMode)}
             </button>
           </div>
+
+          {/* Ghost-Through-Bone Toggle (Permanent Arch) */}
+          {dentitionMode === 'permanent' && viewStyle === 'arch' && (
+            <button
+              type="button"
+              onClick={() => setGhostBoneActive((v) => !v)}
+              className={`flex items-center justify-between gap-2 w-full px-2 py-1.5 mb-1.5 rounded-[var(--radius-sm)] border text-[11px] font-medium transition-colors cursor-pointer ${
+                ghostBoneActive
+                  ? 'border-[var(--accent-amber-bright)] bg-[rgba(245,158,11,0.14)] text-[var(--accent-amber-bright)]'
+                  : 'border-[var(--stage-border)] bg-transparent text-[var(--stage-ink)] hover:bg-[rgba(245,245,247,0.06)]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Eye size={12} strokeWidth={1.5} />
+                <span>{term(t.atlas.viewer3d.ghostBoneToggle)}</span>
+              </span>
+              <span
+                className={`inline-flex items-center justify-center w-4 h-4 rounded-[3px] border ${
+                  ghostBoneActive
+                    ? 'border-[var(--accent-amber-bright)] bg-[rgba(245,158,11,0.2)] text-[var(--accent-amber-bright)]'
+                    : 'border-[var(--stage-border)] text-transparent'
+                }`}
+              >
+                <Check size={10} strokeWidth={2.2} />
+              </span>
+            </button>
+          )}
 
           {/* Procedural Cross-Section Cutaway Toggle */}
           <button
@@ -597,13 +765,44 @@ export function Atlas3DStage({
     </div>
   );
 
+  const hudOverlay =
+    viewStyle === 'arch' ? (
+      <>
+        {/* Mobile & Tablet compact Nomenclature + Ghost bar cleanly below simulatedNotice */}
+        <div
+          data-no-pan="true"
+          onPointerDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          className={`${viewMode === 'combined' ? '' : 'lg:hidden '}absolute top-[66px] right-2 sm:top-[72px] sm:right-3 z-10 max-w-[calc(100%-16px)] flex justify-end`}
+        >
+          <NomenclatureModeBar
+            mode={nomenclatureMode}
+            onModeChange={setNomenclatureMode}
+            showGhostBoneToggle={dentitionMode === 'permanent'}
+            ghostBoneActive={ghostBoneActive}
+            onToggleGhostBone={() => setGhostBoneActive((v) => !v)}
+            placement={viewMode === 'combined' ? 'auto' : 'stacked'}
+          />
+        </div>
+
+        <NomenclatureHoverTooltip
+          hoveredFdi={hoveredFdi}
+          nomenclature={nomenclature}
+        />
+      </>
+    ) : null;
+
   return (
     <Dental3DViewer
-      presets={viewStyle === 'single' ? SINGLE_CAMERA_PRESETS : ARCH_CAMERA_PRESETS}
+      presets={activePresets}
       activePreset={cameraPreset}
       onPresetChange={(p) => setCameraPreset(p === 'reset' ? 'frontal' : p)}
       onWebGLError={onWebGLError}
       toolsOverlay={toolsOverlay}
+      hudOverlay={hudOverlay}
+      showContactShadows={viewStyle === 'arch' && dentitionMode === 'permanent'}
+      contactShadowY={BODYPARTS3D_METRICS.archBounds.min[1] - 0.18}
+      onPointerMissed={() => setGhostBoneActive(false)}
       simulatedNotice={
         viewStyle === 'single'
           ? `${formatToothCode(selectedTooth, nomenclature)} · ${
@@ -616,55 +815,153 @@ export function Atlas3DStage({
     >
       {viewStyle === 'arch' ? (
         <group>
-          {/* Optional Maxilla & Palatine GLB Skeletal Context */}
-          {layers.maxilla && (
-            <AnatomicalModel
-              url={JAW_3D_ASSETS.maxilla}
-              position={[0, 1.56, -0.04]}
-              normalizeSize={5.3}
-              opacity={0.44}
-              nonInteractive
-            />
+          {dentitionMode === 'permanent' ? (
+            <>
+              {/* Unified Single-Donor BodyParts3D Permanent Dentition + Gingiva + Maxilla + Mandible */}
+              <BodyParts3DArchAssembly
+                selectedFdi={selectedEntry.fdi}
+                hoveredFdi={hoveredFdi}
+                layers={layers}
+                ghostBoneActive={ghostBoneActive}
+                molarVariant={molarVariant}
+                renderStyle={renderStyle}
+                onSelectTooth={handleSelectTooth3D}
+                onHoverChange={setHoveredFdi}
+              />
+
+              {/* Complementary University of Dundee Third Molars (18, 28, 38, 48) */}
+              {THIRD_MOLAR_FDIS.map((fdi) => {
+                const pose = getThirdMolarAnchorPose(fdi);
+                const entry = getTooth3DEntry(fdi);
+                return (
+                  <AnatomicalModel
+                    key={fdi}
+                    url={entry.glbPath}
+                    position={pose.position}
+                    rotation={pose.rotation}
+                    scale={pose.scale}
+                    mirrorX={pose.mirrorX}
+                    normalizeSize={1.0}
+                    tissueType="enamel"
+                    selected={selectedEntry.fdi === fdi}
+                    hovered={hoveredFdi === fdi}
+                    visible={layers.enamel}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectTooth3D(fdi);
+                    }}
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      setHoveredFdi(fdi);
+                    }}
+                    onPointerOut={(e) => {
+                      e.stopPropagation();
+                      setHoveredFdi((prev) => (prev === fdi ? null : prev));
+                    }}
+                  />
+                );
+              })}
+
+              {/* Complementary University of Dundee 16/26 Variants (Carabelli / Two Canals) */}
+              {molarVariant !== 'standard' &&
+                VARIANT_MOLAR_FDIS.map((fdi) => {
+                  const bpEntry = BODYPARTS3D_TOOTH_BY_FDI.get(fdi);
+                  if (!bpEntry) return null;
+                  const variantPath = MOLAR_16_26_VARIANTS[molarVariant];
+                  const rotZ = INVERTED_MAXILLARY_VARIANT_PATHS.has(variantPath)
+                    ? Math.PI
+                    : 0;
+                  const longestRaw = Math.max(
+                    bpEntry.rawBounds.size[0],
+                    bpEntry.rawBounds.size[1],
+                    bpEntry.rawBounds.size[2],
+                  );
+                  const worldHeight = longestRaw * BODYPARTS3D_METRICS.worldScale;
+
+                  return (
+                    <AnatomicalModel
+                      key={`${fdi}-${molarVariant}`}
+                      url={variantPath}
+                      position={bpEntry.worldCenter}
+                      rotation={[0, 0, rotZ]}
+                      mirrorX={fdi === '16'}
+                      normalizeSize={worldHeight}
+                      tissueType={molarVariant === 'two_canals' ? undefined : 'enamel'}
+                      selected={selectedEntry.fdi === fdi}
+                      hovered={hoveredFdi === fdi}
+                      visible={layers.enamel}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectTooth3D(fdi);
+                      }}
+                      onPointerOver={(e) => {
+                        e.stopPropagation();
+                        setHoveredFdi(fdi);
+                      }}
+                      onPointerOut={(e) => {
+                        e.stopPropagation();
+                        setHoveredFdi((prev) => (prev === fdi ? null : prev));
+                      }}
+                    />
+                  );
+                })}
+            </>
+          ) : (
+            /* Primary Dentition: All 20 University of Dundee primary teeth (51–85), zero tube gingiva */
+            primaryEntries.map((entry) => (
+              <AnatomicalModel
+                key={entry.fdi}
+                url={entry.glbPath}
+                position={[entry.archPose.x, entry.archPose.y, entry.archPose.z]}
+                rotation={[entry.archPose.rotX, entry.archPose.rotY, entry.archPose.rotZ]}
+                scale={entry.archPose.scale}
+                mirrorX={entry.mirrorX}
+                normalizeSize={0.82}
+                tissueType="enamel"
+                selected={selectedEntry.fdi === entry.fdi}
+                hovered={hoveredFdi === entry.fdi}
+                visible={layers.enamel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelectTooth3D(entry.fdi);
+                }}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoveredFdi(entry.fdi);
+                }}
+                onPointerOut={(e) => {
+                  e.stopPropagation();
+                  setHoveredFdi((prev) => (prev === entry.fdi ? null : prev));
+                }}
+              />
+            ))
           )}
 
-          {/* Optional NIH 3D Mandible Bone Context (tinted from raw dark grey to cortical bone) */}
-          {layers.mandible && (
-            <AnatomicalModel
-              url={JAW_3D_ASSETS.mandible}
-              position={[0, -0.46, -0.58]}
-              normalizeSize={5.7}
-              tintColor="#E5DAC6"
-              opacity={0.46}
-              nonInteractive
-            />
-          )}
-
-          {/* Procedural Gingiva Arch Collar */}
-          <ProceduralGingiva entries={archEntries} visible={layers.gingiva} />
-
-          {/* All 32 Permanent or 20 Primary Selectable 3D Teeth */}
-          {archEntries.map((entry) => (
-            <SelectableArchTooth
-              key={entry.fdi}
-              entry={entry}
-              selected={entry.fdi === selectedEntry.fdi}
-              hovered={entry.fdi === hoveredFdi}
-              enamelVisible={layers.enamel}
-              nomenclature={nomenclature}
-              onSelect={onSelectTooth}
-              onHoverChange={setHoveredFdi}
-            />
-          ))}
+          {/* Full 3D Nomenclature Overlay, Quadrants, Midline & Orientation Compass */}
+          <Nomenclature3DOverlay
+            mode={nomenclatureMode}
+            visible={globalLayers.labels}
+            dentitionMode={dentitionMode}
+            nomenclature={nomenclature}
+            selectedFdi={selectedEntry.fdi}
+            hoveredFdi={hoveredFdi}
+          />
         </group>
       ) : (
         <group>
-          {/* Isolated Selected Tooth */}
+          {/* Isolated Selected Tooth with PBR Enamel (or preserved Two Canals) */}
           {layers.enamel && (
             <AnatomicalModel
               url={selectedEntry.glbPath}
               rotation={[0, 0, singleRotZ]}
               mirrorX={selectedEntry.mirrorX}
               normalizeSize={2.35}
+              tissueType={
+                molarVariant === 'two_canals' &&
+                (selectedEntry.fdi === '16' || selectedEntry.fdi === '26')
+                  ? undefined
+                  : 'enamel'
+              }
               opacity={
                 crossSection
                   ? 0.9
@@ -683,7 +980,20 @@ export function Atlas3DStage({
             visible={layers.dentinPulp && (crossSection || !layers.enamel)}
             halfCut={crossSection}
             normalizeSize={2.28}
+            renderStyle={renderStyle}
           />
+
+          {/* Selected Tooth Code Label in Single-Tooth View */}
+          {globalLayers.labels && nomenclatureMode !== 'hidden' && (
+            <SpriteLabel3D
+              position={[0, 1.38, 0]}
+              text={formatToothCode(selectedTooth, nomenclature)}
+              color="#F59E0B"
+              borderColor="#F59E0B"
+              bgColor="rgba(17, 19, 24, 0.94)"
+              scale={0.24}
+            />
+          )}
         </group>
       )}
     </Dental3DViewer>

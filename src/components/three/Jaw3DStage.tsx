@@ -1,18 +1,30 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { Line } from '@react-three/drei';
+import { Line, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Check, Layers } from 'lucide-react';
 import * as THREE from 'three';
-import { JAW_3D_ASSETS } from '../../anatomy/dental3dManifest';
+import {
+  BODYPARTS3D_GLB_PATH,
+  BODYPARTS3D_METRICS,
+  classifyBodyParts3DMeshName,
+} from '../../anatomy/bodyParts3dManifest';
 import { getEminenceYMm } from '../../engine/jawKinematics';
 import type { JawInput, JawOutput } from '../../engine/types';
 import { useT } from '../../i18n';
-import { AnatomicalModel } from './AnatomicalModel';
+import { useSimStore } from '../../store/useSimStore';
+import { configureDentalGltfLoader } from './AnatomicalModel';
+import {
+  createDentalMaterial,
+  disposeMaterials,
+  updateDentalMaterial,
+  type DentalTissueType,
+} from './dentalMaterials';
 import {
   Dental3DViewer,
   type CameraPresetId,
   type CameraPresetTarget,
 } from './Dental3DViewer';
+import { SpriteLabel3D } from './SpriteLabel3D';
 
 export interface Jaw3DStageProps {
   input: JawInput;
@@ -27,51 +39,29 @@ interface JawLayerState {
   path: boolean;
 }
 
-/**
- * Calibrated millimeter-to-world conversion derived from inspected GLB bounds:
- * - mandible.glb: maxDim = 112.247 mm -> normalizeSize = 4.041 world units
- * - maxilla_and_palatine.glb: maxDim = 9.593 cm (95.93 mm) -> normalizeSize = 3.453 world units
- */
-const MM_TO_WORLD = 0.036;
-const MANDIBLE_NORMALIZE_SIZE = 112.247 * MM_TO_WORLD;
-const MAXILLA_NORMALIZE_SIZE = 95.93 * MM_TO_WORLD;
+interface ClonedMeshMaterialEntry {
+  mat: THREE.MeshPhysicalMaterial;
+  tissue: DentalTissueType;
+}
 
-/** Rigid alignment correcting CT-scan roll/yaw/pitch of mandible.glb so both condyles share Y/Z */
-const MANDIBLE_ALIGN_ROTATION: [number, number, number] = [-0.2, -0.105, 0.085];
+const NOOP_RAYCAST = () => undefined;
 
-/** Offset placing the aligned bilateral condylar midpoint exactly at pivot origin [0, 0, 0] */
-const MANDIBLE_PIVOT_OFFSET: [number, number, number] = [
-  2.21 * MM_TO_WORLD,
-  -40.48 * MM_TO_WORLD,
-  35.41 * MM_TO_WORLD,
-];
-
-/** Bilateral condylar half-width in world units (~48.37 mm from midline) */
-const CONDYLE_HALF_WIDTH = 48.37 * MM_TO_WORLD;
-
-/** Resting bilateral condylar hinge pivot in world coordinates */
-const CONDYLE_REST_Y = 0.72;
-const CONDYLE_REST_Z = -1.25;
-
-/** Fixed cranium/maxilla world placement aligning upper incisors in natural overjet/overbite */
-const MAXILLA_POSITION: [number, number, number] = [0.014, 0.226, 0.379];
-
-/** Local offset of lower incisal tip relative to condylar pivot origin (world units) */
+const CONDYLE_PIVOT = BODYPARTS3D_METRICS.condylePivot;
+const CONDYLE_HALF_WIDTH = BODYPARTS3D_METRICS.condyleHalfWidth;
+const MM_TO_WORLD = BODYPARTS3D_METRICS.mmToWorld;
+const UPPER_INCISOR_WORLD = BODYPARTS3D_METRICS.upperIncisorWorld;
 const LOWER_INCISOR_LOCAL: [number, number, number] = [
-  (-5.14 + 2.21) * MM_TO_WORLD,
-  (-13.41 - 40.48) * MM_TO_WORLD,
-  (38.38 + 35.41) * MM_TO_WORLD,
+  BODYPARTS3D_METRICS.lowerIncisorWorld[0] - CONDYLE_PIVOT[0],
+  BODYPARTS3D_METRICS.lowerIncisorWorld[1] - CONDYLE_PIVOT[1],
+  BODYPARTS3D_METRICS.lowerIncisorWorld[2] - CONDYLE_PIVOT[2],
 ];
-
-/** World position of upper central incisal edge */
-const UPPER_INCISOR_WORLD: [number, number, number] = [-0.08, -1.14, 1.46];
 
 const JAW_CAMERA_PRESETS: Partial<Record<CameraPresetId, CameraPresetTarget>> = {
-  lateral: { position: [6.5, 0.25, 0.15], target: [0, -0.35, 0.1] },
-  frontal: { position: [0, 0.15, 6.7], target: [0, -0.35, 0.1] },
-  occlusal: { position: [0, 6.8, 0.45], target: [0, -0.25, 0.1] },
-  lingual: { position: [0, 0.35, -6.7], target: [0, -0.3, 0.05] },
-  reset: { position: [6.5, 0.25, 0.15], target: [0, -0.35, 0.1] },
+  lateral: { position: [13.0, 1.25, -0.95], target: [0, 0.75, -0.95] },
+  frontal: { position: [0, 1.1, 11.8], target: [0, 0.85, -0.95] },
+  occlusal: { position: [0, 13.2, -0.4], target: [0, 0.6, -0.95] },
+  lingual: { position: [0, 1.1, -13.6], target: [0, 0.85, -0.95] },
+  reset: { position: [13.0, 1.25, -0.95], target: [0, 0.75, -0.95] },
 };
 
 function getEminenceSlopeDyDt(tMm: number): number {
@@ -84,40 +74,84 @@ function getEminenceTiltDeg(tMm: number): number {
   return -(Math.atan2(getEminenceSlopeDyDt(clamped), 1) * 180) / Math.PI;
 }
 
-function getDiscColor(discState: JawInput['discState'], output: JawOutput): {
-  color: string;
-  emissive: string;
-  emissiveIntensity: number;
+function buildAssemblyFromScene(
+  sourceScene: THREE.Object3D,
+  assembly: 'upper' | 'lower',
+): {
+  root: THREE.Object3D;
+  materials: ClonedMeshMaterialEntry[];
 } {
-  if (discState === 'closed_lock' || output.isLocked) {
-    return { color: '#EF4444', emissive: '#991B1B', emissiveIntensity: 0.42 };
-  }
-  if (discState === 'ddwr' && !output.isDiscRecaptured) {
-    return {
-      color: '#F59E0B',
-      emissive: '#B45309',
-      emissiveIntensity: output.isClickZone ? 0.65 : 0.36,
-    };
-  }
-  return { color: '#7DD3FC', emissive: '#0284C7', emissiveIntensity: 0.26 };
+  const root = sourceScene.clone(true);
+  root.updateMatrixWorld(true);
+  const materials: ClonedMeshMaterialEntry[] = [];
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.raycast = NOOP_RAYCAST;
+
+    const entry = classifyBodyParts3DMeshName(obj.name);
+    if (!entry) {
+      obj.visible = false;
+      return;
+    }
+
+    let tissue: DentalTissueType | null = null;
+    if (assembly === 'upper') {
+      if (entry.role === 'right_maxilla' || entry.role === 'left_maxilla') {
+        tissue = 'corticalBone';
+      } else if (entry.role === 'upper_gum') {
+        tissue = 'gingiva';
+      } else if (entry.role === 'tooth' && entry.arch === 'maxillary') {
+        tissue = 'enamel';
+      }
+    } else {
+      if (entry.role === 'mandible') {
+        tissue = 'corticalBone';
+      } else if (entry.role === 'lower_gum') {
+        tissue = 'gingiva';
+      } else if (entry.role === 'tooth' && entry.arch === 'mandibular') {
+        tissue = 'enamel';
+      }
+    }
+
+    if (!tissue) {
+      obj.visible = false;
+      return;
+    }
+
+    obj.visible = true;
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(() => {
+        const subMat = createDentalMaterial(tissue);
+        materials.push({ mat: subMat, tissue });
+        return subMat;
+      });
+    } else {
+      const mat = createDentalMaterial(tissue);
+      materials.push({ mat, tissue });
+      obj.material = mat;
+    }
+  });
+
+  return { root, materials };
 }
 
 function buildBiconcaveDiscGeometry(): THREE.BufferGeometry {
   const s = MM_TO_WORLD;
   const shape = new THREE.Shape();
   // Biconcave sagittal profile in (z_anterior, y_superior) around condyle center
-  shape.moveTo(5.8 * s, 3.1 * s);
-  shape.quadraticCurveTo(3.8 * s, 6.5 * s, 0, 5.6 * s);
-  shape.quadraticCurveTo(-4.4 * s, 6.8 * s, -6.2 * s, 4.1 * s);
-  shape.quadraticCurveTo(-3.6 * s, 3.9 * s, 0, 4.5 * s);
-  shape.quadraticCurveTo(3.6 * s, 3.7 * s, 5.8 * s, 3.1 * s);
+  shape.moveTo(5.8 * s, 2.9 * s);
+  shape.quadraticCurveTo(3.8 * s, 6.2 * s, 0, 5.3 * s);
+  shape.quadraticCurveTo(-4.4 * s, 6.5 * s, -6.2 * s, 3.8 * s);
+  shape.quadraticCurveTo(-3.6 * s, 3.6 * s, 0, 4.2 * s);
+  shape.quadraticCurveTo(3.6 * s, 3.4 * s, 5.8 * s, 2.9 * s);
 
-  const depth = 0.28;
+  const depth = 7.4 * s;
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
-    bevelSize: 0.014,
-    bevelThickness: 0.014,
+    bevelSize: 0.35 * s,
+    bevelThickness: 0.35 * s,
     bevelSegments: 3,
     curveSegments: 16,
   });
@@ -131,23 +165,23 @@ function buildCondylePathTubeGeometry(sideSign: -1 | 1): THREE.TubeGeometry {
   const x = sideSign * CONDYLE_HALF_WIDTH;
   const pts: THREE.Vector3[] = [];
   for (let t = -1; t <= 15; t += 0.5) {
-    const y = CONDYLE_REST_Y - getEminenceYMm(Math.max(0, t)) * MM_TO_WORLD;
-    const z = CONDYLE_REST_Z + t * MM_TO_WORLD;
+    const y = CONDYLE_PIVOT[1] - getEminenceYMm(Math.max(0, t)) * MM_TO_WORLD;
+    const z = CONDYLE_PIVOT[2] + t * MM_TO_WORLD;
     pts.push(new THREE.Vector3(x, y, z));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
-  return new THREE.TubeGeometry(curve, 48, 0.015, 10, false);
+  return new THREE.TubeGeometry(curve, 48, 0.35 * MM_TO_WORLD, 10, false);
 }
 
 function buildEminenceRoofPoints(sideSign: -1 | 1): [number, number, number][] {
   const x = sideSign * CONDYLE_HALF_WIDTH;
-  const clearanceMm = 6.9;
+  const clearanceMm = 6.6;
   const pts: [number, number, number][] = [];
 
   for (let t = -6; t < 0; t += 1) {
-    const postDrop = t < -2 ? Math.pow((-2 - t) / 4, 1.4) * 5.2 : 0;
+    const postDrop = t < -2 ? Math.pow((-2 - t) / 4, 1.4) * 5.0 : 0;
     const yMm = clearanceMm - postDrop;
-    pts.push([x, CONDYLE_REST_Y + yMm * MM_TO_WORLD, CONDYLE_REST_Z + t * MM_TO_WORLD]);
+    pts.push([x, CONDYLE_PIVOT[1] + yMm * MM_TO_WORLD, CONDYLE_PIVOT[2] + t * MM_TO_WORLD]);
   }
 
   for (let t = 0; t <= 15.5; t += 0.5) {
@@ -157,8 +191,8 @@ function buildEminenceRoofPoints(sideSign: -1 | 1): [number, number, number][] {
     // Normal pointing superior-anteriorly away from condyle
     const nz = dyDt / normLen;
     const ny = 1 / normLen;
-    const yWorld = CONDYLE_REST_Y + (-yEm + ny * clearanceMm) * MM_TO_WORLD;
-    const zWorld = CONDYLE_REST_Z + (t + nz * clearanceMm) * MM_TO_WORLD;
+    const yWorld = CONDYLE_PIVOT[1] + (-yEm + ny * clearanceMm) * MM_TO_WORLD;
+    const zWorld = CONDYLE_PIVOT[2] + (t + nz * clearanceMm) * MM_TO_WORLD;
     pts.push([x, yWorld, zWorld]);
   }
 
@@ -182,8 +216,8 @@ function ClickPulseRing({ visible }: { visible: boolean }) {
   if (!visible) return null;
 
   return (
-    <mesh ref={meshRef} position={[0, 5.0 * MM_TO_WORLD, 0]} rotation={[0, Math.PI / 2, 0]}>
-      <torusGeometry args={[0.26, 0.014, 12, 32]} />
+    <mesh ref={meshRef} position={[0, 4.8 * MM_TO_WORLD, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <torusGeometry args={[6.8 * MM_TO_WORLD, 0.36 * MM_TO_WORLD, 12, 32]} />
       <meshBasicMaterial color="#FBBF24" transparent opacity={0.75} depthWrite={false} />
     </mesh>
   );
@@ -195,6 +229,9 @@ export function Jaw3DStage({
   onWebGLError,
 }: Jaw3DStageProps): ReactElement {
   const { t, term } = useT();
+  const renderStyle = useSimStore((s) => s.renderStyle);
+  const showLabels = useSimStore((s) => s.layers.labels);
+
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('lateral');
   const [layersOpen, setLayersOpen] = useState(false);
   const [layers, setLayers] = useState<JawLayerState>({
@@ -205,6 +242,68 @@ export function Jaw3DStage({
   });
 
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  const gltf = useGLTF(BODYPARTS3D_GLB_PATH, '/draco/', false, configureDentalGltfLoader);
+
+  // Clone BodyParts3D single-donor GLTF scene into fixed upper & articulated lower assemblies
+  const { upperScene, lowerScene, assemblyMaterials } = useMemo(() => {
+    const upper = buildAssemblyFromScene(gltf.scene, 'upper');
+    const lower = buildAssemblyFromScene(gltf.scene, 'lower');
+    return {
+      upperScene: upper.root,
+      lowerScene: lower.root,
+      assemblyMaterials: [...upper.materials, ...lower.materials],
+    };
+  }, [gltf.scene]);
+
+  // Calibrated PBR material for bilateral articular discs
+  const discMaterial = useMemo(
+    () =>
+      createDentalMaterial('articularDisc', {
+        renderStyle,
+        discState: input.discState,
+        isDiscRecaptured: output.isDiscRecaptured,
+        isClickZone: output.isClickZone,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Dispose only cloned/created materials (never shared BufferGeometry from useGLTF cache)
+  useEffect(() => {
+    return () => {
+      disposeMaterials(assemblyMaterials.map((item) => item.mat));
+    };
+  }, [assemblyMaterials]);
+
+  useEffect(() => {
+    return () => {
+      discMaterial.dispose();
+    };
+  }, [discMaterial]);
+
+  // Sync anatomical assembly materials with RenderStyle
+  useEffect(() => {
+    for (const item of assemblyMaterials) {
+      updateDentalMaterial(item.mat, item.tissue, { renderStyle });
+    }
+  }, [assemblyMaterials, renderStyle]);
+
+  // Sync articular disc material with discState, recapture/click status, and RenderStyle
+  useEffect(() => {
+    updateDentalMaterial(discMaterial, 'articularDisc', {
+      renderStyle,
+      discState: input.discState,
+      isDiscRecaptured: output.isDiscRecaptured,
+      isClickZone: output.isClickZone,
+    });
+  }, [
+    discMaterial,
+    renderStyle,
+    input.discState,
+    output.isDiscRecaptured,
+    output.isClickZone,
+  ]);
 
   useEffect(() => {
     if (!layersOpen) return;
@@ -224,7 +323,7 @@ export function Jaw3DStage({
     };
   }, [layersOpen]);
 
-  // Procedural geometries with deterministic disposal on unmount
+  // Procedural TMJ overlay geometries with deterministic disposal on unmount
   const { discGeo, rightPathGeo, leftPathGeo, rightRoofPts, leftRoofPts } = useMemo(() => {
     return {
       discGeo: buildBiconcaveDiscGeometry(),
@@ -244,8 +343,8 @@ export function Jaw3DStage({
   }, [discGeo, rightPathGeo, leftPathGeo]);
 
   // Kinematic transforms strictly derived from jawKinematics.ts output
-  const condyleWorldY = CONDYLE_REST_Y - output.condylePosMm.y * MM_TO_WORLD;
-  const condyleWorldZ = CONDYLE_REST_Z - output.condylePosMm.x * MM_TO_WORLD;
+  const condyleWorldY = CONDYLE_PIVOT[1] - output.condylePosMm.y * MM_TO_WORLD;
+  const condyleWorldZ = CONDYLE_PIVOT[2] - output.condylePosMm.x * MM_TO_WORLD;
   const openingRad = (output.effectiveRotationDeg * Math.PI) / 180;
 
   const tTotal = Math.max(0, -output.condylePosMm.x);
@@ -253,11 +352,9 @@ export function Jaw3DStage({
   const totalDiscDeg = slopeTiltDeg + output.discAngleDeg;
   const discTiltRad = -(totalDiscDeg * Math.PI) / 180;
 
-  const discStyle = getDiscColor(input.discState, output);
-
-  // Compute live rotated lower incisor world coordinates for 3D opening gap caliper
+  // Live rotated lower incisor world coordinates for 3D interincisal opening gap caliper
   const lowerIncisorWorld: [number, number, number] = [
-    LOWER_INCISOR_LOCAL[0],
+    BODYPARTS3D_METRICS.lowerIncisorWorld[0],
     condyleWorldY +
       LOWER_INCISOR_LOCAL[1] * Math.cos(openingRad) -
       LOWER_INCISOR_LOCAL[2] * Math.sin(openingRad),
@@ -265,6 +362,31 @@ export function Jaw3DStage({
       LOWER_INCISOR_LOCAL[1] * Math.sin(openingRad) +
       LOWER_INCISOR_LOCAL[2] * Math.cos(openingRad),
   ];
+
+  // Anatomical 3D label positions placed on the primary lateral (+X) viewing side
+  const labelSideX = CONDYLE_HALF_WIDTH + 0.16;
+  const condyleLabelPos: [number, number, number] = [
+    labelSideX,
+    condyleWorldY - 0.34,
+    condyleWorldZ - 0.2,
+  ];
+  const discLabelPos: [number, number, number] = [
+    labelSideX,
+    condyleWorldY + 0.44,
+    condyleWorldZ + 0.04,
+  ];
+  const eminenceLabelPos: [number, number, number] = [
+    labelSideX,
+    CONDYLE_PIVOT[1] + 0.74,
+    CONDYLE_PIVOT[2] + 0.72,
+  ];
+
+  const discLabelColor =
+    input.discState === 'closed_lock' || output.isLocked
+      ? '#F87171'
+      : input.discState === 'ddwr' && !output.isDiscRecaptured
+        ? '#FBBF24'
+        : '#7DD3FC';
 
   const toggleLayer = (key: keyof JawLayerState) => {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -360,34 +482,37 @@ export function Jaw3DStage({
       onWebGLError={onWebGLError}
       toolsOverlay={toolsOverlay}
       simulatedNotice={term(t.jaw.viewer3d.simulatedNotice)}
+      showContactShadows={false}
     >
       <group>
-        {/* 1. Fixed Upper Cranium / Maxilla */}
-        {layers.maxilla && (
-          <AnatomicalModel
-            url={JAW_3D_ASSETS.maxilla}
-            position={MAXILLA_POSITION}
-            normalizeSize={MAXILLA_NORMALIZE_SIZE}
-            opacity={0.92}
-            nonInteractive
-          />
-        )}
+        {/* 1. Fixed Upper Assembly (Maxilla, Upper Gum & Maxillary Teeth 11–17, 21–27) */}
+        <group
+          visible={layers.maxilla}
+          position={BODYPARTS3D_METRICS.originOffset}
+          rotation={BODYPARTS3D_METRICS.alignRotation}
+          scale={BODYPARTS3D_METRICS.worldScale}
+        >
+          <primitive object={upperScene} />
+        </group>
 
-        {/* 2. Articulated Mandible Rigged Around Bilateral Condylar Hinge Pivot */}
-        {layers.mandible && (
-          <group position={[0, condyleWorldY, condyleWorldZ]} rotation={[openingRad, 0, 0]}>
-            <AnatomicalModel
-              url={JAW_3D_ASSETS.mandible}
-              position={MANDIBLE_PIVOT_OFFSET}
-              rotation={MANDIBLE_ALIGN_ROTATION}
-              normalizeSize={MANDIBLE_NORMALIZE_SIZE}
-              tintColor="#E5DAC6"
-              nonInteractive
-            />
+        {/* 2. Articulated Lower Assembly Rigged Around Exact Bilateral Condylar Hinge Pivot */}
+        <group
+          visible={layers.mandible}
+          position={[0, condyleWorldY, condyleWorldZ]}
+          rotation={[openingRad, 0, 0]}
+        >
+          <group position={[0, -CONDYLE_PIVOT[1], -CONDYLE_PIVOT[2]]}>
+            <group
+              position={BODYPARTS3D_METRICS.originOffset}
+              rotation={BODYPARTS3D_METRICS.alignRotation}
+              scale={BODYPARTS3D_METRICS.worldScale}
+            >
+              <primitive object={lowerScene} />
+            </group>
           </group>
-        )}
+        </group>
 
-        {/* 3. Bilateral Procedural Articular Discs */}
+        {/* 3. Bilateral Procedural Biconcave Articular Discs */}
         {layers.disc && (
           <group position={[0, condyleWorldY, condyleWorldZ]}>
             {([-1, 1] as const).map((sideSign) => (
@@ -396,17 +521,11 @@ export function Jaw3DStage({
                 position={[sideSign * CONDYLE_HALF_WIDTH, 0, 0]}
                 rotation={[discTiltRad, 0, 0]}
               >
-                <mesh geometry={discGeo} raycast={() => undefined}>
-                  <meshStandardMaterial
-                    color={discStyle.color}
-                    emissive={discStyle.emissive}
-                    emissiveIntensity={discStyle.emissiveIntensity}
-                    roughness={0.35}
-                    metalness={0.08}
-                    transparent
-                    opacity={0.86}
-                  />
-                </mesh>
+                <mesh
+                  geometry={discGeo}
+                  material={discMaterial}
+                  raycast={NOOP_RAYCAST}
+                />
                 <ClickPulseRing visible={output.isClickZone} />
               </group>
             ))}
@@ -417,22 +536,22 @@ export function Jaw3DStage({
         {layers.path && (
           <group>
             {/* Condylar glide trajectory tubes */}
-            <mesh geometry={rightPathGeo} raycast={() => undefined}>
+            <mesh geometry={rightPathGeo} raycast={NOOP_RAYCAST}>
               <meshStandardMaterial
                 color="#F59E0B"
                 emissive="#D97706"
                 emissiveIntensity={0.45}
                 transparent
-                opacity={0.78}
+                opacity={0.8}
               />
             </mesh>
-            <mesh geometry={leftPathGeo} raycast={() => undefined}>
+            <mesh geometry={leftPathGeo} raycast={NOOP_RAYCAST}>
               <meshStandardMaterial
                 color="#F59E0B"
                 emissive="#D97706"
                 emissiveIntensity={0.45}
                 transparent
-                opacity={0.78}
+                opacity={0.8}
               />
             </mesh>
 
@@ -442,14 +561,14 @@ export function Jaw3DStage({
               color="#CBD5E1"
               lineWidth={1.6}
               transparent
-              opacity={0.5}
+              opacity={0.55}
             />
             <Line
               points={leftRoofPts}
               color="#CBD5E1"
               lineWidth={1.6}
               transparent
-              opacity={0.5}
+              opacity={0.55}
             />
 
             {/* Rest CR/ICP & Live Condylar Center Markers */}
@@ -457,12 +576,12 @@ export function Jaw3DStage({
               const x = sideSign * CONDYLE_HALF_WIDTH;
               return (
                 <group key={sideSign}>
-                  <mesh position={[x, CONDYLE_REST_Y, CONDYLE_REST_Z]}>
-                    <sphereGeometry args={[0.042, 14, 14]} />
-                    <meshBasicMaterial color="#94A3B8" transparent opacity={0.65} />
+                  <mesh position={[x, CONDYLE_PIVOT[1], CONDYLE_PIVOT[2]]} raycast={NOOP_RAYCAST}>
+                    <sphereGeometry args={[0.06, 14, 14]} />
+                    <meshBasicMaterial color="#94A3B8" transparent opacity={0.68} />
                   </mesh>
-                  <mesh position={[x, condyleWorldY, condyleWorldZ]}>
-                    <sphereGeometry args={[0.062, 16, 16]} />
+                  <mesh position={[x, condyleWorldY, condyleWorldZ]} raycast={NOOP_RAYCAST}>
+                    <sphereGeometry args={[0.09, 16, 16]} />
                     <meshStandardMaterial
                       color="#FBBF24"
                       emissive="#F59E0B"
@@ -481,18 +600,51 @@ export function Jaw3DStage({
                   color="#FBBF24"
                   lineWidth={1.8}
                   dashed
-                  dashSize={0.07}
-                  gapSize={0.04}
+                  dashSize={0.09}
+                  gapSize={0.05}
                 />
-                <mesh position={UPPER_INCISOR_WORLD}>
-                  <sphereGeometry args={[0.036, 12, 12]} />
+                <mesh position={UPPER_INCISOR_WORLD} raycast={NOOP_RAYCAST}>
+                  <sphereGeometry args={[0.05, 12, 12]} />
                   <meshBasicMaterial color="#FBBF24" />
                 </mesh>
-                <mesh position={lowerIncisorWorld}>
-                  <sphereGeometry args={[0.036, 12, 12]} />
+                <mesh position={lowerIncisorWorld} raycast={NOOP_RAYCAST}>
+                  <sphereGeometry args={[0.05, 12, 12]} />
                   <meshBasicMaterial color="#FBBF24" />
                 </mesh>
               </group>
+            )}
+          </group>
+        )}
+
+        {/* 5. 3D Anatomical Labels on Viewing Side */}
+        {showLabels && (
+          <group>
+            {(layers.mandible || layers.path) && (
+              <SpriteLabel3D
+                position={condyleLabelPos}
+                text={term(t.jaw.viewer3d.labels.condyle)}
+                color="#FBBF24"
+                borderColor="#F59E0B"
+                scale={0.38}
+              />
+            )}
+            {layers.disc && (
+              <SpriteLabel3D
+                position={discLabelPos}
+                text={term(t.jaw.viewer3d.labels.disc)}
+                color={discLabelColor}
+                borderColor={discLabelColor}
+                scale={0.38}
+              />
+            )}
+            {layers.path && (
+              <SpriteLabel3D
+                position={eminenceLabelPos}
+                text={term(t.jaw.viewer3d.labels.eminence)}
+                color="#CBD5E1"
+                borderColor="#64748B"
+                scale={0.38}
+              />
             )}
           </group>
         )}

@@ -367,6 +367,20 @@ export const jawEn = {
       academic: 'Condylar Path & Eminence',
       patient: 'Joint Glide Path',
     } satisfies DualTerm,
+    labels: {
+      condyle: {
+        academic: 'Condyle',
+        patient: 'Joint Ball',
+      } satisfies DualTerm,
+      disc: {
+        academic: 'Disc',
+        patient: 'Cushion',
+      } satisfies DualTerm,
+      eminence: {
+        academic: 'Eminence',
+        patient: 'Joint Slope',
+      } satisfies DualTerm,
+    },
   },
 };
 
