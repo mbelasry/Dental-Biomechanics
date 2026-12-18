@@ -382,18 +382,22 @@ export function HeroSpecimenStage() {
           transform: 'rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)',
         }}
       >
-        {/* Layer 0: Exact Luxury Porcelain & Bronze Specimen Artwork */}
-        <img
-          src={hero.posterImage}
-          alt={hero.posterAlt}
-          width={1200}
-          height={896}
-          loading="eager"
-          decoding="async"
-          draggable={false}
-          className="absolute inset-0 w-full h-full object-cover scale-[1.055] pointer-events-none block"
-          style={{ transform: 'translateZ(0px) scale(1.055)' }}
-        />
+        {/* Layer 0: Exact Luxury Porcelain & Bronze Specimen Artwork (4K WebP + JPEG fallback) */}
+        <picture className="absolute inset-0 block w-full h-full pointer-events-none">
+          <source srcSet="/images/landing/hero-dental-arch.webp" type="image/webp" />
+          <img
+            src={hero.posterImage}
+            alt={hero.posterAlt}
+            width={3840}
+            height={2868}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+            draggable={false}
+            className="w-full h-full object-cover scale-[1.055] pointer-events-none block"
+            style={{ transform: 'translateZ(0px) scale(1.055)' }}
+          />
+        </picture>
 
         {/* Layer 1: Warm Porcelain Studio Specular Sheen */}
         <div
